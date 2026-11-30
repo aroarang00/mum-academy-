@@ -8784,7 +8784,11 @@ async function staffResetPw() {
 /* 첫 화면의 관리자 버튼은 #staff·#kiosk 주소에서만 보임 */
 function isStaffEntryUrl() { return /^#(staff|kiosk)$/.test(location.hash) || location.pathname.endsWith('/kiosk'); }
 function syncAdminEntry() { const b = document.getElementById('lsAdminBtn'); if (b) b.style.display = isStaffEntryUrl() ? '' : 'none'; }
-window.addEventListener('hashchange', syncAdminEntry);
+window.addEventListener('hashchange', () => {
+  // 학부모 화면을 보던 중에 주소를 #staff 로 바꾸면 새로 열어서 관리자 입구로
+  if (isStaffEntryUrl() && _pToken && !_staffReady) { location.reload(); return; }
+  syncAdminEntry();
+});
 function staffSignOut() {
   if (!confirm('이 기기에서 로그아웃할까요?')) return;
   try { _auth && _auth.signOut(); } catch(e) {}
@@ -8796,7 +8800,8 @@ function staffSignOut() {
 function startAuthFlow() {
   // 로그인 상태 감시는 항상 켜 둠 (이 기기에 학부모 링크가 저장돼 있어도 직원 로그인은 되게)
   if (_auth) _auth.onAuthStateChanged(u => { if (u) checkStaff(u); });
-  const token = parentTokenFromUrl();
+  // #staff·#kiosk 주소면 이 기기에 저장된 학부모 링크는 열지 않음 (원장님 폰에서 테스트 링크를 열어 본 뒤 관리자 입구가 막히던 문제)
+  const token = isStaffEntryUrl() ? null : parentTokenFromUrl();
   if (token && !(_auth && _auth.currentUser)) startParentLink(token);
 }
 /* 직원인지 확인 — 서버가 대답이 없으면 12초 뒤 알려 줌 (예전엔 '확인 중…'에서 멈췄음) */
