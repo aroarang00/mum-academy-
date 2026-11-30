@@ -6225,9 +6225,9 @@ function nbKindHtml(s, d, kind) {
       if (k === 'write') return `<div class="nb-item">${label}<div class="nb-cu">${nbSeg('t_write', d.t_write || '', [['y','오늘 했어요']])}<input class="nb-field" data-k="writeText" value="${nbEsc(d.writeText || '')}" placeholder="무엇을 썼는지 (선택) — 예: 주장하는 글"></div></div>`;
       return extra + `<div class="nb-item">${label}${nbSeg('t_' + k, d['t_' + k] || '', NB_EVAL)}</div>`;
     }
-    if (k === 'cu') return `<div class="nb-item">${label}<div class="nb-cu">${nbSeg('x_cuN', d.x_cuN || '', [['1','1회'],['2','2회'],['3','3회'],['4','4회']])}<input class="nb-field" data-k="x_cu" value="${nbEsc(d.x_cu || '')}" placeholder="결과 (예: 92점)"></div></div>`;
-    if (k === 'word') return `<div class="nb-item">${label}<div class="nb-score"><input class="nb-field" data-k="x_word" inputmode="numeric" value="${nbEsc(d.x_word || '')}" placeholder="점수" style="width:110px"><em>점</em></div></div>`;
-    const ph = ({ speech: '예: 발음이 또렷했어요', vocabT: '예: 18개/20개', hist: '예: 85점' })[k] || '결과';
+    if (k === 'cu') return `<div class="nb-item">${label}<div class="nb-cu">${nbSeg('x_cuN', d.x_cuN || '', [['1','1회'],['2','2회'],['3','3회'],['4','4회']])}<input class="nb-field" data-k="x_cu" value="${nbEsc(d.x_cu || '')}" placeholder="결과 (예: 18/25, 92점, 92%)"></div></div>`;
+    if (k === 'word') return `<div class="nb-item">${label}<div class="nb-score"><input class="nb-field" data-k="x_word" value="${nbEsc(d.x_word || '')}" placeholder="예: 18/25, 92점, 92%" style="max-width:220px"></div></div>`;
+    const ph = ({ speech: '예: 발음이 또렷했어요', vocabT: '예: 18/20, 90점, 90%', hist: '예: 17/20, 85점, 85%' })[k] || '결과';
     return `<div class="nb-item">${label}<input class="nb-field" data-k="x_${k}" value="${nbEsc(d['x_' + k] || '')}" placeholder="${ph}"></div>`;
   }).join('');
   const hidden = nbTypes(kind).filter(t => !shown.includes(t[0]));
@@ -6248,7 +6248,7 @@ function nbDeriveLevel(vals) {
 }
 /* 단어 테스트 결과 "18/20", "92점", "92" → 성장 그래프용 점수 */
 function nbParseScore(t) {
-  t = String(t || '').replace(/[개점문항\s]/g, '');
+  t = String(t || '').replace(/[개점문항%\s]/g, '');   // 92점·92%·18개/20개 → 숫자만
   let m = t.match(/^(\d+)\s*\/\s*(\d+)/);
   if (m) return { score: +m[1], total: +m[2] || 100 };
   m = t.match(/^(\d+)\s*점?$/);
