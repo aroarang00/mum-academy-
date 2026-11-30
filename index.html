@@ -2483,6 +2483,20 @@ canvas#pGrowthChart{width:100%!important}
 .ret-row label small{font-weight:400;color:var(--t4);font-size:12px}
 .ret-row select{max-width:220px}
 @media(max-width:760px){.ret-row{grid-template-columns:minmax(0,1fr)}}
+.fee-card{background:#fff;border:1px solid #F0D9A8;border-radius:16px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px #0000000a}
+.fee-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.fee-head b{font-size:16px;color:var(--t1)}
+.fee-head em{font-style:normal;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:6px}
+.fee-over{background:#FDE8E8;color:#B42318}.fee-soon{background:#FFF3D6;color:#8A5A00}
+.fee-row{display:grid;grid-template-columns:minmax(70px,auto) auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #F3EEE4;font-size:14px}
+.fee-row b{font-size:15px;color:var(--t1)}
+.fee-ac{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.fee-ac.eng{background:#FFF8CC;color:#7A5C00}.fee-ac.kor{background:#E9ECF5;color:#3D4F7C}
+.fee-row.over .fee-when{color:#B42318;font-weight:700}.fee-row.soon .fee-when{color:#8A5A00;font-weight:700}
+.fee-amt{font-weight:700;color:var(--t2);white-space:nowrap}
+.fee-row button{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap}
+@media(max-width:640px){.fee-row{grid-template-columns:auto auto minmax(0,1fr);}.fee-when{grid-column:1/-1}.fee-amt{grid-column:1/3}.fee-row button{grid-column:3;justify-self:end}}
+select#qsTime{width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:10px;font:inherit;font-size:14px;background:var(--sf);color:var(--t1)}
+.sAcadSel{padding:4px 6px;border-radius:8px;border:1px solid var(--bd);font:inherit;font-size:12px;background:var(--sf)}
 .fh-del{color:#B42318 !important}
 .fh-del:hover{background:#FDE8E8 !important}
 #fh .nb-chip[aria-pressed=true]{background:#E9ECF5;color:#3D4F7C;border-color:transparent;font-weight:700}
@@ -2840,6 +2854,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           </button>
         </div>
 
+        <div id="feeAlert"></div>
         <div class="stat-strip">
           <div class="ss-item on" onclick="setStatFilter('all')">
             <span class="ss-dot ss-dot-all"></span>
@@ -3163,7 +3178,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 <div class="m-bg" id="stuModal">
   <div class="m-box">
     <div class="m-hd">
-      <div><div class="m-title" id="mTitle">학생 추가</div><div class="m-sub">* 항목은 필수입니다.</div></div>
+      <div><div class="m-title" id="mTitle">학생 추가</div><div class="m-sub">* 표시(이름 · 학년 · 과목 · 과정)만 꼭 넣으면 돼요. 나머지는 나중에 넣어도 돼요.</div></div>
       <button class="m-x" onclick="closeModal(&#39;stuModal&#39;)">×</button>
     </div>
     <div class="m-body">
@@ -3200,7 +3215,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       <div class="f-block" id="engCurr" style="display: none;">
         <div class="f-blbl"><span class="f-blbl-dot" style="background:var(--mum-yellow)"></span>영어 커리큘럼</div>
         <div class="f-row">
-          <div class="f-col"><label>과정</label>
+          <div class="f-col"><label>과정 *</label>
             <select id="fELv"><option value="">선택</option></select>
           </div>
           <div class="f-col"><label>과제 교재</label><input id="fESub" placeholder="교재 이름"></div>
@@ -3213,7 +3228,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       <div class="f-block" id="korCurr" style="display: none;">
         <div class="f-blbl"><span class="f-blbl-dot" style="background:var(--blue)"></span>국어 커리큘럼</div>
         <div class="f-row">
-          <div class="f-col"><label>과정</label>
+          <div class="f-col"><label>과정 *</label>
             <select id="fKLv"><option value="">선택</option></select>
           </div>
           <div class="f-col"><label>두 번째 과정 <span style="font-weight:400;color:var(--t4)">(함께 할 때만)</span></label>
@@ -3232,7 +3247,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="f-blbl"><span class="f-blbl-dot" style="background:var(--t4)"></span>연락처</div>
         <div class="f-row">
           <div class="f-col"><label>학부모 성함</label><input id="fPN" placeholder="홍OO 어머니"></div>
-          <div class="f-col"><label>학부모 연락처 *</label><input id="fPT" placeholder="01012345678" maxlength="13" oninput="autoHyphen(this)"></div>
+          <div class="f-col"><label>학부모 연락처 <span style="font-weight:400;font-size:10px;color:var(--t4)">(학부모 로그인에 필요)</span></label><input id="fPT" placeholder="01012345678" maxlength="13" oninput="autoHyphen(this)"></div>
         </div>
         <div class="f-col"><label>학생 연락처</label><input id="fST" placeholder="010-0000-0000 (선택)"></div>
       </div>
@@ -3265,7 +3280,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <div class="f-row">
           <div class="f-col">
-            <label>납부일</label>
+            <label>매달 납부일</label>
             <div style="position:relative">
               <input type="number" id="fEngDue" placeholder="5" min="1" max="31" style="padding-right:20px">
               <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--t4);pointer-events:none">일</span>
@@ -3306,7 +3321,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <div class="f-row">
           <div class="f-col">
-            <label>납부일</label>
+            <label>매달 납부일</label>
             <div style="position:relative">
               <input type="number" id="fKorDue" placeholder="5" min="1" max="31" style="padding-right:20px">
               <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--t4);pointer-events:none">일</span>
@@ -3333,7 +3348,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           </div>
           <div class="qs-row">
             <div class="qs-field">
-              <label>② 공통 등원 시간</label>
+              <label>② 공통 등원 시간 <span style="font-weight:400;color:var(--t4)">(10분 단위)</span></label>
               <input type="time" id="qsTime" step="1800">
             </div>
             <div class="qs-field">
@@ -3356,9 +3371,9 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
               <tr>
                 <th>요일</th>
                 <th>등원 시간</th>
-                <th>수업(분)</th>
+                <th>수업(분)<br><span style="font-weight:400;font-size:9px">비우면 60분</span></th>
                 <th>종료 예정</th>
-                <th style="font-size:9px">연속<br>세션</th>
+                <th class="sAcadCol">과목</th>
               </tr>
             </thead>
             <tbody id="schedTableBody">
@@ -3367,49 +3382,49 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
                 <td><input type="time" class="sTimeInp" id="sTime월" placeholder="16:00" step="1800" oninput="autoCheckDay('월')"></td>
                 <td><input type="number" class="sMinInp" id="sMin월" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd월">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon월" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad월" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon월" style="display:none"></td>
               </tr>
               <tr data-day="화">
                 <td><label class="day-chip-row"><input type="checkbox" class="sDayChk" value="화"><span class="day-pill">화</span></label></td>
                 <td><input type="time" class="sTimeInp" id="sTime화" placeholder="16:00" step="1800" oninput="autoCheckDay('화')"></td>
                 <td><input type="number" class="sMinInp" id="sMin화" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd화">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon화" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad화" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon화" style="display:none"></td>
               </tr>
               <tr data-day="수">
                 <td><label class="day-chip-row"><input type="checkbox" class="sDayChk" value="수"><span class="day-pill">수</span></label></td>
                 <td><input type="time" class="sTimeInp" id="sTime수" placeholder="16:00" step="1800" oninput="autoCheckDay('수')"></td>
                 <td><input type="number" class="sMinInp" id="sMin수" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd수">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon수" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad수" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon수" style="display:none"></td>
               </tr>
               <tr data-day="목">
                 <td><label class="day-chip-row"><input type="checkbox" class="sDayChk" value="목"><span class="day-pill">목</span></label></td>
                 <td><input type="time" class="sTimeInp" id="sTime목" placeholder="16:00" step="1800" oninput="autoCheckDay('목')"></td>
                 <td><input type="number" class="sMinInp" id="sMin목" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd목">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon목" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad목" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon목" style="display:none"></td>
               </tr>
               <tr data-day="금">
                 <td><label class="day-chip-row"><input type="checkbox" class="sDayChk" value="금"><span class="day-pill">금</span></label></td>
                 <td><input type="time" class="sTimeInp" id="sTime금" placeholder="16:00" step="1800" oninput="autoCheckDay('금')"></td>
                 <td><input type="number" class="sMinInp" id="sMin금" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd금">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon금" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad금" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon금" style="display:none"></td>
               </tr>
               <tr data-day="토">
                 <td><label class="day-chip-row"><input type="checkbox" class="sDayChk" value="토"><span class="day-pill" style="background:rgba(99,102,241,.15);color:#4338CA">토</span></label></td>
                 <td><input type="time" class="sTimeInp" id="sTime토" placeholder="14:00" step="1800" oninput="autoCheckDay('토')"></td>
                 <td><input type="number" class="sMinInp" id="sMin토" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd토">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon토" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad토" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon토" style="display:none"></td>
               </tr>
               <tr data-day="일">
                 <td><label class="day-chip-row"><input type="checkbox" class="sDayChk" value="일"><span class="day-pill" style="background:rgba(239,68,68,.1);color:#DC2626">일</span></label></td>
                 <td><input type="time" class="sTimeInp" id="sTime일" placeholder="14:00" step="1800" oninput="autoCheckDay('일')"></td>
                 <td><input type="number" class="sMinInp" id="sMin일" placeholder="60" min="10" max="300" step="10"></td>
                 <td class="sEndTd" id="sEnd일">—</td>
-                <td style="text-align:center"><input type="checkbox" id="sCon일" title="영어-국어 연속 수업" style="width:14px;height:14px;accent-color:var(--blue)"></td>
+                <td class="sAcadCol" style="text-align:center"><select id="sAcad일" class="sAcadSel" title="이 요일에 오는 수업"><option value="both">영+국</option><option value="eng">영어</option><option value="kor">국어</option></select><input type="checkbox" id="sCon일" style="display:none"></td>
               </tr>
             </tbody>
           </table>
@@ -4224,15 +4239,87 @@ function setFilter(f, el) {
   renderStudents();
 }
 
+/* ══ 원비: 매달 ○일 기준 — 납부일 3일 전부터 알림, 지나면 자동 미납 ══ */
+const FEE_WARN_DAYS = 5;   // 원장님 요청: 5일 전부터 알림
+function feeISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function feeDueOf(y, m, day) { const last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(Math.max(1, day || 5), last)); }
+/* 한 과목 원비 상태 — { acad, due(Date), state: 'over'|'soon'|'ok'|'none', days, amount, t } */
+function feeStateOf(s, acad) {
+  const t = acad === 'eng' ? (s.tuitionEng || s.tuition || {}) : (s.tuitionKor || {});
+  const amount = (+t.monthly || 0) + (+t.book || 0);
+  if (!(+t.monthly)) return { acad, state: 'none', amount, t };                    // 원비를 안 넣은 아이는 알림 안 함
+  const day = 86400000;
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const paid = t.payDate ? new Date(t.payDate + 'T00:00:00') : null;
+  const enr = s.enr ? new Date(s.enr + 'T00:00:00') : null;
+  const Y = now.getFullYear(), M = now.getMonth(), dd = +t.dueDay;
+  const prev = feeDueOf(Y, M - 1, dd), cur = feeDueOf(Y, M, dd), next = feeDueOf(Y, M + 1, dd);
+  // 납부일 20일 전부터 낸 것은 그 달 것으로 봄 (미리 내는 경우)
+  const paidFor = d => !!paid && paid >= new Date(d.getFullYear(), d.getMonth(), d.getDate() - 20);
+  const joinedAfter = d => !!enr && enr > d;
+  const over = (d, extra) => ({ acad, state: 'over', due: d, days: Math.round((now - d) / day), amount, t, ...extra });
+  // 1) 미납으로 직접 표시한 경우
+  if (t.status === 'unpaid') return over(cur <= now ? cur : prev, { manual: true });
+  // 2) 납부일이 지났는데 안 낸 경우 — 납부 처리를 누를 때까지 '○일 지남'이 계속 늘어남
+  //    (최근 납부일을 한 번도 안 넣은 아이는 언제 냈는지 몰라서 자동 미납으로 잡지 않음)
+  if (paid) {
+    if (cur <= now && !paidFor(cur) && !joinedAfter(cur)) return over(cur);
+    if (cur > now && !paidFor(prev) && !paidFor(cur) && !joinedAfter(prev)) return over(prev);
+  }
+  // 3) 다가오는 납부일 — FEE_WARN_DAYS일 전부터 '○일 남음'
+  const up = cur > now ? cur : next;
+  if (!paidFor(up)) {
+    const left = Math.round((up - now) / day);
+    if (left <= FEE_WARN_DAYS) return { acad, state: 'soon', due: up, days: left, amount, t };
+  }
+  return { acad, state: 'ok', due: up, amount, t, noRecord: !paid };
+}
+function feeStates(s) { return [s.eng && 'eng', s.kor && 'kor'].filter(Boolean).map(a => feeStateOf(s, a)); }
+function isUnpaid(s) { return isEnrolled(s) && feeStates(s).some(f => f.state === 'over'); }
+function renderFeeAlert() {
+  const box = document.getElementById('feeAlert'); if (!box) return;
+  if (typeof _mumTeacher !== 'undefined' && _mumTeacher) { box.innerHTML = ''; return; }
+  const rows = [];
+  (db.students || []).filter(isEnrolled).forEach(s => feeStates(s).forEach(f => { if (f.state === 'over' || f.state === 'soon') rows.push({ s, f }); }));
+  if (!rows.length) { box.innerHTML = ''; return; }
+  rows.sort((a, b) => (a.f.state === 'over' ? 0 : 1) - (b.f.state === 'over' ? 0 : 1) || a.f.due - b.f.due);
+  const won = n => (n || 0).toLocaleString('ko-KR') + '원';
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const over = rows.filter(r => r.f.state === 'over').length, soon = rows.length - over;
+  box.innerHTML = `<div class="fee-card">
+    <div class="fee-head"><b>원비 알림</b><span>${over ? `<em class="fee-over">미납 ${over}건</em>` : ''}${soon ? `<em class="fee-soon">${FEE_WARN_DAYS}일 안에 납부일 ${soon}건</em>` : ''}</span></div>
+    ${rows.map(({ s, f }) => `<div class="fee-row ${f.state}">
+      <b>${esc(s.name)}</b><span class="fee-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>
+      <span class="fee-when">${f.state === 'over' ? (f.manual ? '미납으로 표시됨' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 지남`) : (f.days === 0 ? '오늘 납부일' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 남음`)}</span>
+      <span class="fee-amt">${won(f.amount)}</span>
+      <button onclick="feeMarkPaid('${esc(s.id)}','${f.acad}')">오늘 납부 처리</button>
+    </div>`).join('')}
+  </div>`;
+}
+/* 오늘 납부 처리 — 최근 납부일 = 오늘, 상태 = 납부 완료 (그 학생의 그 과목 칸만 서버에 저장) */
+function feeMarkPaid(sid, acad) {
+  const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s) return;
+  const field = acad === 'eng' ? 'tuitionEng' : 'tuitionKor';
+  const t = { ...(acad === 'eng' ? (s.tuitionEng || s.tuition || {}) : (s.tuitionKor || {})), payDate: todayISO(), status: 'paid' };
+  if (!confirm(`${s.name} · ${acad === 'eng' ? '영어' : '국어'} 원비를 오늘(${todayISO().replace(/-/g, '.')}) 납부한 것으로 할까요?`)) return;
+  s[field] = t;
+  if (acad === 'eng' && s.tuition) { s.tuition = { ...s.tuition, status: 'paid', payDate: t.payDate }; nbPushStudentField(s.id, 'tuition', s.tuition); }
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
+  nbPushStudentField(s.id, field, t);
+  updateStats(); renderStudents();
+  showToast('납부 처리했어요');
+}
+
 /* 통계 */
 function updateStats() {
   const s = db.students.filter(isEnrolled);   // 통계는 재원생만
-  const up = s.filter(x => x.tuition?.status === 'unpaid');
+  const up = s.filter(isUnpaid);   // 영어·국어 원비 모두 보고, 납부일 지나면 자동 미납
   document.getElementById('stTotal').textContent  = s.length;
   document.getElementById('stEng').textContent    = s.filter(x=>x.eng).length;
   document.getElementById('stKor').textContent    = s.filter(x=>x.kor).length;
   document.getElementById('stUnpaid').textContent = up.length;
   document.getElementById('stUnpaidSub').textContent = up.length ? up.map(x=>x.name).join(', ') : '';
+  try { renderFeeAlert(); } catch(e) { console.warn('원비 알림:', e); }
 }
 
 /* ═══════════════════════════════════
@@ -4244,13 +4331,13 @@ function renderStudents() {
   let list = db.students.filter(s => {
     if (_statFilter === 'eng')    return s.eng;
     if (_statFilter === 'kor')    return s.kor;
-    if (_statFilter === 'unpaid') return s.tuition?.status === 'unpaid';
+    if (_statFilter === 'unpaid') return isUnpaid(s);
     return true; // 전체
   });
   if (curFilter === '유치부') list = list.filter(s => s.grade.startsWith('유치'));
   else if (curFilter === '초등')  list = list.filter(s => s.grade.startsWith('초'));
   else if (curFilter === '중등')  list = list.filter(s => s.grade.startsWith('중'));
-  else if (curFilter === 'unpaid') list = list.filter(s => s.tuition?.status === 'unpaid');
+  else if (curFilter === 'unpaid') list = list.filter(isUnpaid);
   // 재원 상태: 기본은 휴원·퇴원생 모두 숨김, 휴원/퇴원 칩을 누르면 그 학생들만
   if (curFilter === 'pause')    list = list.filter(s => s.status === 'pause');
   else if (curFilter === 'out') list = list.filter(s => s.status === 'out');
@@ -4331,7 +4418,7 @@ function hwDoneToday(s) {
 }
 
 function buildCard(s) {
-  const up = s.tuition?.status === 'unpaid';
+  const up = isUnpaid(s);
   const sc = (s.eng && s.kor) ? 'cs-b' : s.eng ? 'cs-e' : 'cs-k';
   const ac = (s.eng && s.kor) ? 'av-b' : s.eng ? 'av-e' : 'av-k';
   const cardCls = (s.eng && s.kor) ? 'card-both' : s.eng ? 'card-eng' : 'card-kor';
@@ -4508,16 +4595,25 @@ function openEditModal(id) {
     const endEl= document.getElementById(`sEnd${day}`);
     if (sched[day]) {
       if (chk) chk.checked = true;
-      if (tInp) tInp.value = sched[day].time || '';
+      if (tInp) {
+        const tv = roundTo30Min(sched[day].time || '');
+        // 고르기 목록(9시~22시)에 없는 예전 시간도 지워지지 않게 칸을 하나 더 만듦
+        if (tv && tInp.tagName === 'SELECT' && ![...tInp.options].some(o => o.value === tv)) tInp.add(new Option(tv, tv));
+        tInp.value = tv;
+      }
       if (mInp) mInp.value = sched[day].min  || 60;
       if (endEl && sched[day].time) endEl.textContent = calcEndTime(sched[day].time, sched[day].min);
       const conEl = document.getElementById(`sCon${day}`);
       if (conEl) conEl.checked = sched[day].con || false;
+      const acEl = document.getElementById(`sAcad${day}`);
+      if (acEl) acEl.value = ['eng', 'kor', 'both'].includes(sched[day].acad) ? sched[day].acad : 'both';
     } else {
       if (chk) chk.checked = false;
       if (tInp) tInp.value = '';
       if (mInp) mInp.value = '';
       if (endEl) endEl.textContent = '—';
+      const acEl = document.getElementById(`sAcad${day}`);
+      if (acEl) acEl.value = 'both';
     }
   });
   syncCurrBlocks();
@@ -4562,6 +4658,8 @@ function syncCurrBlocks() {
   const kOn = document.getElementById('chipK')?.classList.contains('sel');
   document.getElementById('engCurr').style.display = eOn ? '' : 'none';
   document.getElementById('korCurr').style.display = kOn ? '' : 'none';
+  // 영어·국어 둘 다 다니는 아이만 요일별 '과목' 고르기가 필요함
+  document.querySelectorAll('.sAcadCol').forEach(el => el.style.display = (eOn && kOn) ? '' : 'none');
 }
 function saveStudent() {
   const name  = document.getElementById('fName').value.trim();
@@ -4572,18 +4670,23 @@ function saveStudent() {
   if (!name)      { alert('학생 이름을 입력해 주세요.'); return; }
   if (!grade)     { alert('학년을 선택해 주세요.'); return; }
   if (!eng && !kor) { alert('수강 과목을 하나 이상 선택해 주세요.'); return; }
-  if (!pT)        { alert('학부모 연락처를 입력해 주세요.'); return; }
+  if (eng && !document.getElementById('fELv').value) { alert('영어 과정을 선택해 주세요.'); return; }
+  if (kor && !document.getElementById('fKLv').value) { alert('국어 과정을 선택해 주세요.'); return; }
+  // 연락처는 필수 아님 — 다만 없으면 학부모 로그인·키오스크를 못 씀
+  if (!pT && !confirm('학부모 연락처가 없으면 학부모 페이지에 로그인할 수 없어요.\n그래도 저장할까요?')) return;
   // 요일별 스케줄 수집
   const schedule = {};
   ['월','화','수','목','금','토','일'].forEach(day => {
     const chk  = document.querySelector(`.sDayChk[value="${day}"]`);
     let time   = document.getElementById(`sTime${day}`)?.value || '';
     const min  = parseInt(document.getElementById(`sMin${day}`)?.value) || 60;
-    const con  = document.getElementById(`sCon${day}`)?.checked || false;
+    // 그날 오는 과목 — 한 과목만 다니면 그 과목, 둘 다 다니면 고른 값 (영+국 = 연속 수업)
+    const acadDay = (eng && kor) ? (document.getElementById(`sAcad${day}`)?.value || 'both') : (eng ? 'eng' : 'kor');
+    const con  = acadDay === 'both';
     // 시간이 있으면 30분 단위로 반올림 (16:35 → 16:30, 16:50 → 17:00 등)
     if (time) time = roundTo30Min(time);
     if (chk && chk.checked && time) {
-      schedule[day] = { time, min, con };
+      schedule[day] = { time, min, con, acad: acadDay };
     }
   });
 
@@ -6434,10 +6537,14 @@ fbWatch('makeup', val => {
   try { localStorage.setItem('muem_makeup_v1', JSON.stringify(_nbMakeup)); } catch(e) {}
   if (document.getElementById('nb')?.classList.contains('active')) { nbRenderList(); nbRenderEditor(); }
 });
-function nbSchedTime(s, date) {
+function nbSchedTime(s, date, acad) {
   const dow = NB_DOW[new Date(date + 'T00:00:00').getDay()];
   const d = (s.schedule || {})[dow];
-  return d && d.time ? d.time : '';
+  if (!d || !d.time) return '';
+  // 둘 다 다니는 아이가 그 요일에 다른 과목만 오면 빼기 (과목을 안 정한 예전 스케줄은 둘 다로 봄)
+  const a = acad || _nbAcad;
+  if (s.eng && s.kor && (d.acad === 'eng' || d.acad === 'kor') && d.acad !== a) return '';
+  return d.time;
 }
 function nbIsMakeup(sid, date) { return !!((_nbMakeup[date || _nbDate] || {})[sid]); }
 /* 오늘 목록에 들어가는 이유 — '' 이면 오늘 아님 */
@@ -6535,7 +6642,7 @@ function nbRenderEditor() {
     <h2>${nbEsc(s.name)}</h2>
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
     ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
-      : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 수업 요일이 아니에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
+      : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 ${_nbAcad === 'eng' ? '영어' : '국어'} 수업이 없는 날이에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
     <details class="nb-info" ${nbCourse(s, _nbAcad) ? '' : 'open'}>
       <summary>기본 정보 <small id="nbInfoSum">${nbEsc(nbStage(s, _nbAcad))}</small><span class="nb-editpill">✏️ 눌러서 수정</span></summary>
       <div class="nb-info-grid">
@@ -8396,8 +8503,14 @@ function autoCheckDay(day) {
   if (!tInp || !chk) return;
   if (tInp.value) {
     chk.checked = true;
+    const mInp = document.getElementById(`sMin${day}`);
+    if (mInp && !mInp.value) mInp.value = 60;   // 수업 시간은 따로 안 바꾸면 60분
+    const endEl = document.getElementById(`sEnd${day}`);
+    if (endEl) endEl.textContent = calcEndTime(tInp.value, +(mInp?.value) || 60);
   } else {
     chk.checked = false;
+    const endEl = document.getElementById(`sEnd${day}`);
+    if (endEl) endEl.textContent = '—';
   }
 }
 
@@ -8437,18 +8550,33 @@ function applyQuickSched() {
   showToast(`${applied}개 요일에 ${t} · ${_qsMin}분 적용됐어요`);
 }
 
-/* 시간을 30분 단위로 반올림 (예: "16:35" → "16:30", "16:48" → "16:30", "16:50" → "17:00") */
+/* 시간을 10분 단위로 맞춤 (예: "16:35" → "16:40", "16:44" → "16:40") — 원장님 요청: 45분 같은 시간은 없음
+   (이름은 예전 그대로 둠 — 여러 곳에서 부름) */
 function roundTo30Min(timeStr) {
   if (!timeStr || !timeStr.includes(':')) return timeStr;
   const [h, m] = timeStr.split(':').map(Number);
   if (isNaN(h) || isNaN(m)) return timeStr;
-  // 0~14분 → :00, 15~44분 → :30, 45~59분 → 다음 시각 :00
-  let newH = h, newM = 0;
-  if (m < 15) { newM = 0; }
-  else if (m < 45) { newM = 30; }
-  else { newH = (h + 1) % 24; newM = 0; }
-  return String(newH).padStart(2,'0') + ':' + String(newM).padStart(2,'0');
+  let t = Math.round((h * 60 + m) / 10) * 10;
+  t = ((t % 1440) + 1440) % 1440;
+  return String(Math.floor(t / 60)).padStart(2,'0') + ':' + String(t % 60).padStart(2,'0');
 }
+/* 등원 시간 칸을 '10분 단위 고르기'로 바꿈 (폰에서도 쉽게) — 아침 9시 ~ 밤 10시 */
+(function makeTimeSelects() {
+  const opts = ['<option value="">시간 선택</option>'];
+  for (let t = 9 * 60; t <= 22 * 60; t += 10) {
+    const hh = Math.floor(t / 60), mm = t % 60, v = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    const lbl = (hh < 12 ? '오전 ' : '오후 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0');
+    opts.push(`<option value="${v}">${lbl}</option>`);
+  }
+  document.querySelectorAll('input.sTimeInp, input#qsTime').forEach(inp => {
+    const sel = document.createElement('select');
+    sel.id = inp.id; sel.className = inp.className;
+    sel.innerHTML = opts.join('');
+    const day = (inp.id || '').replace('sTime', '');
+    if (inp.id !== 'qsTime') sel.addEventListener('change', () => { autoCheckDay(day); });
+    inp.replaceWith(sel);
+  });
+})();
 
 
 /* ── 학생 카드 과목 탭 전환 ── */
