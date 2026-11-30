@@ -2551,6 +2551,8 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 .nb-info summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--t1)}
 .nb-info summary small{font-weight:400;color:var(--t4)}
 .nb-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding-bottom:14px}
+.nb-info-grid label.nb-chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;min-height:44px;grid-column:1/-1;cursor:pointer}
+.nb-info-grid label.nb-chk input{width:20px;height:20px;accent-color:#3D4F7C}
 .nb-info-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--t2)}
 .nb-pw{display:inline-flex;align-items:center}
 .nb-phr .nb-x{border:0;background:none;color:var(--t4);min-width:28px;min-height:40px;padding:0 4px;font-size:12px}
@@ -2852,7 +2854,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
             <button class="btn btn-ghost" id="gradeUndoBtn" style="display:none" onclick="gradeUndo()">학년 되돌리기</button>
-            <button class="btn btn-ghost" onclick="gradeUpAll()">학년 올리기</button>
+            <button class="btn btn-ghost" onclick="gradeUpAll()">전체 학년 올리기</button>
             <button class="btn btn-br" onclick="openAddModal()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               학생 추가
@@ -3229,6 +3231,12 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="f-row">
           <div class="f-col"><label>특강교재</label><input id="fESpec" placeholder="특강 교재명"></div>
           <div class="f-col"><label>메모</label><input id="fENote" placeholder="참고사항"></div>
+        </div>
+        <div class="f-row">
+          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(추가 과제용 · 선생님 화면과 같은 칸)</span></label><input id="fEExtra" placeholder="교재 이름"></div>
+          <div class="f-col"><label>리딩앤 (Reading&amp;)</label>
+            <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:600;cursor:pointer"><input type="checkbox" id="fERd" style="width:18px;height:18px;accent-color:var(--blue)"> 리딩앤 수강 <span style="font-weight:400;font-size:11px;color:var(--t4)">(체크하면 미션 평가 칸이 생겨요)</span></label>
+          </div>
         </div>
       </div>
       <div class="f-block" id="korCurr" style="display: none;">
@@ -4548,6 +4556,8 @@ function openAddModal() {
   document.getElementById('mTitle').textContent = '학생 추가';
   document.getElementById('mSaveBtn').textContent = '학생 추가';
   fillCourseSelect('fELv', 'eng', '');
+  const _rd = document.getElementById('fERd'); if (_rd) _rd.checked = false;
+  const _ex = document.getElementById('fEExtra'); if (_ex) _ex.value = '';
   fillCourseSelect('fKLv', 'kor', '');
   fillCourseSelect('fKLv2', 'kor', '', '선택 안 함');
   // 수강료 블록 초기 숨기기
@@ -4602,10 +4612,14 @@ function openEditModal(id) {
   document.getElementById('fBirth') && (document.getElementById('fBirth').value = s.birth || '');
   document.getElementById('chipE').classList.toggle('sel', !!s.eng);
   document.getElementById('chipK').classList.toggle('sel', !!s.kor);
-  _editOrig = { eLv: s.eLv || '', eSub: s.eSub || '', kLv: s.kLv || '', kLv2: s.kLv2 || '', kSub: s.kSub || '' };
+  _editOrig = { eLv: s.eLv || '', eSub: s.eSub || '', kLv: s.kLv || '', kLv2: s.kLv2 || '', kSub: s.kSub || '',
+                eSpec: s.eSpec || '', kSpec: s.kSpec || '', eExtraBook: s.eExtraBook || '' };
+  _editOrigRd = !!(s.eTasks && s.eTasks.rm);
   fillCourseSelect('fELv', 'eng', s.eLv);
   document.getElementById('fESub').value   = s.eSub || '';
   document.getElementById('fESpec').value  = s.eSpec || '';
+  document.getElementById('fEExtra').value = s.eExtraBook || '';
+  document.getElementById('fERd').checked  = !!(s.eTasks && s.eTasks.rm);
   document.getElementById('fENote').value  = s.eNote || '';
   fillCourseSelect('fKLv', 'kor', s.kLv);
   fillCourseSelect('fKLv2', 'kor', s.kLv2, '선택 안 함');
@@ -4764,6 +4778,7 @@ function saveStudent() {
     birth:document.getElementById('fBirth')?.value || '',
     eLv:document.getElementById('fELv').value, eSub:document.getElementById('fESub').value.trim(),
     eSpec:document.getElementById('fESpec').value.trim(), eNote:document.getElementById('fENote').value.trim(),
+    eExtraBook:document.getElementById('fEExtra')?.value.trim() || '',
     kLv:document.getElementById('fKLv').value, kLv2:document.getElementById('fKLv2')?.value || '', kSub:document.getElementById('fKSub').value.trim(),
     kSpec:document.getElementById('fKSpec').value.trim(), kNote:document.getElementById('fKNote').value.trim(),
     pN:document.getElementById('fPN').value.trim(), pT,
@@ -4793,6 +4808,9 @@ function saveStudent() {
     const s = db.students.find(x => x.id === editingId);
     // 창을 연 뒤 선생님이 피드백 화면에서 바꾼 과정·교재는 지키기 — 원장님이 직접 고친 칸만 덮어씀
     Object.keys(_editOrig).forEach(f => { if ((obj[f] || '') === _editOrig[f]) obj[f] = s[f] || ''; });
+    // 리딩앤 수강: 원장님이 이 창에서 바꿨을 때만 반영 (다른 과제 설정은 그대로)
+    const rdNow = !!document.getElementById('fERd')?.checked;
+    if (rdNow !== _editOrigRd) obj.eTasks = { ...(s.eTasks || {}), rm: rdNow };
     // 재원 상태 (휴원/퇴원)
     obj.status     = _stuStatus || '';
     obj.statusDate = _stuStatus ? (document.getElementById('fStatusDate').value || todayISO()) : '';
@@ -4804,6 +4822,7 @@ function saveStudent() {
     }
     Object.assign(s, obj);
   } else {
+    if (document.getElementById('fERd')?.checked) obj.eTasks = { rm: true };
     db.students.push({ id: db.nextId++, ...obj });
   }
   saveDB();
@@ -4844,6 +4863,7 @@ function fillCourseSelect(id, acad, cur, emptyLabel) {
 /* ── 재원 상태 (재원 / 휴원 / 퇴원) ── */
 let _stuStatus = '';
 var _editOrig = {};   // 학생 정보 창을 열 때의 과정·교재 값
+var _editOrigRd = false;   // 그때의 '리딩앤 수강'
 function isEnrolled(s) { return !s.status; }   // 휴원·퇴원이 아니면 재원
 function pickStuStatus(st, keep) {
   _stuStatus = st;
@@ -6306,7 +6326,7 @@ function sendRVReport(sid, acad, e) {
 const NB_TAGS = ['집중도 우수','오답 정리 필요','어휘 암기 완벽','발음 교정 중','독해력 향상','문법 실력 Good','숙제 성실 완료','수업 태도 우수','복습 추가 필요','논리적 사고 Up'];
 /* 예시 멘트 — 버튼으로 고르면 문자에 들어감 (원장님 시안 그대로) */
 const NB_GOOD = {
-  eng: ['단어 암기를 정확하게 해 왔어요.','Reading mission을 꼼꼼하게 해 왔어요.','소리 내어 읽기를 자신 있게 했어요.','모르는 단어를 직접 찾아보고 왔어요.','스스로 고쳐 쓰려는 모습이 보였어요.','분량을 끝까지 채워 왔어요.','틀린 부분을 다시 확인하고 왔어요.'],
+  eng: ['단어 암기를 정확하게 해 왔어요.','리딩앤 미션을 꼼꼼하게 해 왔어요.','소리 내어 읽기를 자신 있게 했어요.','모르는 단어를 직접 찾아보고 왔어요.','스스로 고쳐 쓰려는 모습이 보였어요.','분량을 끝까지 채워 왔어요.','틀린 부분을 다시 확인하고 왔어요.'],
   kor: ['책을 끝까지 꼼꼼하게 읽어 왔어요.','글의 중심 내용을 잘 정리해 왔어요.','문장을 길고 풍부하게 쓰려고 노력했어요.','생각을 자기 말로 표현하려고 노력했어요.','스스로 고쳐 쓰려는 모습이 보였어요.','어휘 뜻을 정확하게 익혀 왔어요.','분량을 끝까지 채워 왔어요.']
 };
 const NB_HOME = {
@@ -6392,7 +6412,7 @@ const NB_EVAL = [['done','완료'],['part','일부'],['miss','미제출'],['none
 const NB_EVAL_MSG = { done: '✅ 완료', part: '🔺 일부', miss: '❌ 미제출' };
 const NB_KINDS = {
   eng: {
-    task: { fixed: [['ibt','IBT 과제','📚']], opt: [['rm','Reading mission','📖'],['extra','추가 과제','✏️']],
+    task: { fixed: [['ibt','IBT 과제','📚']], opt: [['rm','리딩앤 미션','📖'],['extra','추가 과제','✏️']],
             setKey: 'nbTaskTypes', stuKey: 'eTasks', def: {}, noun: '과제', ex: 'Writing 과제' },
     test: { fixed: [['cu','Check up','📝'],['ach','Achievement Test','📝'],['ast','AST','📝']],
             opt: [['word','단어 테스트','📝'],['speech','Speech Test','🎤']],
@@ -6717,6 +6737,8 @@ function nbRenderEditor() {
         <label>현재 과정<select class="nb-field" onchange="nbSetInfo('${isEng ? 'eLv' : 'kLv'}', this.value, true)">${courseOptionsHtml(_nbAcad, isEng ? s.eLv : s.kLv)}</select></label>
         ${isEng ? '' : `<label>두 번째 과정 <span class="nb-hint">함께 할 때만</span><select class="nb-field" onchange="nbSetInfo('kLv2', this.value, true)">${courseOptionsHtml('kor', s.kLv2, '선택 안 함')}</select></label>`}
         <label>과제 교재<input class="nb-field" value="${nbEsc(nbBook(s, _nbAcad))}" placeholder="교재 이름" oninput="nbSetInfo('${isEng ? 'eSub' : 'kSub'}', this.value)"></label>
+        <label>특강 교재<input class="nb-field" value="${nbEsc((isEng ? s.eSpec : s.kSpec) || '')}" placeholder="있을 때만" oninput="nbSetInfo('${isEng ? 'eSpec' : 'kSpec'}', this.value)"></label>
+        ${isEng ? `<label class="nb-chk"><input type="checkbox" ${nbShown(s, 'task').includes('rm') ? 'checked' : ''} onchange="nbShowType('task','rm',this.checked)"> 리딩앤(Reading&amp;) 수강 <span class="nb-hint">체크하면 미션 평가 칸이 생겨요</span></label>` : ''}
       </div>
     </details>
     ${`
