@@ -2483,6 +2483,24 @@ canvas#pGrowthChart{width:100%!important}
 .ret-row label small{font-weight:400;color:var(--t4);font-size:12px}
 .ret-row select{max-width:220px}
 @media(max-width:760px){.ret-row{grid-template-columns:minmax(0,1fr)}}
+.set-card{margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
+.set-card h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.set-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.set-f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--t2)}
+.set-ta{min-height:120px;line-height:1.6;font-size:14px}
+.set-modes{font-size:13px;color:var(--t3);background:#F7F5F0;border-radius:10px;padding:8px 12px;line-height:1.7}
+.set-list{border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.set-list h4{margin:0 0 4px;font-size:15px}
+.set-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.set-item{display:grid;grid-template-columns:minmax(140px,1fr) 190px 44px;gap:6px;align-items:center}
+@media(max-width:600px){.set-item{grid-template-columns:minmax(0,1fr) 44px}.set-item select{grid-column:1/2}.set-item .set-del,.set-item .set-base{grid-row:1;grid-column:2}}
+.set-item .nb-field{min-height:40px;padding:8px 10px;font-size:14px}
+.set-item small{grid-column:1/-1;font-size:12px;color:var(--t4);margin:-2px 0 4px 4px}
+.set-item.off input{opacity:.5;text-decoration:line-through}
+.set-del{border:0;background:#FDE8E8;color:#B42318;border-radius:10px;height:40px;font-weight:700;cursor:pointer}
+.set-base{font-size:11px;color:var(--t4);text-align:center}
+.set-foot{display:flex;justify-content:flex-end;gap:8px;margin:4px 0 30px}
 .fee-card{background:#fff;border:1px solid #F0D9A8;border-radius:16px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px #0000000a}
 .fee-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .fee-head b{font-size:16px;color:var(--t1)}
@@ -2498,6 +2516,13 @@ canvas#pGrowthChart{width:100%!important}
 select#qsTime{width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:10px;font:inherit;font-size:14px;background:var(--sf);color:var(--t1)}
 tr.sched-off select,tr.sched-off input[type=number]{opacity:.35;background:#F4F2EE;cursor:not-allowed}
 tr.sched-off .sEndTd{opacity:.35}
+.task-chks{display:flex;flex-wrap:wrap;gap:4px 16px;min-height:40px;align-items:center}
+.task-chks label{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;cursor:pointer}
+.task-chks input{width:17px;height:17px;accent-color:var(--blue)}
+.att-scope{display:inline-flex;gap:4px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:4px;margin:4px 0 10px}
+.att-scope button{border:0;background:none;border-radius:10px;padding:9px 16px;font:inherit;font-size:14px;font-weight:700;color:var(--t3);cursor:pointer}
+.att-scope button.on{background:#3D4F7C;color:#fff}
+.att-scope b{font-weight:900}
 .sAcadSel{padding:4px 6px;border-radius:8px;border:1px solid var(--bd);font:inherit;font-size:12px;background:var(--sf)}
 .fh-del{color:#B42318 !important}
 .fh-del:hover{background:#FDE8E8 !important}
@@ -2551,7 +2576,9 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 .nb-info summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--t1)}
 .nb-info summary small{font-weight:400;color:var(--t4)}
 .nb-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding-bottom:14px}
-.nb-info-grid label.nb-chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;min-height:44px;grid-column:1/-1;cursor:pointer}
+.nb-chks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.nb-chks .nb-hint{flex-basis:100%}
+.nb-info-grid label.nb-chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;min-height:40px;cursor:pointer}
 .nb-info-grid label.nb-chk input{width:20px;height:20px;accent-color:#3D4F7C}
 .nb-info-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--t2)}
 .nb-pw{display:inline-flex;align-items:center}
@@ -2613,7 +2640,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
     <div class="ls-logo">
       <span class="ls-title">mu:m</span>
       <span class="ls-acad">ACADEMY</span>
-      <span class="ls-campus">대치캠퍼스 관리시스템</span>
+      <span class="ls-campus"><span data-ac="campus">대치캠퍼스</span> 관리시스템</span>
     </div>
 
     <!-- 구분선 -->
@@ -2640,7 +2667,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </button>
     </div>
 
-    <div class="ls-version">mu:m academy manager v1.0 · 대치캠퍼스</div>
+    <div class="ls-version">mu:m academy manager v1.0 · <span data-ac="campus">대치캠퍼스</span></div>
   </div>
 </div>
 
@@ -2751,15 +2778,16 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 
   <div class="sb-foot">
     <div class="sb-profile">
-      <div class="sb-acad-nm">뮤엠영어 폴리오국어논술<br>대치캠퍼스</div>
+      <div class="sb-acad-nm"><span data-ac="fullName">뮤엠영어 · 폴리오국어논술</span><br><span data-ac="campus">대치캠퍼스</span></div>
       <div class="sb-phone">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.7 11.5a19.79 19.79 0 0 1-3-8.57A2 2 0 0 1 3.66 1h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.5a16 16 0 0 0 6 6l.91-.91a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-        02-555-0904
+        <span data-ac="phone">02-555-0904</span>
       </div>
       <button onclick="openNoticeModal()" style="margin-top:10px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17 3a2.828 2.828 0 1 1 4 4L12 17l-4 1 1-4z"/></svg>
         공지사항 관리
       </button>
+      <button class="owner-only" onclick="openSet()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학원 설정</button>
       <button class="owner-only" onclick="openFH(); _retOpen = true; renderRetPanel();" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">보관 기간 설정</button>
       <label class="sb-setting-row" title="리뷰 모달에 수업 일지 입력란 표시">
         <span>수업 일지 사용</span>
@@ -2792,7 +2820,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </div>
       <div class="tb-academy-name">
         <div class="tb-acad-main">뮤엠영어 · 폴리오국어논술</div>
-        <div class="tb-acad-sub">대치캠퍼스</div>
+        <div class="tb-acad-sub" data-ac="campus">대치캠퍼스</div>
       </div>
     </div>
     <div class="tb-right">
@@ -2848,7 +2876,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       <div class="sec active" id="students">
         <div class="pg-top">
           <div>
-            <div class="eyebrow ey-e" id="pgEy">mu:m English 대치캠퍼스</div>
+            <div class="eyebrow ey-e" id="pgEy">mu:m English <span data-ac="campus">대치캠퍼스</span></div>
             <div class="pg-title" id="pgTitle">영어반 학생 명단</div>
             <div class="pg-desc">카드 클릭 시 상세 정보 확인</div>
           </div>
@@ -2980,7 +3008,12 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           </div>
         </div>
 
-        <!-- 4) 필터 -->
+        <!-- 4) 오늘 수업 / 전체 -->
+        <div class="att-scope" id="attScope">
+          <button class="on" data-sc="today" onclick="setAttScope('today')">오늘 수업 <b id="attScToday">0</b>명</button>
+          <button data-sc="all" onclick="setAttScope('all')">전체 <b id="attScAll">0</b>명</button>
+        </div>
+        <!-- 필터 -->
         <div class="att-frow">
           <div class="afc on" onclick="setAttF(&#39;all&#39;,this)">전체</div>
           <div class="afc" onclick="setAttF(&#39;eng&#39;,this)">영어반</div>
@@ -3047,6 +3080,18 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="afc on" onclick="setRVFilter('none',this)">미작성</div>
         </div>
         <div class="rv-grid" id="rvGrid"></div>
+      </div>
+
+      <!-- ══ 학원 설정 (원장님) ══ -->
+      <div class="sec" id="set">
+        <div class="nb-head" style="--pen:#3D4F7C">
+          <div>
+            <div class="nb-title">학원 설정</div>
+            <div class="nb-sub">학원마다 다른 이름·과정·과제·테스트·예시 멘트를 정해요 · 원장님만 바꿀 수 있어요</div>
+          </div>
+          <div class="nb-head-r"><button class="nb-btn pen" onclick="setSaveAll()">저장</button></div>
+        </div>
+        <div id="setBody"></div>
       </div>
 
       <!-- ══ 피드백 모아보기 ══ -->
@@ -3234,12 +3279,11 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <div class="f-row">
           <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(추가 과제용 · 선생님 화면과 같은 칸)</span></label><input id="fEExtra" placeholder="교재 이름"></div>
-          <div class="f-col"><label>리딩앤 (Reading&amp;)</label>
-            <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:600;cursor:pointer"><input type="checkbox" id="fERd" style="width:18px;height:18px;accent-color:var(--blue)"> 리딩앤 수강 <span style="font-weight:400;font-size:11px;color:var(--t4)">(체크하면 미션 평가 칸이 생겨요)</span></label>
-          </div>
+          <div class="f-col"><label>하는 과제 <span style="font-weight:400;font-size:10px;color:var(--t4)">(체크하면 피드백에 평가 칸이 생겨요)</span></label><div id="fETaskChks" class="task-chks"></div></div>
         </div>
       </div>
       <div class="f-block" id="korCurr" style="display: none;">
+        <!-- 국어 '아이마다' 과제 체크는 아래 korTaskRow에 그려짐 -->
         <div class="f-blbl"><span class="f-blbl-dot" style="background:var(--blue)"></span>국어 커리큘럼</div>
         <div class="f-row">
           <div class="f-col"><label>과정 *</label>
@@ -3256,6 +3300,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="f-col"><label>특강교재</label><input id="fKSpec" placeholder="특강 교재명"></div>
           <div class="f-col"><label>메모</label><input id="fKNote" placeholder="참고사항"></div>
         </div>
+        <div class="f-row" id="korTaskRow"><div class="f-col"><label>하는 과제 <span style="font-weight:400;font-size:10px;color:var(--t4)">(체크하면 피드백에 평가 칸이 생겨요)</span></label><div id="fKTaskChks" class="task-chks"></div></div></div>
       </div>
       <div class="f-block">
         <div class="f-blbl"><span class="f-blbl-dot" style="background:var(--t4)"></span>연락처</div>
@@ -3647,7 +3692,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <div class="p-logo-academy">English · Folio 국어논술</div>
           </div>
           <div class="p-rule"></div>
-          <div class="p-tagline">대치캠퍼스 학부모 페이지<br>연락처 뒷 4자리로 인증해 주세요</div>
+          <div class="p-tagline"><span data-ac="campus">대치캠퍼스</span> 학부모 페이지<br>연락처 뒷 4자리로 인증해 주세요</div>
         </div>
         <div>
           <span class="p-auth-lbl">학부모 인증</span>
@@ -3681,7 +3726,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
               </svg>
             </button>
           </div>
-          <div class="p-hint">연락처 뒷 4자리 입력 후 확인 버튼<br>문의: 02-555-0904</div>
+          <div class="p-hint">연락처 뒷 4자리 입력 후 확인 버튼<br>문의: <span data-ac="phone">02-555-0904</span></div>
         </div>
       </div>
     </div>
@@ -4111,7 +4156,7 @@ async function _loadFirebase() {
   });
   fbWatch('templates', val => { if (val) replyTemplates = val; });
   fbWatch('settings', val => {
-    if (val) { appSettings = Object.assign(appSettings, val); syncJournalSetting(); }
+    if (val) { appSettings = Object.assign(appSettings, val); syncJournalSetting(); try { applyAcademyInfo(); } catch(e) {} }
   });
 }
 
@@ -4130,7 +4175,7 @@ function syncJournalSetting() {
   const nav = document.getElementById('nl-jr'); if (nav) nav.style.display = on ? '' : 'none';
   const btn = document.getElementById('nbJrBtn'); if (btn) btn.style.display = on ? '' : 'none';
 }
-document.addEventListener('DOMContentLoaded', () => { try { syncJournalSetting(); } catch(e) {} });
+document.addEventListener('DOMContentLoaded', () => { try { syncJournalSetting(); } catch(e) {} try { applyAcademyInfo(); } catch(e) {} });
 
 function handleLogo(e) {
   const f = e.target.files[0]; if (!f) return;
@@ -4178,9 +4223,9 @@ function switchAcad(a) {
   }
   const ey = document.getElementById('pgEy');
   ey.className = 'eyebrow ' + (a === 'eng' ? 'ey-e' : 'ey-k');
-  ey.textContent = a === 'eng' ? 'mu:m English 대치캠퍼스' : '폴리오국어논술 대치캠퍼스';
+  ey.textContent = (a === 'eng' ? 'mu:m English ' : '폴리오국어논술 ') + acInfo().campus;
   document.getElementById('pgTitle').textContent = a === 'eng' ? '영어반 학생 명단' : '국어반 학생 명단';
-  document.getElementById('tbLbl').textContent = a === 'eng' ? '뮤엠영어 대치캠퍼스' : '뮤엠폴리오 대치캠퍼스';
+  document.getElementById('tbLbl').textContent = (a === 'eng' ? '뮤엠영어 ' : '뮤엠폴리오 ') + acInfo().campus;
   // 현재 보고 있는 화면만 새로 그리기
   updateStats();
   renderStudents();
@@ -4322,6 +4367,130 @@ function feeMarkPaid(sid, acad) {
   nbPushStudentField(s.id, field, t);
   updateStats(); renderStudents();
   showToast('납부 처리했어요');
+}
+
+/* ══ 학원 설정 화면 — 바꾼 내용은 '저장'을 눌러야 반영 (실수로 하나씩 바뀌지 않게) ══ */
+let _setDraft = null;
+const SET_LISTS = [['eng','task','영어 과제'],['eng','test','영어 테스트'],['kor','task','국어 과제'],['kor','test','국어 테스트']];
+const SET_MODES = [['all','모든 아이'],['on','기본 켬 · 아이마다 끔'],['off','기본 끔 · 아이마다 켬'],['none','안 씀']];
+const SET_HINT = { cu: '회차(1~4회) + 결과', word: '점수', extra: '추가 교재 칸이 함께 나와요', write: "'오늘 했어요' 표시", speech: '결과 글', vocabT: '점수', hist: '점수' };
+function openSet() {
+  if (_mumTeacher) return;
+  document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.sn').forEach(t => t.classList.remove('on'));
+  document.getElementById('set')?.classList.add('active');
+  const a = acInfo();
+  _setDraft = {
+    academy: { ...a },
+    courses: { eng: courseList('eng').slice(), kor: courseList('kor').slice() },
+    items: Object.fromEntries(SET_LISTS.map(([ac, k]) => [ac + '.' + k, nbItems(ac, k).map(t => ({ ...t }))])),
+    phrases: { eng: { good: nbPhraseList('eng', 'good'), home: nbPhraseList('eng', 'home') }, kor: { good: nbPhraseList('kor', 'good'), home: nbPhraseList('kor', 'home') } },
+    tags: nbTagList().slice()
+  };
+  renderSet(true);
+  window.scrollTo(0, 0);
+}
+function setEsc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+/* 화면에 적어 둔 값을 먼저 담아 둠 — 다시 그릴 때 적던 글이 사라지지 않게 */
+function setCollect() {
+  const d = _setDraft; if (!d || !document.getElementById('setCourseEng')) return;
+  const lines = id => (document.getElementById(id)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  document.querySelectorAll('[data-set-ac]').forEach(el => d.academy[el.dataset.setAc] = el.value);
+  d.courses = { eng: lines('setCourseEng'), kor: lines('setCourseKor') };
+  d.phrases = { eng: { good: lines('setPhEngGood'), home: lines('setPhEngHome') }, kor: { good: lines('setPhKorGood'), home: lines('setPhKorHome') } };
+  d.tags = lines('setTags');
+}
+function renderSet(fresh) {
+  const d = _setDraft, box = document.getElementById('setBody'); if (!d || !box) return;
+  if (!fresh) setCollect();   // 처음 열 때·기본값으로 되돌릴 때는 새 값 그대로
+  const ta = (id, arr, rows) => `<textarea class="nb-field set-ta" id="${id}" rows="${rows || 6}">${setEsc(arr.join('\n'))}</textarea>`;
+  const infoRow = (k, lab, ph) => `<label class="set-f"><span>${lab}</span><input class="nb-field" data-set-ac="${k}" value="${setEsc(d.academy[k])}" placeholder="${setEsc(ph)}"></label>`;
+  const itemList = ([ac, k, title]) => {
+    const key = ac + '.' + k, list = d.items[key];
+    return `<div class="set-list"><h4>${title}</h4>
+      ${list.map((t, i) => `<div class="set-item${t.mode === 'none' ? ' off' : ''}">
+        <input class="nb-field" value="${setEsc(t.name)}" oninput="setItem('${key}',${i},'name',this.value)" aria-label="이름">
+        <select class="nb-field" onchange="setItem('${key}',${i},'mode',this.value)">${SET_MODES.map(([v, l]) => `<option value="${v}"${t.mode === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        ${t.custom ? `<button class="set-del" onclick="setItemDel('${key}',${i})" title="목록에서 지우기">✕</button>` : '<span class="set-base" title="기본 항목은 지울 수 없고 \'안 씀\'으로 끌 수 있어요">기본</span>'}
+        ${SET_HINT[t.id] ? `<small>${SET_HINT[t.id]}</small>` : ''}
+      </div>`).join('')}
+      <button class="nb-add" onclick="setItemAdd('${key}')">+ ${k === 'task' ? '과제' : '테스트'} 추가</button></div>`;
+  };
+  box.innerHTML = `
+    <div class="nb-card set-card"><h3>학원 정보</h3>
+      <div class="set-grid">
+        ${infoRow('fullName', '학원 이름', '뮤엠영어 · 폴리오국어논술')}${infoRow('campus', '지점', '대치캠퍼스')}${infoRow('phone', '전화번호', '02-555-0904')}
+        ${infoRow('brandEng', '영어 문자 머리말', '뮤엠영어대치')}${infoRow('brandKor', '국어 문자 머리말', '폴리오국어논술대치')}${infoRow('short', '알림 머리말', '뮤엠대치')}
+      </div>
+      <p class="nb-note">문자 머리말은 피드백 문자 맨 위 [ ] 안에 들어가요. 예: [${setEsc(d.academy.brandEng)} · 11월 30일 수업]</p>
+    </div>
+    <div class="nb-card set-card"><h3>과정 목록 <span class="nb-hint">한 줄에 하나씩 · 목록에서 빼도 그 과정인 학생 정보는 '(예전)'으로 남아요</span></h3>
+      <div class="set-grid2"><label class="set-f"><span>영어</span>${ta('setCourseEng', d.courses.eng, 12)}</label><label class="set-f"><span>국어</span>${ta('setCourseKor', d.courses.kor, 12)}</label></div>
+    </div>
+    <div class="nb-card set-card"><h3>과제 · 테스트 <span class="nb-hint">'안 씀'으로 바꾸거나 지워도 이미 저장한 기록은 그때 이름 그대로 보여요</span></h3>
+      <div class="set-modes"><b>모든 아이</b> 항상 나옴 · <b>기본 켬</b> 처음엔 나오고 아이마다 끌 수 있음 · <b>기본 끔</b> 아이마다 켜야 나옴 · <b>안 씀</b> 이 학원은 안 함</div>
+      <div class="set-lists">${SET_LISTS.map(itemList).join('')}</div>
+    </div>
+    <div class="nb-card set-card"><h3>예시 멘트 <span class="nb-hint">한 줄에 하나씩 · 선생님 화면에 버튼으로 나와요</span></h3>
+      <div class="set-grid2">
+        <label class="set-f"><span>영어 · 👍 잘한 점</span>${ta('setPhEngGood', d.phrases.eng.good)}</label>
+        <label class="set-f"><span>영어 · 🏠 가정에서</span>${ta('setPhEngHome', d.phrases.eng.home)}</label>
+        <label class="set-f"><span>국어 · 👍 잘한 점</span>${ta('setPhKorGood', d.phrases.kor.good)}</label>
+        <label class="set-f"><span>국어 · 🏠 가정에서</span>${ta('setPhKorHome', d.phrases.kor.home)}</label>
+        <label class="set-f"><span>빠른 태그 (학부모 페이지에 표시)</span>${ta('setTags', d.tags)}</label>
+      </div>
+    </div>
+    <div class="set-foot"><button class="nb-btn soft" onclick="setReset()">기본값으로 되돌리기</button><button class="nb-btn pen" onclick="setSaveAll()">저장</button></div>`;
+}
+function setItem(key, i, f, v) {
+  const t = _setDraft.items[key][i]; if (!t) return;
+  t[f] = v;
+  if (f === 'mode') renderSet();
+}
+function setItemAdd(key) {
+  const [ac, k] = key.split('.');
+  _setDraft.items[key].push({ id: 'c' + Date.now().toString(36), name: '', icon: k === 'task' ? '✏️' : '📝', mode: 'off', custom: true });
+  renderSet();
+  const inputs = document.querySelectorAll(`.set-list input`);
+  setTimeout(() => { const all = [...document.querySelectorAll('.set-item input')]; const last = all.find(x => !x.value); last && last.focus(); }, 0);
+}
+function setItemDel(key, i) { _setDraft.items[key].splice(i, 1); renderSet(); }
+function setReset() {
+  if (!confirm('과정·과제·테스트·예시 멘트를 처음 기본값으로 되돌릴까요? (학원 정보는 그대로)\n저장을 눌러야 반영돼요.')) return;
+  setCollect();   // 적어 둔 학원 정보는 지키기
+  _setDraft.courses = { eng: COURSES.eng.slice(), kor: COURSES.kor.slice() };
+  SET_LISTS.forEach(([ac, k]) => { const K = NB_KINDS[ac][k]; _setDraft.items[ac + '.' + k] = [...K.fixed.map(([id, name, ic]) => ({ id, name, icon: ic, mode: 'all' })), ...K.opt.map(([id, name, ic]) => ({ id, name, icon: ic, mode: K.def[id] ? 'on' : 'off' }))]; });
+  _setDraft.phrases = { eng: { good: NB_GOOD.eng.slice(), home: NB_HOME.eng.slice() }, kor: { good: NB_GOOD.kor.slice(), home: NB_HOME.kor.slice() } };
+  _setDraft.tags = NB_TAGS.slice();
+  renderSet(true);
+}
+function setSaveAll() {
+  const d = _setDraft; if (!d || _mumTeacher) return;
+  const lines = id => (document.getElementById(id)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  // 학원 정보
+  document.querySelectorAll('[data-set-ac]').forEach(el => d.academy[el.dataset.setAc] = el.value.trim());
+  // 과정 — 비우면 기본 목록
+  const ce = [...new Set(lines('setCourseEng'))], ck = [...new Set(lines('setCourseKor'))];
+  // 과제·테스트 — 이름 빈 칸은 지우고, 같은 이름 두 번은 막기
+  for (const [ac, k, title] of SET_LISTS) {
+    const key = ac + '.' + k;
+    d.items[key] = d.items[key].map(t => ({ ...t, name: String(t.name || '').trim() })).filter(t => t.name || !t.custom);
+    const empty = d.items[key].find(t => !t.name);
+    if (empty) { showToast(`${title}에 이름이 빈 기본 항목이 있어요. 이름을 넣거나 '안 씀'으로 해 주세요`); return; }
+    const names = d.items[key].map(t => t.name);
+    const dup = names.find((n, i) => names.indexOf(n) !== i);
+    if (dup) { showToast(`${title}에 '${dup}'이(가) 두 번 있어요`); return; }
+  }
+  appSettings.academy = { ...d.academy };
+  appSettings.courses = { eng: ce.length ? ce : COURSES.eng.slice(), kor: ck.length ? ck : COURSES.kor.slice() };
+  appSettings.items = Object.fromEntries(SET_LISTS.map(([ac, k]) => [ac + '.' + k, d.items[ac + '.' + k].map(t => ({ id: t.id, name: t.name, icon: t.icon || '', mode: t.mode, ...(t.custom ? { custom: true } : {}) }))]));
+  appSettings.phraseSets = { eng: { good: lines('setPhEngGood'), home: lines('setPhEngHome') }, kor: { good: lines('setPhKorGood'), home: lines('setPhKorHome') } };
+  appSettings.quickTags = lines('setTags');
+  saveAppSettings();
+  applyAcademyInfo();
+  openSet();
+  showToast('학원 설정을 저장했어요 · 모든 기기에 바로 적용돼요');
 }
 
 /* ══ 학년 올리기 — 새 학년도에 재원·휴원생 학년을 한 칸씩 (중3은 그대로: 졸업·퇴원은 직접) ══ */
@@ -4556,7 +4725,7 @@ function openAddModal() {
   document.getElementById('mTitle').textContent = '학생 추가';
   document.getElementById('mSaveBtn').textContent = '학생 추가';
   fillCourseSelect('fELv', 'eng', '');
-  const _rd = document.getElementById('fERd'); if (_rd) _rd.checked = false;
+  renderTaskChks(null); _editOrigTasks = { eng: taskChkState('eng'), kor: taskChkState('kor') };
   const _ex = document.getElementById('fEExtra'); if (_ex) _ex.value = '';
   fillCourseSelect('fKLv', 'kor', '');
   fillCourseSelect('fKLv2', 'kor', '', '선택 안 함');
@@ -4614,12 +4783,12 @@ function openEditModal(id) {
   document.getElementById('chipK').classList.toggle('sel', !!s.kor);
   _editOrig = { eLv: s.eLv || '', eSub: s.eSub || '', kLv: s.kLv || '', kLv2: s.kLv2 || '', kSub: s.kSub || '',
                 eSpec: s.eSpec || '', kSpec: s.kSpec || '', eExtraBook: s.eExtraBook || '' };
-  _editOrigRd = !!(s.eTasks && s.eTasks.rm);
+  _editOrigTasks = { eng: taskChkState('eng'), kor: taskChkState('kor') };
   fillCourseSelect('fELv', 'eng', s.eLv);
   document.getElementById('fESub').value   = s.eSub || '';
   document.getElementById('fESpec').value  = s.eSpec || '';
   document.getElementById('fEExtra').value = s.eExtraBook || '';
-  document.getElementById('fERd').checked  = !!(s.eTasks && s.eTasks.rm);
+  renderTaskChks(s);
   document.getElementById('fENote').value  = s.eNote || '';
   fillCourseSelect('fKLv', 'kor', s.kLv);
   fillCourseSelect('fKLv2', 'kor', s.kLv2, '선택 안 함');
@@ -4808,9 +4977,8 @@ function saveStudent() {
     const s = db.students.find(x => x.id === editingId);
     // 창을 연 뒤 선생님이 피드백 화면에서 바꾼 과정·교재는 지키기 — 원장님이 직접 고친 칸만 덮어씀
     Object.keys(_editOrig).forEach(f => { if ((obj[f] || '') === _editOrig[f]) obj[f] = s[f] || ''; });
-    // 리딩앤 수강: 원장님이 이 창에서 바꿨을 때만 반영 (다른 과제 설정은 그대로)
-    const rdNow = !!document.getElementById('fERd')?.checked;
-    if (rdNow !== _editOrigRd) obj.eTasks = { ...(s.eTasks || {}), rm: rdNow };
+    // 하는 과제: 원장님이 이 창에서 바꾼 체크만 반영
+    mergeTaskChks(s, obj);
     // 재원 상태 (휴원/퇴원)
     obj.status     = _stuStatus || '';
     obj.statusDate = _stuStatus ? (document.getElementById('fStatusDate').value || todayISO()) : '';
@@ -4822,7 +4990,7 @@ function saveStudent() {
     }
     Object.assign(s, obj);
   } else {
-    if (document.getElementById('fERd')?.checked) obj.eTasks = { rm: true };
+    mergeTaskChks(null, obj);
     db.students.push({ id: db.nextId++, ...obj });
   }
   saveDB();
@@ -4844,10 +5012,17 @@ const COURSES = {
   ],
   kor: ['독서한글','독서시작','다독논술','독서논술','교과논술','글쓰기논술','한국사']
 };
+/* 학원 설정의 과정 목록 (없으면 기본) */
+function courseList(acad) {
+  const c = ((appSettings && appSettings.courses) || {})[acad];
+  const arr = Array.isArray(c) ? c : (c && typeof c === 'object' ? Object.values(c) : null);
+  const ok = (arr || []).map(x => String(x || '').trim()).filter(Boolean);
+  return ok.length ? [...new Set(ok)] : COURSES[acad];
+}
 /* 과정 선택칸 채우기 — 목록에 없는 예전 값은 '(예전)'으로 남겨서 데이터가 사라지지 않게 */
 function courseOptionsHtml(acad, cur, emptyLabel) {
   const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const list = COURSES[acad];
+  const list = courseList(acad);
   let h = `<option value="">${emptyLabel || '선택'}</option>`;
   if (cur && !list.includes(cur)) h += `<option value="${esc(cur)}" selected>(예전) ${esc(cur)}</option>`;
   h += list.map(c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
@@ -4863,7 +5038,31 @@ function fillCourseSelect(id, acad, cur, emptyLabel) {
 /* ── 재원 상태 (재원 / 휴원 / 퇴원) ── */
 let _stuStatus = '';
 var _editOrig = {};   // 학생 정보 창을 열 때의 과정·교재 값
-var _editOrigRd = false;   // 그때의 '리딩앤 수강'
+var _editOrigTasks = { eng: {}, kor: {} };   // 그때의 '하는 과제' 체크
+/* 학생 정보 창: 이 학원의 '아이마다' 과제를 체크칸으로 */
+function renderTaskChks(s) {
+  [['eng', 'fETaskChks'], ['kor', 'fKTaskChks']].forEach(([a, id]) => {
+    const box = document.getElementById(id); if (!box) return;
+    const items = nbPickable('task', a), shown = s ? nbShown(s, 'task', a) : nbItems(a, 'task').filter(t => t.mode === 'on').map(t => t.id);
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    box.innerHTML = items.length ? items.map(t => `<label><input type="checkbox" data-tid="${esc(t.id)}" ${shown.includes(t.id) ? 'checked' : ''}> ${esc(t.name)}</label>`).join('')
+      : '<span style="font-size:12px;color:var(--t4)">아이마다 고르는 과제가 없어요 (학원 설정에서 추가)</span>';
+  });
+  const kr = document.getElementById('korTaskRow'); if (kr) kr.style.display = nbPickable('task', 'kor').length ? '' : 'none';
+}
+function taskChkState(a) {
+  const st = {};
+  document.querySelectorAll(`#${a === 'eng' ? 'fETaskChks' : 'fKTaskChks'} input[data-tid]`).forEach(c => st[c.dataset.tid] = c.checked);
+  return st;
+}
+/* 바뀐 체크만 학생 정보에 합치기 (선생님이 그 사이 바꾼 다른 과제는 그대로) */
+function mergeTaskChks(s, obj) {
+  [['eng', 'eTasks'], ['kor', 'kTasks']].forEach(([a, key]) => {
+    const now = taskChkState(a), orig = (_editOrigTasks || {})[a] || {};
+    const changed = Object.keys(now).filter(id => now[id] !== orig[id]);
+    if (changed.length) { const m = { ...((s && s[key]) || {}) }; changed.forEach(id => m[id] = now[id]); obj[key] = m; }
+  });
+}
 function isEnrolled(s) { return !s.status; }   // 휴원·퇴원이 아니면 재원
 function pickStuStatus(st, keep) {
   _stuStatus = st;
@@ -4922,6 +5121,8 @@ function renderAtt() {
 }
 function setAttToday() { attDate = todayISO(); renderAtt(); }
 function onAttDate()   { attDate = document.getElementById('attPicker').value || todayISO(); renderAtt(); }
+let attScope = 'today';   // 출석부: 오늘 수업 / 전체
+function setAttScope(sc) { attScope = sc; renderAttList(); }
 function setAttF(f, el) {
   attFilter = f;
   document.querySelectorAll('.att-frow .afc').forEach(c => c.classList.remove('on'));
@@ -4932,7 +5133,21 @@ function setAttF(f, el) {
 function renderAttList() {
   const day = attDB[attDate] || {};
   let cIn=0, cOut=0, cAbs=0, cNone=0;
-  const enrolled = db.students.filter(isEnrolled);   // 휴원·퇴원생은 출석부에서 제외
+  const allEnrolled = db.students.filter(isEnrolled);   // 휴원·퇴원생은 출석부에서 제외
+  // 오늘 수업 = 그 요일 스케줄이 있는 아이 + 이미 출석·결석 찍힌 아이 + 보강으로 넣은 아이
+  const useSched = allEnrolled.some(s => Object.keys(s.schedule || {}).length);
+  const dow = ['일','월','화','수','목','금','토'][new Date(attDate + 'T00:00:00').getDay()];
+  const schedT = s => ((s.schedule || {})[dow] || {}).time || '';
+  const mk = (typeof _nbMakeup !== 'undefined' && _nbMakeup[attDate]) || {};
+  const todayList = allEnrolled.filter(s => schedT(s) || (day[s.id] && (day[s.id].inTime || day[s.id].absent)) || mk[s.id]);
+  const scopeBox = document.getElementById('attScope');
+  if (scopeBox) scopeBox.style.display = useSched ? '' : 'none';
+  const scope = useSched ? attScope : 'all';
+  document.querySelectorAll('#attScope button').forEach(b => b.classList.toggle('on', b.dataset.sc === scope));
+  const t1 = document.getElementById('attScToday'), t2 = document.getElementById('attScAll');
+  if (t1) t1.textContent = todayList.length; if (t2) t2.textContent = allEnrolled.length;
+  const enrolled = (scope === 'today' ? todayList : allEnrolled).slice()
+    .sort((a, b) => (schedT(a) || '99:99').localeCompare(schedT(b) || '99:99') || (a.name || '').localeCompare(b.name || '', 'ko'));
   enrolled.forEach(s => {
     const r = day[s.id];
     if (!r || (!r.inTime && !r.absent)) cNone++;
@@ -4962,7 +5177,7 @@ function renderAttList() {
     return;
   }
   if (!list.length) {
-    el.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px;color:var(--t4);font-size:13.5px">해당하는 학생이 없습니다.</div>`;
+    el.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px;color:var(--t4);font-size:13.5px">${scope === 'today' && !enrolled.length ? "오늘 수업이 있는 학생이 없어요. 보강 온 학생은 '전체'에서 찾아 주세요." : '해당하는 학생이 없습니다.'}</div>`;
     return;
   }
   el.innerHTML = list.map(s => buildAttCard(s, day[s.id])).join('');
@@ -5399,10 +5614,10 @@ let _kSid=null, _kType=null, _kMsg='', _kPhone='';
 function buildKakaoMsg(s, type) {
   const name = s.name;
   if (type === 'out')
-    return '[뮤엠대치] ' + name + ' 학생이 수업을 마치고 하원했습니다. 오늘 고생 많았습니다!';
+    return '[' + acInfo().short + '] ' + name + ' 학생이 수업을 마치고 하원했습니다. 오늘 고생 많았습니다!';
   if (type === 'abs')
-    return '[뮤엠대치] ' + name + ' 학생이 오늘 결석했습니다. 빠른 회복 바랍니다.';
-  return '[뮤엠대치] ' + name + ' 학생이 즐겁게 등원했습니다. 열공하고 오겠습니다!';
+    return '[' + acInfo().short + '] ' + name + ' 학생이 오늘 결석했습니다. 빠른 회복 바랍니다.';
+  return '[' + acInfo().short + '] ' + name + ' 학생이 즐겁게 등원했습니다. 열공하고 오겠습니다!';
 }
 
 function _fallbackCopy(text) {
@@ -5797,7 +6012,7 @@ function sendHWReport(sid, acad, e) {
   const lvMap = {high:'상',mid:'중',low:'하',none:'미제출'};
   const starsStr = rec.stars > 0 ? ` 스티커 ${rec.stars}개` : '';
   const acadStr = acad === 'eng' ? '영어' : '국어';
-  const msg = `[뮤엠대치] ${s.name} 학생의 오늘 ${acadStr} 과제 이행도는 '${lvMap[rec.level]||rec.level}'이며${starsStr}를 받았습니다! 오늘도 수고 많았어요`;
+  const msg = `[${acInfo().short}] ${s.name} 학생의 오늘 ${acadStr} 과제 이행도는 '${lvMap[rec.level]||rec.level}'이며${starsStr}를 받았습니다! 오늘도 수고 많았어요`;
   _fallbackCopy(msg);
   showToast('리포트 복사! 카카오톡에 붙여넣기 하세요');
   const encoded = encodeURIComponent(msg);
@@ -6310,7 +6525,7 @@ function sendRVReport(sid, acad, e) {
   const scoreS = rec.score !== undefined ? `점수: ${rec.score}/${rec.total||100}점  ` : '';
   const tagsS  = (rec.tags || []).length ? '[' + rec.tags.join(', ') + ']  ' : '';
   const commS  = rec.comment ? '\n코멘트: ' + rec.comment : '';
-  const msg    = `[뮤엠대치] ${s.name} 학생 수업 리뷰 (${_rvDate})\n${stage ? stage+' | ' : ''}${scoreS}${tagsS}${commS}\n오늘도 수고 많았습니다! —뮤엠대치`;
+  const msg    = `[${acInfo().short}] ${s.name} 학생 수업 리뷰 (${_rvDate})\n${stage ? stage+' | ' : ''}${scoreS}${tagsS}${commS}\n오늘도 수고 많았습니다! —${acInfo().short}`;
   _fallbackCopy(msg);
   showToast('리포트 복사! 카카오톡에 붙여넣기 하세요');
   const encoded = encodeURIComponent(msg);
@@ -6333,10 +6548,44 @@ const NB_HOME = {
   eng: ['과제를 미리 해 두도록 한 번만 챙겨 주세요.','소리 내어 읽는 걸 한 번만 들어 주세요.','다음 테스트 전에 단어를 한 번만 같이 봐 주세요.','과제 노트를 가방에 넣었는지 확인 부탁드려요.','지금처럼 꾸준히만 지켜봐 주시면 충분해요.'],
   kor: ['과제를 미리 해 두도록 한 번만 챙겨 주세요.','읽은 책 이야기를 한 번 나눠 주세요.','다 쓴 글을 같이 읽어 보고 칭찬 한마디 해 주세요.','어휘숙제를 한 번만 같이 확인해 주세요.','지금처럼 꾸준히만 지켜봐 주시면 충분해요.']
 };
+/* ── 학원 정보 (문자 머리말·지점 이름·전화) — 설정이 없으면 대치캠퍼스 값 ── */
+const AC_DEFAULT = { fullName: '뮤엠영어 · 폴리오국어논술', campus: '대치캠퍼스', phone: '02-555-0904', brandEng: '뮤엠영어대치', brandKor: '폴리오국어논술대치', short: '뮤엠대치' };
+function acInfo() {
+  const a = (appSettings && appSettings.academy) || {};
+  const out = {};
+  Object.keys(AC_DEFAULT).forEach(k => { const v = String(a[k] ?? '').trim(); out[k] = v || AC_DEFAULT[k]; });
+  return out;
+}
+/* 화면 곳곳의 학원 이름·지점·전화 바꾸기 (data-ac="키") */
+function applyAcademyInfo() {
+  const a = acInfo();
+  document.querySelectorAll('[data-ac]').forEach(el => { const k = el.dataset.ac; if (a[k] !== undefined) el.textContent = a[k]; });
+  document.title = `mu:m ${a.campus} · 관리시스템`;
+}
+/* 예시 멘트 목록 (학원 설정이 있으면 그것, 없으면 기본 + 선생님이 추가한 것) */
+function nbPhraseList(acad, k) {
+  const ps = (((appSettings || {}).phraseSets || {})[acad] || {})[k];
+  const arr = Array.isArray(ps) ? ps : (ps && typeof ps === 'object' ? Object.values(ps) : null);
+  if (arr) return [...new Set(arr.map(x => String(x || '').trim()).filter(Boolean))];
+  const base = (k === 'good' ? NB_GOOD : NB_HOME)[acad];
+  return [...base, ...nbCustom(acad, k).filter(x => !base.includes(x))];
+}
+function nbTagList() {
+  const t = (appSettings || {}).quickTags;
+  const arr = Array.isArray(t) ? t : (t && typeof t === 'object' ? Object.values(t) : null);
+  const ok = (arr || []).map(x => String(x || '').trim()).filter(Boolean);
+  return arr ? ok : NB_TAGS;
+}
 /* 선생님이 직접 추가한 멘트 — 설정(Firebase settings)에 저장돼 모든 기기에서 같이 보임 */
 function nbCustom(acad, k) {
   const p = appSettings.nbPhrases || {};
   return ((p[acad] || {})[k]) || [];
+}
+function nbSetPhrases(acad, k, arr) {
+  appSettings.phraseSets = appSettings.phraseSets || {};
+  appSettings.phraseSets[acad] = appSettings.phraseSets[acad] || {};
+  appSettings.phraseSets[acad][k] = arr;
+  saveAppSettings();
 }
 function nbSetCustom(acad, k, arr) {
   appSettings.nbPhrases = appSettings.nbPhrases || {};
@@ -6426,18 +6675,58 @@ const NB_KINDS = {
             setKey: 'nbTestTypesKor', stuKey: 'kTests', def: { vocabT: true }, noun: '테스트', ex: '맞춤법 테스트' }
   }
 };
-function nbK(kind) { return NB_KINDS[_nbAcad][kind]; }
-function nbTypes(kind) {
-  const K = nbK(kind);
-  const cus = (appSettings[K.setKey] || []).filter(t => t && t.id && t.name).map(t => [t.id, t.name, kind === 'task' ? '✏️' : '📝', true]);
-  return [...K.fixed, ...K.opt, ...cus];
+function nbK(kind, acad) { return NB_KINDS[acad || _nbAcad][kind]; }
+/* ── 학원마다 다른 과제·테스트 목록 ──
+   항목 { id, name, icon, mode, custom }
+   mode: 'all' 모든 아이 (고정) · 'on' 기본으로 켜짐(아이마다 끌 수 있음) · 'off' 기본은 꺼짐(아이마다 켬) · 'none' 이 학원은 안 씀
+   설정이 없거나 깨져 있으면 지금(대치캠퍼스) 기본값을 씀 → 어떤 학원에서도 에러 없이 시작 */
+function nbDefaultItems(acad, kind) {
+  const K = NB_KINDS[acad][kind];
+  const icon = kind === 'task' ? '✏️' : '📝';
+  return [
+    ...K.fixed.map(([id, name, ic]) => ({ id, name, icon: ic || icon, mode: 'all' })),
+    ...K.opt.map(([id, name, ic]) => ({ id, name, icon: ic || icon, mode: K.def[id] ? 'on' : 'off' })),
+    // 예전에 '새로 만들기'로 만든 항목도 이어서
+    ...(appSettings[K.setKey] || []).filter(t => t && t.id && t.name).map(t => ({ id: String(t.id), name: String(t.name), icon, mode: 'off', custom: true }))
+  ];
 }
-function nbTypeOf(kind, k) { return nbTypes(kind).find(t => t[0] === k) || [k, k, '📝']; }
-function nbOn(s, kind) { const K = nbK(kind); return { ...K.def, ...(s[K.stuKey] || {}) }; }
-/* 이 아이에게 보이는 종류 (고정 + 켠 것) */
-function nbShown(s, kind) {
-  const K = nbK(kind), on = nbOn(s, kind);
-  return [...K.fixed.map(t => t[0]), ...nbTypes(kind).slice(K.fixed.length).filter(t => on[t[0]]).map(t => t[0])];
+function nbItems(acad, kind) {
+  const saved = ((appSettings.items || {})[acad + '.' + kind]);
+  const list = Array.isArray(saved) ? saved : (saved && typeof saved === 'object' ? Object.values(saved) : null);   // Firebase가 배열을 객체로 돌려줄 때도
+  const ok = (list || []).filter(t => t && t.id && String(t.name || '').trim());
+  if (!list) return nbDefaultItems(acad, kind);
+  const seen = new Set();
+  return ok.filter(t => !seen.has(t.id) && seen.add(t.id)).map(t => ({
+    id: String(t.id), name: String(t.name).trim(), icon: t.icon || (kind === 'task' ? '✏️' : '📝'),
+    mode: ['all', 'on', 'off', 'none'].includes(t.mode) ? t.mode : 'off', custom: !!t.custom
+  }));
+}
+function nbSaveItems(acad, kind, list) {
+  appSettings.items = appSettings.items || {};
+  appSettings.items[acad + '.' + kind] = list.map(t => ({ id: t.id, name: t.name, icon: t.icon || '', mode: t.mode, ...(t.custom ? { custom: true } : {}) }));
+  saveAppSettings();
+}
+/* [id, 이름, 아이콘, 직접만든것] — 이 학원에서 쓰는 것만 */
+function nbTypes(kind, acad) {
+  return nbItems(acad || _nbAcad, kind).filter(t => t.mode !== 'none').map(t => [t.id, t.name, t.icon, !!t.custom]);
+}
+/* 이름 찾기 — 지금 안 쓰거나 지운 항목도 예전 기록이 보이게 */
+function nbTypeOf(kind, k, acad) {
+  const a = acad || _nbAcad;
+  const t = nbItems(a, kind).find(x => x.id === k) || nbDefaultItems(a, kind).find(x => x.id === k);
+  return t ? [t.id, t.name, t.icon, !!t.custom] : [k, k, '📝'];
+}
+function nbOn(s, kind, acad) {
+  const a = acad || _nbAcad, def = {};
+  nbItems(a, kind).forEach(t => { if (t.mode === 'on') def[t.id] = true; });
+  return { ...def, ...((s && s[nbK(kind, a).stuKey]) || {}) };
+}
+function nbFixedIds(kind, acad) { return nbItems(acad || _nbAcad, kind).filter(t => t.mode === 'all').map(t => t.id); }
+function nbPickable(kind, acad) { return nbItems(acad || _nbAcad, kind).filter(t => t.mode === 'on' || t.mode === 'off'); }
+/* 이 아이에게 보이는 종류 (모든 아이 + 이 아이에게 켠 것) */
+function nbShown(s, kind, acad) {
+  const a = acad || _nbAcad, on = nbOn(s, kind, a);
+  return nbItems(a, kind).filter(t => t.mode === 'all' || ((t.mode === 'on' || t.mode === 'off') && on[t.id])).map(t => t.id);
 }
 function nbTasksOf(s) { return nbShown(s, 'task'); }
 let _nbPicker = null;   // 'task' | 'test' — '+ 추가' 목록이 열려 있는지
@@ -6455,26 +6744,25 @@ function nbNewType(kind) {
   const inp = document.getElementById('nbNewType');
   const name = (inp?.value || '').trim();
   if (!name) { showToast(`새 ${nbK(kind).noun} 이름을 적어 주세요`); return; }
-  const K = nbK(kind);
-  let t = nbTypes(kind).find(x => x[1] === name);
+  const list = nbItems(_nbAcad, kind);
+  let t = list.find(x => x.name === name);
   if (!t) {
-    const id = 'c' + Date.now().toString(36);
-    appSettings[K.setKey] = [...(appSettings[K.setKey] || []), { id, name }];
-    saveAppSettings();
-    t = [id, name];
+    t = { id: 'c' + Date.now().toString(36), name, icon: kind === 'task' ? '✏️' : '📝', mode: 'off', custom: true };
+    nbSaveItems(_nbAcad, kind, [...list, t]);
+  } else if (t.mode === 'none') {
+    t.mode = 'off'; nbSaveItems(_nbAcad, kind, list);
   }
-  nbShowType(kind, t[0], true);
+  nbShowType(kind, t.id, true);
 }
 function nbDelType(kind, k) {
-  const K = nbK(kind), name = nbTypeOf(kind, k)[1];
+  const name = nbTypeOf(kind, k)[1];
   if (!confirm(`'${name}'을(를) 목록에서 지울까요?\n모든 아이 화면에서 사라져요. 이미 저장한 기록은 남아요.`)) return;
-  appSettings[K.setKey] = (appSettings[K.setKey] || []).filter(t => t.id !== k);
-  saveAppSettings();
+  nbSaveItems(_nbAcad, kind, nbItems(_nbAcad, kind).filter(t => !(t.id === k && t.custom)));
   nbRenderEditor();
 }
 /* 아이 화면: 보이는 줄 + 숨기기 ✕ + '+ 추가' 목록 */
 function nbKindHtml(s, d, kind) {
-  const K = nbK(kind), fixed = K.fixed.map(t => t[0]), shown = nbShown(s, kind);
+  const K = nbK(kind), fixed = nbFixedIds(kind), shown = nbShown(s, kind);
   const rows = shown.map(k => {
     const [, lab] = nbTypeOf(kind, k);
     const hide = fixed.includes(k) ? '' : `<button type="button" class="nb-hide" onclick="nbShowType('${kind}','${k}',false)" title="이 아이에게서 숨기기" aria-label="${nbEsc(lab)} 숨기기">✕</button>`;
@@ -6738,7 +7026,7 @@ function nbRenderEditor() {
         ${isEng ? '' : `<label>두 번째 과정 <span class="nb-hint">함께 할 때만</span><select class="nb-field" onchange="nbSetInfo('kLv2', this.value, true)">${courseOptionsHtml('kor', s.kLv2, '선택 안 함')}</select></label>`}
         <label>과제 교재<input class="nb-field" value="${nbEsc(nbBook(s, _nbAcad))}" placeholder="교재 이름" oninput="nbSetInfo('${isEng ? 'eSub' : 'kSub'}', this.value)"></label>
         <label>특강 교재<input class="nb-field" value="${nbEsc((isEng ? s.eSpec : s.kSpec) || '')}" placeholder="있을 때만" oninput="nbSetInfo('${isEng ? 'eSpec' : 'kSpec'}', this.value)"></label>
-        ${isEng ? `<label class="nb-chk"><input type="checkbox" ${nbShown(s, 'task').includes('rm') ? 'checked' : ''} onchange="nbShowType('task','rm',this.checked)"> 리딩앤(Reading&amp;) 수강 <span class="nb-hint">체크하면 미션 평가 칸이 생겨요</span></label>` : ''}
+        ${nbPickable('task').length ? `<div class="nb-chks"><span class="nb-hint">이 아이가 하는 과제 — 체크하면 평가 칸이 생겨요</span>${nbPickable('task').map(t => `<label class="nb-chk"><input type="checkbox" ${nbShown(s, 'task').includes(t.id) ? 'checked' : ''} onchange="nbShowType('task','${t.id}',this.checked)"> ${nbEsc(t.name)}</label>`).join('')}</div>` : ''}
       </div>
     </details>
     ${`
@@ -6757,7 +7045,7 @@ function nbRenderEditor() {
       <div class="nb-lbl">👍 잘한 점</div>${nbPhr('good', d)}
       <div class="nb-lbl">🏠 가정에서</div>${nbPhr('home', d)}
       <div class="nb-lbl">빠른 태그 <span class="nb-hint">학부모 페이지에 표시돼요</span></div>
-      <div class="nb-phr">${NB_TAGS.map(t => `<button type="button" data-tag="${nbEsc(t)}" aria-pressed="${d.tags.includes(t)}">${nbEsc(t)}</button>`).join('')}</div>
+      <div class="nb-phr">${nbTagList().map(t => `<button type="button" data-tag="${nbEsc(t)}" aria-pressed="${d.tags.includes(t)}">${nbEsc(t)}</button>`).join('')}</div>
       <div class="nb-lbl">선생님 코멘트 <span class="nb-hint" id="nbCnt">${d.comment.length} / 500자</span></div>
       <textarea class="nb-field" data-k="comment" maxlength="500" placeholder="학부모님께 전할 오늘 수업 이야기를 적어요.">${nbEsc(d.comment)}</textarea>
       ${appSettings.journalEnabled ? `
@@ -6770,8 +7058,10 @@ function nbRenderEditor() {
 /* 예시 멘트 버튼 + 직접 적기 */
 function nbPhr(k, d) {
   const base = (k === 'good' ? NB_GOOD : NB_HOME)[_nbAcad];
-  const cus = nbCustom(_nbAcad, k).filter(p => !base.includes(p));
-  const all = [...base, ...cus, ...d[k].filter(p => !base.includes(p) && !cus.includes(p))];
+  const listAll = nbPhraseList(_nbAcad, k);
+  const cus = listAll.filter(p => !base.includes(p));
+  // 학원 설정의 멘트 목록 그대로 (+ 이 기록에만 있던 멘트)
+  const all = [...listAll, ...d[k].filter(p => !listAll.includes(p))];
   return `<div class="nb-phr">${all.map(p => `<span class="nb-pw"><button type="button" data-ph="${k}" data-p="${nbEsc(p)}" aria-pressed="${d[k].includes(p)}">${nbEsc(p)}</button>${cus.includes(p) ? `<button type="button" class="nb-x" data-delph="${k}" data-p="${nbEsc(p)}" aria-label="목록에서 빼기">✕</button>` : ''}</span>`).join('')}</div>
   <div class="nb-addrow"><input class="nb-field" data-k="${k}Free" value="${nbEsc(d[k + 'Free'])}" placeholder="직접 적기 (이번에만 쓸 문장)"><button type="button" class="nb-btn soft sm" data-saveph="${k}">+ 목록에 저장</button></div>`;
 }
@@ -6799,14 +7089,14 @@ document.addEventListener('click', ev => {
   }
   if (b.dataset.delph) {
     const k = b.dataset.delph, p = b.dataset.p;
-    nbSetCustom(_nbAcad, k, nbCustom(_nbAcad, k).filter(x => x !== p));
+    nbSetPhrases(_nbAcad, k, nbPhraseList(_nbAcad, k).filter(x => x !== p));
     nbRenderEditor(); showToast('목록에서 뺐어요'); return;
   }
   if (b.dataset.saveph) {
     const k = b.dataset.saveph, t = (c.d[k + 'Free'] || '').trim();
     if (!t) { showToast('먼저 옆 칸에 문장을 적어 주세요'); return; }
-    const base = (k === 'good' ? NB_GOOD : NB_HOME)[_nbAcad], cus = nbCustom(_nbAcad, k);
-    if (!base.includes(t) && !cus.includes(t)) nbSetCustom(_nbAcad, k, [...cus, t]);
+    const cur = nbPhraseList(_nbAcad, k);
+    if (!cur.includes(t)) nbSetPhrases(_nbAcad, k, [...cur, t]);
     if (!c.d[k].includes(t)) c.d[k].push(t);
     c.d[k + 'Free'] = '';
     nbTouch(c); nbRenderEditor();
@@ -6867,7 +7157,7 @@ function nbPhrList(d, k) {
 /* ── 오른쪽: 완성 문자 ── */
 function nbMessage(s, d, acad) {
   const dt = new Date(_nbDate + 'T00:00:00');
-  const L = [`[${NB_BRAND[acad]} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
+  const L = [`[${acad === 'eng' ? acInfo().brandEng : acInfo().brandKor} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
   const course = nbCourse(s, acad), book = nbBook(s, acad);
   L.push(s.name + (course ? ` (${course} 과정)` : ''));
   if (book) L.push('📗 교재: ' + book);
@@ -6875,7 +7165,9 @@ function nbMessage(s, d, acad) {
   if (acad === 'kor' && (d.read || '').trim()) L.push('📚 읽은 책: ' + d.read.trim());
   {
     // 지난 기록(d._hist)은 지금 켜진 과제가 아니라 '그날 평가한 과제'로 보여줌
-    const taskKeys = d._hist ? nbTypes('task').map(t => t[0]).filter(k => d['t_' + k]) : nbTasksOf(s);
+    // 지난 기록: 지금 '안 씀'이거나 지운 과제도 그날 평가했으면 보여줌
+    const histKeys = () => { const ids = nbItems(acad, 'task').map(t => t.id); Object.keys(d).forEach(x => { if (x.startsWith('t_') && !ids.includes(x.slice(2))) ids.push(x.slice(2)); }); return ids.filter(k => d['t_' + k]); };
+    const taskKeys = d._hist ? histKeys() : nbTasksOf(s);
     taskKeys.forEach(k => {
       const v = d['t_' + k];
       if (!v || v === 'none') return;
