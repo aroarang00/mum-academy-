@@ -8891,7 +8891,12 @@ function pvNewToken() {
   const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   return [...a].map(x => c[x % c.length]).join('');
 }
-function pvLink(t) { return location.origin + location.pathname.replace(/index\.html$/, '') + '#p=' + t; }
+/* 학부모 링크 주소 — 관리자 화면을 컴퓨터 파일(file://)이나 테스트 주소로 열어도 항상 실제 사이트 주소로 */
+const SITE_URL = 'https://mumacademy.kr/';
+function pvLink(t) {
+  const web = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|192\.168\.)/.test(location.hostname);
+  return (web ? location.origin + location.pathname.replace(/index\.html$/, '') : SITE_URL) + '#p=' + t;
+}
 function pvClean(o) { return JSON.parse(JSON.stringify(o, (k, v) => v === undefined ? null : v)); }
 function pvPubStudent(s) {
   const keep = ['id','name','grade','eng','kor','eLv','eSub','eSpec','kLv','kLv2','kSub','kSpec','teacherWord','birth','status','eTasks','kTasks','eExtraBook','schedule'];
