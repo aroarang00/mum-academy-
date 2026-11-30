@@ -2527,6 +2527,10 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 .nb-phr button{border:1px solid var(--bd);background:var(--sf);border-radius:999px;padding:8px 12px;font-size:14px;min-height:40px}
 .nb-phr button[aria-pressed=true]{background:var(--pen-soft);border-color:transparent;font-weight:700;color:var(--pen-txt)}
 .nb-lbl{font-size:13px;font-weight:700;color:var(--t2);margin:8px 0 6px;display:flex;justify-content:space-between}
+.nb-mk{background:#FFF8E1;border:1px dashed #E0B400;border-radius:12px;padding:10px 12px;font-size:14px;color:#6B5200;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 6px}
+.nb-mk.on{background:#EAF1FF;border-color:#7A93C8;color:#2A3E6B}
+.nb-mk button{border:0;border-radius:999px;background:#3D2B1F;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;cursor:pointer}
+.nb-mk.on button{background:#fff;color:#2A3E6B;border:1px solid #7A93C8}
 .nb-info{border:1px solid var(--bd);border-radius:14px;padding:2px 14px;background:#FAFAF8;margin:4px 0 6px}
 .nb-info summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--t1)}
 .nb-info summary small{font-weight:400;color:var(--t4)}
@@ -3103,11 +3107,11 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <div class="nb-main">
           <aside class="nb-card nb-list" aria-label="아이 목록">
-            <input id="nbQ" type="search" class="nb-inp" placeholder="이름 찾기" oninput="nbRenderList()">
+            <input id="nbQ" type="search" class="nb-inp" placeholder="이름 찾기 (전체 학생에서)" oninput="nbRenderList()">
             <div class="nb-filters" role="group" aria-label="보기">
-              <button class="nb-chip" data-f="all" aria-pressed="true" onclick="nbSetFilter('all')">전체</button>
-              <button class="nb-chip" data-f="att" aria-pressed="false" onclick="nbSetFilter('att')">출석한 아이</button>
+              <button class="nb-chip" data-f="today" aria-pressed="true" onclick="nbSetFilter('today')">오늘 수업</button>
               <button class="nb-chip" data-f="todo" aria-pressed="false" onclick="nbSetFilter('todo')">아직 안 함</button>
+              <button class="nb-chip" data-f="all" aria-pressed="false" onclick="nbSetFilter('all')">전체</button>
             </div>
             <div class="nb-count" id="nbCount"></div>
             <ul id="nbStudents"></ul>
@@ -6153,7 +6157,7 @@ const NB_LV = [['high','상'],['mid','중'],['low','하'],['none','미제출']];
 const NB_LVL = Object.fromEntries(NB_LV);
 const NB_BRAND = { eng: '뮤엠영어대치', kor: '폴리오국어논술대치' };
 const NB_SENT_KEY = 'muem_nb_sent_v1';
-let _nbAcad = 'eng', _nbDate = todayISO(), _nbFilter = 'all', _nbSid = null;
+let _nbAcad = 'eng', _nbDate = todayISO(), _nbFilter = 'today', _nbSid = null;
 let _nbDrafts = {};   // `${날짜}_${학생}_${과목}` → 저장 전 입력값
 let _nbSent = {};
 try { _nbSent = JSON.parse(localStorage.getItem(NB_SENT_KEY) || '{}'); } catch(e) {}
@@ -6421,26 +6425,87 @@ function nbRender() {
 }
 
 /* ── 왼쪽: 아이 목록 ── */
+/* ── 오늘 수업 목록 ──
+   오늘(고른 날짜) 목록 = 그 요일 스케줄이 있는 아이 + 출석 찍힌 아이 + 이미 피드백 저장한 아이 + 보강으로 넣은 아이 */
+let _nbMakeup = {};   // 보강: { 날짜: { 학생id: true } } — 선생님끼리 공유 (Firebase 'makeup')
+try { _nbMakeup = JSON.parse(localStorage.getItem('muem_makeup_v1') || '{}'); } catch(e) {}
+fbWatch('makeup', val => {
+  _nbMakeup = val || {};
+  try { localStorage.setItem('muem_makeup_v1', JSON.stringify(_nbMakeup)); } catch(e) {}
+  if (document.getElementById('nb')?.classList.contains('active')) { nbRenderList(); nbRenderEditor(); }
+});
+function nbSchedTime(s, date) {
+  const dow = NB_DOW[new Date(date + 'T00:00:00').getDay()];
+  const d = (s.schedule || {})[dow];
+  return d && d.time ? d.time : '';
+}
+function nbIsMakeup(sid, date) { return !!((_nbMakeup[date || _nbDate] || {})[sid]); }
+/* 오늘 목록에 들어가는 이유 — '' 이면 오늘 아님 */
+function nbTodayWhy(s, date) {
+  date = date || _nbDate;
+  if (nbSchedTime(s, date)) return 'sched';
+  if (nbIsMakeup(s.id, date)) return 'makeup';
+  const a = ((typeof attDB !== 'undefined' && attDB[date]) || {})[s.id];
+  if (a && a.inTime && !a.absent) return 'att';
+  if (nbAt(date, _nbAcad, () => nbSaved(s.id, _nbAcad))) return 'saved';
+  return '';
+}
+/* 요일 스케줄을 쓰는 학원인지 — 아무도 없으면 '오늘 수업'이 비니까 전체로 */
+function nbUsesSchedule() { return nbStudentsOf(_nbAcad).some(s => Object.keys(s.schedule || {}).length); }
+function nbSetMakeup(on) {
+  const s = (db.students || []).find(x => x.id == _nbSid);
+  if (!s) return;
+  const date = _nbDate;
+  _nbMakeup[date] = _nbMakeup[date] || {};
+  if (on) _nbMakeup[date][s.id] = true; else delete _nbMakeup[date][s.id];
+  // 한 달 지난 보강 표시는 정리
+  const cut = new Date(); cut.setDate(cut.getDate() - 31);
+  const cutS = cut.toISOString().split('T')[0];
+  Object.keys(_nbMakeup).forEach(d => { if (d < cutS || !Object.keys(_nbMakeup[d] || {}).length) delete _nbMakeup[d]; });
+  try { localStorage.setItem('muem_makeup_v1', JSON.stringify(_nbMakeup)); } catch(e) {}
+  if (_fdb) {
+    const ref = _fdb.ref('makeup/' + date + '/' + s.id);
+    (on ? ref.set(true) : ref.remove()).catch(e => console.warn('보강 저장 오류:', e));
+  }
+  nbRenderList(); nbRenderEditor();
+  showToast(on ? `${s.name} — 오늘 보강으로 넣었어요` : `${s.name} — 보강에서 뺐어요`);
+}
 function nbRenderList() {
   const ul = document.getElementById('nbStudents');
   if (!ul) return;
   const q = (document.getElementById('nbQ')?.value || '').trim();
   const att = (typeof attDB !== 'undefined' && attDB[_nbDate]) || {};
   const all = nbStudentsOf(_nbAcad);
-  let list = all.filter(s => !q || (s.name || '').includes(q));
-  if (_nbFilter === 'att') list = list.filter(s => { const a = att[s.id]; return a && a.inTime && !a.absent; });
-  if (_nbFilter === 'todo') list = list.filter(s => !nbSaved(s.id, _nbAcad));
-  list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
-  const done = all.filter(s => nbSaved(s.id, _nbAcad)).length;
+  // 스케줄을 아무도 안 쓰면 '오늘 수업' 대신 전체
+  const useSched = nbUsesSchedule();
+  const todayChip = document.querySelector('#nb .nb-chip[data-f="today"]');
+  if (todayChip) todayChip.style.display = useSched ? '' : 'none';
+  if (!useSched && _nbFilter === 'today') { _nbFilter = 'all'; document.querySelectorAll('#nb .nb-chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === 'all')); }
+  const why = {}; all.forEach(s => why[s.id] = useSched ? nbTodayWhy(s) : 'all');
+  const todayAll = all.filter(s => why[s.id]);
+  let list;
+  if (q) list = all.filter(s => (s.name || '').includes(q));            // 검색은 언제나 전체 학생에서 (보강 찾기)
+  else if (_nbFilter === 'today') list = todayAll;
+  else if (_nbFilter === 'todo') list = todayAll.filter(s => !nbSaved(s.id, _nbAcad));
+  else list = all;
+  // 정렬: 아직 안 한 아이 먼저 → 수업 시간 → 이름
+  const key = s => [nbSaved(s.id, _nbAcad) ? 1 : 0, nbSchedTime(s, _nbDate) || '99:99', s.name || ''];
+  list.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2].localeCompare(y[2], 'ko'); });
+  const done = todayAll.filter(s => nbSaved(s.id, _nbAcad)).length;
   const cnt = document.getElementById('nbCount');
-  if (cnt) cnt.textContent = `${all.length}명 중 ${done}명 저장`;
+  if (cnt) cnt.textContent = useSched ? `오늘 ${todayAll.length}명 중 ${done}명 저장 · 전체 ${all.length}명` : `${all.length}명 중 ${done}명 저장`;
   ul.innerHTML = list.length ? list.map(s => {
     const [cls, lbl] = nbStatus(s.id, _nbAcad);
     const a = att[s.id];
     const attTxt = a?.absent ? '결석' : a?.inTime ? '출석' : '';
-    const sub = [nbStage(s, _nbAcad) || '교재 정보 없음', attTxt].filter(Boolean).join(' · ');
+    const t = nbSchedTime(s, _nbDate);
+    const extra = why[s.id] === 'makeup' ? '보강' : (useSched && !why[s.id] ? '오늘 수업 아님' : '');
+    const sub = [t, extra, nbStage(s, _nbAcad) || '교재 정보 없음', attTxt].filter(Boolean).join(' · ');
     return `<li><button data-id="${nbEsc(s.id)}" aria-current="${s.id == _nbSid}" onclick="nbPick(this.dataset.id)"><b>${nbEsc(s.name)}</b><small>${nbEsc(sub)}</small><span class="nb-tag ${cls}">${lbl}</span></button></li>`;
-  }).join('') : `<li class="nb-note" style="padding:12px">${all.length ? '조건에 맞는 아이가 없어요.' : '이 과목 명단에 아이가 없어요. 학생 명단에서 먼저 추가해 주세요.'}</li>`;
+  }).join('') : `<li class="nb-note" style="padding:12px">${!all.length ? '이 과목 명단에 아이가 없어요. 학생 명단에서 먼저 추가해 주세요.'
+      : q ? '그 이름의 아이가 없어요.'
+      : _nbFilter === 'todo' ? '오늘 아이들 피드백을 모두 저장했어요 👏'
+      : _nbFilter === 'today' ? '오늘 수업이 있는 아이가 없어요. 보강 온 아이는 위에서 이름을 찾아 주세요.' : '조건에 맞는 아이가 없어요.'}</li>`;
 }
 function nbPick(id) {
   const s = (db.students || []).find(x => String(x.id) === String(id));
@@ -6468,7 +6533,9 @@ function nbRenderEditor() {
   const imgs = d.images.map((im, i) => `<div class="th"><img src="${im.data}" alt="테스트지 ${i+1}"><button type="button" data-rmimg="${i}" aria-label="사진 빼기">✕</button></div>`).join('');
   ed.innerHTML = `
     <h2>${nbEsc(s.name)}</h2>
-    <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}</div>
+    <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
+    ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
+      : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 수업 요일이 아니에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
     <details class="nb-info" ${nbCourse(s, _nbAcad) ? '' : 'open'}>
       <summary>기본 정보 <small id="nbInfoSum">${nbEsc(nbStage(s, _nbAcad))}</small><span class="nb-editpill">✏️ 눌러서 수정</span></summary>
       <div class="nb-info-grid">
