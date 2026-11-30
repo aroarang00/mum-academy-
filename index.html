@@ -1481,6 +1481,19 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-att-rate-txt{font-size:11px;color:var(--t3);display:flex;justify-content:space-between}
 
 /* 과제 이행도 뱃지 */
+.p-fb-card{padding:14px 16px;margin-bottom:10px}
+.p-fb-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.p-fb-head b{font-size:14px;color:var(--t1)}
+.p-fb-head small{font-size:11.5px;color:var(--t4)}
+.p-fb-dot{width:8px;height:8px;border-radius:50%}
+.p-fb-dot.eng{background:#FFD600}.p-fb-dot.kor{background:#3D4F7C}
+.p-fb-empty{font-size:12.5px;color:var(--t4);padding:6px 0}
+.p-fb-lines{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.p-fb-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--bd);font-size:13px;color:var(--t2)}
+.p-fb-line:last-child{border-bottom:0}
+.p-fb-line b{font-weight:700;color:var(--t1);text-align:right}
+.p-ev{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.p-ev-done{background:#E3F6EA;color:#137A3B}.p-ev-part{background:#FFF3D6;color:#8A5A00}.p-ev-miss{background:#FDE8E8;color:#B42318}
 .p-hw-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700}
 .p-hw-S{background:#E8F5E9;color:#2E7D32}
 .p-hw-M{background:#E3F2FD;color:#1565C0}
@@ -3598,7 +3611,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <!-- 2탭 바 -->
         <div class="p-tab-bar">
           <button class="p-tab-btn on" id="pTabToday" onclick="switchPTab('today')">오늘</button>
-          <button class="p-tab-btn" id="pTabReview" onclick="switchPTab('review')">리뷰 &amp; 성장</button>
+          <button class="p-tab-btn" id="pTabReview" onclick="switchPTab('review')">피드백 &amp; 성장</button>
         </div>
 
         <!-- 오늘 탭 -->
@@ -6593,7 +6606,12 @@ function nbSave(silent) {
     if (level || taskVals.write) {
       day[sid] = day[sid] || {};
       day[sid][acad] = { comp: level ? level !== 'none' : true, level: level || '', stars: +d.stars || 0, note: d.note.trim(),
-        tasks: taskVals, extraBook: acad === 'eng' && taskVals.extra ? (s.eExtraBook || '').trim() : '',
+        tasks: taskVals,
+        taskList: Object.keys(taskVals).filter(k => k !== 'write' && taskVals[k] !== 'none').map(k => {
+          const lab = nbTypeOf('task', k)[1], bk = k === 'extra' ? (s.eExtraBook || '').trim() : '';
+          return [lab + (bk ? ` (${bk})` : ''), taskVals[k]];
+        }),
+        extraBook: acad === 'eng' && taskVals.extra ? (s.eExtraBook || '').trim() : '',
         writeText: taskVals.write ? (d.writeText || '').trim() : '', ts: now };
     } else if (day[sid]) {
       delete day[sid][acad];
@@ -6611,8 +6629,8 @@ function nbSave(silent) {
     testList = nbTestList(s, d).map(([lab, val]) => [lab, val]);
   }
   const hasTests = !!tests && Object.keys(tests).length > 0;
-  // 영어는 단어 테스트(없으면 Check up) 점수를 성장 그래프에 씀
-  const parsed = acad === 'eng' ? (nbParseScore(tests.word) || nbParseScore(tests.cu)) : (nbParseScore(tests.vocabT) || nbParseScore(tests.hist));
+  // 영어는 Check up(없으면 단어 테스트) 점수를 성장 그래프에 씀
+  const parsed = acad === 'eng' ? (nbParseScore(tests.cu) || nbParseScore(tests.word)) : (nbParseScore(tests.vocabT) || nbParseScore(tests.hist));
   const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || d.tags.length || d.images.length || d.journal.trim() || goods.length || homes.length;
   const rday = rvDB[date] || (rvDB[date] = {});
   const rold = rday[sid];
@@ -7144,6 +7162,56 @@ function switchPTab(tab) {
   if (tab === 'review') renderPGrowthChart();
 }
 
+/* 학부모 화면 등하원 표시 — 학원이 다른 등원 프로그램을 써서 감춤 (true로 바꾸면 다시 보임) */
+const PARENT_SHOW_ATT = false;
+
+/* 그날 그 과목 피드백 (과제 + 리뷰) */
+function pDayParts(date, sid, acad) {
+  return nbAt(date, acad, () => ({ h: nbHWRec(sid, acad) || {}, r: nbRVRec(sid, acad) || {} }));
+}
+const P_EVAL = { done: ['완료', 'p-ev-done'], part: ['일부', 'p-ev-part'], miss: ['미제출', 'p-ev-miss'] };
+function pStarsHtml(n) {
+  return Array.from({ length: 5 }, (_, i) =>
+    `<svg class="p-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" ${i < n ? 'fill="#FFD600" stroke="none"' : 'fill="none" stroke="var(--bdm)" stroke-width="1.5"'}/></svg>`).join('');
+}
+/* 피드백 본문 — 관리자 '수업 피드백'에서 저장한 내용 그대로 (수업 일지는 빼고) */
+function pFeedbackHtml(date, sid, acad, opts) {
+  const { h, r } = pDayParts(date, sid, acad);
+  const o = opts || {};
+  const parts = [];
+  // 과제
+  let tasks = [];
+  if (Array.isArray(h.taskList)) tasks = h.taskList;
+  else if (h.tasks) tasks = Object.entries(h.tasks).filter(([k, v]) => k !== 'write' && v !== 'none')
+    .map(([k, v]) => [nbAt(date, acad, () => nbTypeOf('task', k)[1]) + (k === 'extra' && h.extraBook ? ` (${h.extraBook})` : ''), v]);
+  else if (h.level) tasks = [['과제', ({ high: 'done', mid: 'part', low: 'part', none: 'miss' })[h.level]]];
+  if (r.read) parts.push(`<div class="p-fb-line"><span>📚 읽은 책</span><b>${nbEsc(r.read)}</b></div>`);
+  tasks.forEach(([lab, v]) => { const e = P_EVAL[v]; if (e) parts.push(`<div class="p-fb-line"><span>${nbEsc(lab)}</span><em class="p-ev ${e[1]}">${e[0]}</em></div>`); });
+  if (h.tasks && h.tasks.write === 'y') parts.push(`<div class="p-fb-line"><span>✍️ 글쓰기 수업도 함께 했어요</span><b>${nbEsc(h.writeText || '')}</b></div>`);
+  if (+h.stars > 0) parts.push(`<div class="p-fb-line"><span>칭찬 스티커</span><div class="p-stars">${pStarsHtml(+h.stars)}</div></div>`);
+  // 테스트
+  if (Array.isArray(r.testList) && r.testList.length) r.testList.forEach(([lab, v]) => parts.push(`<div class="p-fb-line"><span>📝 ${nbEsc(lab)}</span><b>${nbEsc(v)}</b></div>`));
+  else if (!o.noScore && r.score !== undefined && r.score !== null) parts.push(`<div class="p-fb-line"><span>📝 테스트</span><b>${r.score} / ${r.total || 100}점</b></div>`);
+  const top = parts.length ? `<div class="p-fb-lines">${parts.join('')}</div>` : '';
+  const tags = (r.tags || []).length ? `<div class="p-rv-tags">${r.tags.map(t => `<span class="p-rv-tag">${nbEsc(t)}</span>`).join('')}</div>` : '';
+  const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 잘한 점</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
+  const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 가정에서</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
+  const cmt = r.comment ? `<div class="p-rv-comment">${nbEsc(r.comment)}</div>` : '';
+  return top + tags + good + home + cmt;
+}
+/* 오늘 탭 '오늘 수업 피드백' — 과목마다 한 장 */
+function pTodayFeedbackHtml(s, today) {
+  const acads = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean);
+  if (!acads.length) acads.push('eng');
+  const cards = acads.map(ac => {
+    const saved = nbAt(today, ac, () => nbSaved(s.id, ac));
+    const course = nbCourse(s, ac);
+    const head = `<div class="p-fb-head"><span class="p-fb-dot ${ac}"></span><b>${ac === 'eng' ? '영어' : '국어'}</b>${course ? `<small>${nbEsc(course)}</small>` : ''}</div>`;
+    return `<div class="p-card p-fb-card">${head}${saved ? pFeedbackHtml(today, s.id, ac) : `<div class="p-fb-empty">오늘 피드백은 수업이 끝나면 올라와요</div>`}</div>`;
+  });
+  return `<div class="p-sec-lbl">오늘 수업 피드백</div>${cards.join('')}`;
+}
+
 /* ── 오늘 탭 ── */
 function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
   // 등하원 상태
@@ -7251,7 +7319,11 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       </button>
     </div>
 
-    <!-- 오늘 등하원 -->
+    <!-- 오늘 수업 피드백 (관리자 '수업 피드백'과 같은 내용) -->
+    ${pTodayFeedbackHtml(s, today)}
+
+    <!-- 오늘 등하원 — PARENT_SHOW_ATT가 false면 감춤 (지우지 않음) -->
+    ${PARENT_SHOW_ATT ? `
     <div class="p-sec-lbl">오늘 등하원</div>
     <div class="p-card">
       <div class="p-status-header">
@@ -7262,9 +7334,8 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
         <div class="p-ti ${attRec.inTime ? 'pti-done pti-in-done' : 'pti-none'}"><div class="p-ti-lbl">등원</div><div class="p-ti-val${attRec.inTime?'':' dim'}">${attRec.inTime||'- -'}</div></div>
         <div class="p-ti ${attRec.outTime ? 'pti-done pti-out-done' : ''}"><div class="p-ti-lbl">하원</div><div class="p-ti-val${attRec.outTime?'':' dim'}">${attRec.outTime||'- -'}</div></div>
       </div>
-      ${hwHtml}
       ${attRateHtml}
-    </div>
+    </div>` : ''}
 
     <!-- 이달의 한마디 -->
     ${wordHtml}
@@ -7280,7 +7351,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       </div>` : ''}
       ${s.kor && s.kLv ? `<div style="display:flex;align-items:center;gap:8px">
         <span style="font-size:11px;font-weight:700;color:var(--t4);width:28px">국어</span>
-        <span style="font-size:13px;font-weight:800;color:var(--blue)">${s.kLv}</span>
+        <span style="font-size:13px;font-weight:800;color:var(--blue)">${[s.kLv, s.kLv2].filter(Boolean).join(' · ')}</span>
         ${s.kSub ? `<span style="font-size:11px;color:var(--t3)">${s.kSub}</span>` : ''}
       </div>` : ''}
     </div>` : ''}
@@ -7323,22 +7394,12 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
 /* ── 리뷰&성장 탭 ── */
 function renderPTabReview(s, rvDays, thisMonth) {
   // 전체 리뷰 (모든 기간, acad별 분리)
-  const allReviews = [];
-  if (rvDB) {
-    for (const d of rvDays) {
-      const sidRec = rvDB[d]?.[s.id];
-      if (!sidRec) continue;
-      // 새 구조: sidRec.eng / sidRec.kor
-      if (sidRec.eng) allReviews.push({date: d, acad: 'eng', ...sidRec.eng});
-      if (sidRec.kor) allReviews.push({date: d, acad: 'kor', ...sidRec.kor});
-      // 구버전 호환: sidRec에 eng/kor 키가 없으면 영어로 간주
-      if (!sidRec.eng && !sidRec.kor && (sidRec.comment || sidRec.score !== undefined)) {
-        allReviews.push({date: d, acad: 'eng', ...sidRec});
-      }
-    }
-    // 날짜 역순 정렬
-    allReviews.sort((a, b) => b.date.localeCompare(a.date));
-  }
+  // 관리자 '수업 피드백'에서 저장한 날 전부 (과제만 평가한 날도 포함)
+  const allReviews = nbHistEntries({ sid: s.id }).map(e => {
+    const { h, r } = pDayParts(e.date, s.id, e.acad);
+    return { ...r, date: e.date, acad: e.acad, stars: +h.stars || 0 };
+  });
+  allReviews.sort((a, b) => b.date.localeCompare(a.date));
 
   // 리뷰가 있는 월 목록 + 현재 월
   const monthsWithReviews = [...new Set(allReviews.map(r => r.date.slice(0, 7)))].sort();
@@ -7359,33 +7420,37 @@ function renderPTabReview(s, rvDays, thisMonth) {
 
   // 성장 코멘트 자동 생성
   let growthComment = '';
-  if (allReviews.length >= 2) {
-    const last = allReviews[0].score, prev = allReviews[1].score;
-    if (last !== undefined && prev !== undefined) {
+  // 가장 최근 점수와 '같은 과목'의 바로 전 점수를 100점 기준으로 비교
+  const pct = r => Math.round(r.score / (r.total || 100) * 100);
+  const scoredAll = allReviews.filter(r => r.score !== undefined && r.score !== null);
+  const scored = scoredAll.length ? scoredAll.filter(r => r.acad === scoredAll[0].acad) : [];
+  if (scored.length >= 2) {
+    const last = pct(scored[0]), prev = pct(scored[1]);
+    {
       const diff = last - prev;
       if (diff > 0) growthComment = `📈 지난번보다 ${diff}점 올랐어요!`;
       else if (diff < 0) growthComment = `💪 조금 더 노력하면 올라갈 수 있어요!`;
       else growthComment = `✅ 꾸준하게 유지하고 있어요!`;
     }
   } else if (allReviews.length === 1) {
-    growthComment = '🌱 첫 번째 리뷰가 기록됐어요!';
+    growthComment = '🌱 첫 번째 피드백이 기록됐어요!';
   }
 
   document.getElementById('pReviewBody').innerHTML = `
     <!-- 성장 그래프 -->
     <div class="p-graph-wrap">
       <div class="p-graph-title">📊 성장 그래프</div>
-      <div class="p-graph-sub">전체 수업 리뷰 점수 기록</div>
+      <div class="p-graph-sub">테스트 점수 기록 (100점 기준으로 환산)</div>
       <canvas id="pGrowthChart" height="160"></canvas>
       <div class="p-graph-legend">
-        <span><i style="background:#3D4F7C"></i> 리뷰 점수</span>
+        <span><i style="background:#3D4F7C"></i> 테스트 점수</span>
         <span><i style="background:none;width:auto;height:auto;border-radius:0;color:#FFD600;font-size:13px;line-height:1">★</i> 별점 (×20)</span>
       </div>
       ${growthComment ? `<div class="p-graph-comment">${growthComment}</div>` : ''}
     </div>
 
     <!-- 수업 리뷰 목록 -->
-    <div class="p-sec-lbl">수업 리뷰 전체 기록</div>
+    <div class="p-sec-lbl">수업 피드백 전체 기록</div>
     <div class="p-rv-month-row">${monthChips}</div>
     <div id="pRvCardList"></div>
   `;
@@ -7393,9 +7458,10 @@ function renderPTabReview(s, rvDays, thisMonth) {
   renderPRvCardList(selMonth);
 
   // 그래프 데이터 저장
-  window._pGrowthData = allReviews.filter(r => r.score !== undefined).map(r => ({
+  window._pGrowthData = allReviews.filter(r => r.score !== undefined && r.score !== null).map(r => ({
     date: r.date.slice(5).replace('-', '/'),
-    score: r.score,
+    // 테스트마다 만점이 달라서(100점, 20문항 등) 백분율로 맞춰 그림
+    score: Math.round(r.score / (r.total || 100) * 100),
     stars: r.stars || 0,
   })).reverse();
 }
@@ -7410,8 +7476,8 @@ function buildPRvCard(r, sid) {
   const barColor   = isEng ? '#FFD600' : '#3D4F7C';
   const labelColor = isEng ? '#A08B00' : '#3D4F7C';
   const acadLabel  = isEng
-    ? '<span style="color:#FFD600;font-size:11px;line-height:1">●</span> 영어 리뷰'
-    : '📖 국어 리뷰';
+    ? '<span style="color:#FFD600;font-size:11px;line-height:1">●</span> 영어'
+    : '<span style="color:#3D4F7C;font-size:11px;line-height:1">●</span> 국어';
   const tagsHtml = (r.tags||[]).map(t=>`<span class="p-rv-tag">${t}</span>`).join('');
   const RV_KEY_LS = 'muem_rv_v1';
   const storedRV = JSON.parse(localStorage.getItem(RV_KEY_LS)||'{}');
@@ -7443,12 +7509,7 @@ function buildPRvCard(r, sid) {
       <svg class="p-rv-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </div>
     <div class="p-rv-body">
-      ${tagsHtml?`<div class="p-rv-tags">${tagsHtml}</div>`:''}
-      ${r.read?`<div class="p-rv-comment"><b>📚 읽은 책</b> ${nbEsc(r.read)}</div>`:''}
-      ${(r.testList||[]).length?`<div class="p-rv-comment"><b>📝 테스트</b><br>${r.testList.map(x=>'· '+nbEsc(x[0])+' : '+nbEsc(x[1])).join('<br>')}</div>`:''}
-      ${(r.good||[]).length?`<div class="p-rv-comment"><b>👍 잘한 점</b><br>${r.good.map(x=>'· '+nbEsc(x)).join('<br>')}</div>`:''}
-      ${(r.home||[]).length?`<div class="p-rv-comment"><b>🏠 가정에서</b><br>${r.home.map(x=>'· '+nbEsc(x)).join('<br>')}</div>`:''}
-      ${r.comment?`<div class="p-rv-comment">${r.comment}</div>`:''}
+      ${pFeedbackHtml(r.date, sid, acad, { noScore: true })}
       ${imgHtml}
       <div class="p-fb-row">${fbBtns}</div>
     </div>
@@ -7469,7 +7530,7 @@ function renderPRvCardList(month) {
   const list = st.reviews.filter(r => r.date.startsWith(month));
   box.innerHTML = list.length
     ? list.map(r => buildPRvCard(r, st.sid)).join('')
-    : '<div class="p-empty">이 달에 작성된 수업 리뷰가 없습니다.</div>';
+    : '<div class="p-empty">이 달에 저장된 수업 피드백이 없어요.</div>';
 }
 
 /* 월별 필터 칩 선택 */
