@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "staff": { "$uid": { ".read": "auth != null && auth.uid === $uid" } },
+
+    "db":       { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "att":      { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "hw":       { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "rv":       { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "settings": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "templates":{ ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "makeup":   { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "notice":   { ".read": true,  ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "public":   { ".read": true,  ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+
+    "messages": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
+      "$k": {
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['msg','ts']) && newData.child('msg').isString() && newData.child('msg').val().length <= 1000",
+        "parentHidden": { ".write": "data.parent().exists()", ".validate": "newData.isBoolean()" }
+      }
+    },
+    "parentReactions": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
+      "$k": { ".write": true }
+    },
+    "pv": {
+      ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
+      "$t": {
+        ".read": "$t.length >= 20",
+        "msgs": { "$k": {
+          ".write": "!data.exists()",
+          ".validate": "newData.hasChildren(['msg','ts']) && newData.child('msg').isString() && newData.child('msg').val().length <= 1000",
+          "parentHidden": { ".write": "data.parent().exists()", ".validate": "newData.isBoolean()" }
+        } }
+      }
+    }
+  }
+}
