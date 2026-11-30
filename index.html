@@ -3008,7 +3008,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="nb-head">
           <div>
             <div class="nb-title"><span id="nbTitleAcad">영어</span> 수업 피드백</div>
-            <div class="nb-sub">아이를 고르고 버튼으로 채우면, 학부모님께 보낼 문자가 오른쪽에 만들어져요</div>
+            <div class="nb-sub">아이를 선택하고 버튼으로 채우면, 학부모님께 보낼 문자가 오른쪽에 만들어져요</div>
           </div>
           <div class="nb-head-r">
             <button class="nb-btn soft sm" onclick="openFH()">피드백 모아보기</button>
@@ -3038,7 +3038,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <aside class="nb-preview">
             <div class="nb-card nb-pv-card">
               <h3>완성 문자</h3>
-              <div class="nb-chat"><div class="nb-bubble dim" id="nbBubble">왼쪽에서 아이를 고르면 문자가 여기에 만들어져요.</div></div>
+              <div class="nb-chat"><div class="nb-bubble dim" id="nbBubble">왼쪽에서 아이를 선택하면 문자가 여기에 만들어져요.</div></div>
               <div class="nb-acts">
                 <button class="nb-btn soft" onclick="nbSave()">저장</button>
                 <button class="nb-btn pen" onclick="nbSaveCopy()">저장하고 복사</button>
@@ -6381,7 +6381,7 @@ function nbRenderEditor() {
   if (!ed) return;
   const s = (db.students || []).find(x => x.id == _nbSid);
   if (!s) {
-    ed.innerHTML = `<div class="nb-empty"><h2>아이를 골라 주세요</h2><p>왼쪽 목록에서 이름을 누르면 그 아이 피드백 카드가 열려요.</p></div>`;
+    ed.innerHTML = `<div class="nb-empty"><h2>아이를 선택해 주세요</h2><p>왼쪽 목록에서 이름을 누르면 그 아이 피드백 카드가 열려요.</p></div>`;
     nbRenderPreview(); return;
   }
   const d = nbDraft(s.id, _nbAcad);
@@ -6569,14 +6569,14 @@ function nbMessage(s, d, acad) {
 function nbRenderPreview() {
   const b = document.getElementById('nbBubble'); if (!b) return;
   const c = nbCur();
-  if (!c) { b.className = 'nb-bubble dim'; b.textContent = '왼쪽에서 아이를 고르면 문자가 여기에 만들어져요.'; return; }
+  if (!c) { b.className = 'nb-bubble dim'; b.textContent = '왼쪽에서 아이를 선택하면 문자가 여기에 만들어져요.'; return; }
   b.className = 'nb-bubble'; b.textContent = nbMessage(c.s, c.d, _nbAcad);
 }
 
 /* ── 저장 / 복사 ── */
 function nbSave(silent) {
   const c = nbCur();
-  if (!c) { showToast('먼저 아이를 골라 주세요'); return false; }
+  if (!c) { showToast('먼저 아이를 선택해 주세요'); return false; }
   const { s, d } = c, sid = s.id, acad = _nbAcad, date = _nbDate;
   const now = new Date().toISOString();
   // 영어: 하는 과제 중 평가한 것만 모아 이행도 계산
@@ -6645,7 +6645,7 @@ function nbSave(silent) {
 }
 function nbSaveCopy() {
   const c = nbCur();
-  if (!c) { showToast('먼저 아이를 골라 주세요'); return; }
+  if (!c) { showToast('먼저 아이를 선택해 주세요'); return; }
   if (!nbSave(true)) return;
   const msg = nbMessage(c.s, c.d, _nbAcad);
   const done = () => {
@@ -6810,7 +6810,8 @@ function renderRetPanel() {
   const M = [[1,'1개월'],[2,'2개월'],[3,'3개월'],[6,'6개월'],[12,'1년'],[0,'계속 보관']];
   box.style.display = '';
   box.innerHTML = `<div class="nb-card ret-card">
-    <h3>보관 기간 <span class="nb-hint">원장님만 바꿀 수 있어요 · 모든 기기에 같이 적용돼요</span></h3>
+    <h3><span>보관 기간 <span class="nb-hint">원장님만 바꿀 수 있어요 · 모든 기기에 같이 적용돼요</span></span>
+      <button type="button" class="nb-btn soft sm" onclick="_retOpen = false; renderRetPanel();">닫기</button></h3>
     <div class="ret-row"><label>수업 피드백<small>과제·테스트·코멘트·수업 일지·학부모 반응</small></label>
       <select class="nb-field" onchange="setRetention('fb', this.value)">${opt(r.fb, M)}</select></div>
     <div class="ret-row"><label>테스트지 사진<small>글은 남기고 사진만 지움</small></label>
