@@ -2496,6 +2496,8 @@ canvas#pGrowthChart{width:100%!important}
 .fee-row button{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap}
 @media(max-width:640px){.fee-row{grid-template-columns:auto auto minmax(0,1fr);}.fee-when{grid-column:1/-1}.fee-amt{grid-column:1/3}.fee-row button{grid-column:3;justify-self:end}}
 select#qsTime{width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:10px;font:inherit;font-size:14px;background:var(--sf);color:var(--t1)}
+tr.sched-off select,tr.sched-off input[type=number]{opacity:.35;background:#F4F2EE;cursor:not-allowed}
+tr.sched-off .sEndTd{opacity:.35}
 .sAcadSel{padding:4px 6px;border-radius:8px;border:1px solid var(--bd);font:inherit;font-size:12px;background:var(--sf)}
 .fh-del{color:#B42318 !important}
 .fh-del:hover{background:#FDE8E8 !important}
@@ -2848,10 +2850,14 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <div class="pg-title" id="pgTitle">영어반 학생 명단</div>
             <div class="pg-desc">카드 클릭 시 상세 정보 확인</div>
           </div>
-          <button class="btn btn-br" onclick="openAddModal()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            학생 추가
-          </button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+            <button class="btn btn-ghost" id="gradeUndoBtn" style="display:none" onclick="gradeUndo()">학년 되돌리기</button>
+            <button class="btn btn-ghost" onclick="gradeUpAll()">학년 올리기</button>
+            <button class="btn btn-br" onclick="openAddModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              학생 추가
+            </button>
+          </div>
         </div>
 
         <div id="feeAlert"></div>
@@ -3365,7 +3371,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <!-- 요일별 스케줄 테이블 -->
         <div class="f-col" style="margin-bottom:0">
-          <label>요일별 스케줄 <span style="font-size:10px;color:var(--t4);font-weight:400">(개별 수정 가능 · 수업 없는 요일은 비워두세요)</span></label>
+          <label>요일별 스케줄 <span style="font-size:10px;color:var(--t4);font-weight:400">(왼쪽 요일을 눌러 켜면 시간을 고를 수 있어요)</span></label>
           <table class="sched-table">
             <thead>
               <tr>
@@ -4310,6 +4316,61 @@ function feeMarkPaid(sid, acad) {
   showToast('납부 처리했어요');
 }
 
+/* ══ 학년 올리기 — 새 학년도에 재원·휴원생 학년을 한 칸씩 (중3은 그대로: 졸업·퇴원은 직접) ══ */
+const GRADE_ORDER = ['유치 5세','유치 6세','유치 7세','초1','초2','초3','초4','초5','초6','중1','중2','중3'];
+function nextGrade(g) { const i = GRADE_ORDER.indexOf(g); return i >= 0 && i < GRADE_ORDER.length - 1 ? GRADE_ORDER[i + 1] : null; }
+function writeGrades(map, onDone) {
+  // 로컬 먼저, 서버는 '학년 칸'만 한 번에 (다른 사람 수정과 안 겹치게)
+  (db.students || []).forEach(x => { if (map[x.id] !== undefined) x.grade = map[x.id]; });
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
+  if (_fdb) {
+    _fdb.ref('db/students').transaction(arr => {
+      if (!arr) return arr;
+      Object.keys(arr).forEach(k => { const x = arr[k]; if (x && map[x.id] !== undefined) x.grade = map[x.id]; });
+      return arr;
+    }, err => { if (err) { console.warn('학년 저장 오류:', err); showToast('서버 저장 중 오류가 났어요. 다시 시도해 주세요'); } onDone && onDone(); });
+  } else onDone && onDone();
+  updateStats(); renderStudents(); syncGradeUndo();
+}
+function gradeUpAll() {
+  if (_mumTeacher) return;
+  const list = (db.students || []).filter(x => x.status !== 'out');
+  const up = list.filter(x => nextGrade(x.grade));
+  const stay = list.filter(x => x.grade === '중3');
+  const none = list.filter(x => !GRADE_ORDER.includes(x.grade));
+  if (!up.length) { showToast('올릴 학생이 없어요'); return; }
+  const year = new Date().getFullYear(), last = appSettings.gradeUp;
+  const again = last && last.year === year ? `\n\n⚠️ 올해 이미 ${last.at.replace(/-/g, '.')}에 한 번 올렸어요. 또 올리면 두 학년이 올라가요.` : '';
+  const msg = `재원·휴원 학생 ${up.length}명의 학년을 한 학년씩 올릴까요?` +
+    (stay.length ? `\n중3 ${stay.length}명은 그대로 둬요 (졸업하면 퇴원 처리해 주세요).` : '') +
+    (none.length ? `\n학년이 비어 있는 ${none.length}명은 건너뛰어요.` : '') +
+    `\n\n잘못 눌렀으면 2주 안에 '학년 되돌리기'로 되돌릴 수 있어요.` + again;
+  if (!confirm(msg)) return;
+  const prev = {}, map = {};
+  up.forEach(x => { prev[x.id] = x.grade; map[x.id] = nextGrade(x.grade); });
+  appSettings.gradeUp = { year, at: todayISO(), prev };
+  saveAppSettings();
+  writeGrades(map, () => {});
+  showToast(`${up.length}명 학년을 올렸어요`);
+}
+function gradeUndo() {
+  const g = appSettings.gradeUp;
+  if (!g || !g.prev || _mumTeacher) return;
+  if (!confirm(`${g.at.replace(/-/g, '.')}에 올린 학년을 원래대로 되돌릴까요? (${Object.keys(g.prev).length}명)`)) return;
+  const map = { ...g.prev };
+  appSettings.gradeUp = { year: g.year - 1, at: g.at, undone: todayISO() };   // 되돌렸으니 올해 다시 올릴 수 있게
+  saveAppSettings();
+  writeGrades(map, () => {});
+  showToast('학년을 되돌렸어요');
+}
+/* 올린 지 2주 안에만 '되돌리기' 보임 */
+function syncGradeUndo() {
+  const b = document.getElementById('gradeUndoBtn'); if (!b) return;
+  const g = appSettings.gradeUp;
+  const ok = g && g.prev && !g.undone && (Date.now() - new Date(g.at + 'T00:00:00')) < 14 * 86400000;
+  b.style.display = ok && !_mumTeacher ? '' : 'none';
+}
+
 /* 통계 */
 function updateStats() {
   const s = db.students.filter(isEnrolled);   // 통계는 재원생만
@@ -4320,6 +4381,7 @@ function updateStats() {
   document.getElementById('stUnpaid').textContent = up.length;
   document.getElementById('stUnpaidSub').textContent = up.length ? up.map(x=>x.name).join(', ') : '';
   try { renderFeeAlert(); } catch(e) { console.warn('원비 알림:', e); }
+  try { syncGradeUndo(); } catch(e) {}
 }
 
 /* ═══════════════════════════════════
@@ -4525,6 +4587,7 @@ function openAddModal() {
   document.getElementById('chipK').classList.toggle('sel', curAcad === 'kor');
   document.getElementById('fEnr').value = todayISO();
   syncCurrBlocks();
+  syncSchedRows();
   openModal('stuModal');
   setTimeout(() => document.getElementById('fName').focus(), 120);
 }
@@ -4617,6 +4680,7 @@ function openEditModal(id) {
     }
   });
   syncCurrBlocks();
+  syncSchedRows();
   openModal('stuModal');
   setTimeout(() => document.getElementById('fName').focus(), 120);
 }
@@ -4660,6 +4724,10 @@ function syncCurrBlocks() {
   document.getElementById('korCurr').style.display = kOn ? '' : 'none';
   // 영어·국어 둘 다 다니는 아이만 요일별 '과목' 고르기가 필요함
   document.querySelectorAll('.sAcadCol').forEach(el => el.style.display = (eOn && kOn) ? '' : 'none');
+  // 원비 칸도 고른 과목에 맞춰 (예전엔 '학생 추가'에서 과목이 미리 골라져 있어도 원비 칸이 숨어 있었음)
+  const ef = document.getElementById('fBlockEngFee'), kf = document.getElementById('fBlockKorFee');
+  if (ef) ef.style.display = eOn ? '' : 'none';
+  if (kf) kf.style.display = kOn ? '' : 'none';
 }
 function saveStudent() {
   const name  = document.getElementById('fName').value.trim();
@@ -8497,6 +8565,22 @@ function initSchedTable() {
 }
 
 /* 시간 입력 시 자동으로 같은 행 요일 체크 (oninput으로 호출됨) */
+/* 요일 체크에 따라 그 줄의 입력칸 켜기/끄기 — 안 고른 요일은 흐리게 막아 둠 */
+function syncSchedRows() {
+  ['월','화','수','목','금','토','일'].forEach(d => {
+    const chk = document.querySelector(`.sDayChk[value="${d}"]`);
+    if (!chk) return;
+    const on = chk.checked;
+    chk.closest('tr')?.classList.toggle('sched-off', !on);
+    ['sTime', 'sMin', 'sAcad'].forEach(p => { const el = document.getElementById(p + d); if (el) el.disabled = !on; });
+    const mInp = document.getElementById('sMin' + d);
+    if (on && mInp && !mInp.value) mInp.value = 60;
+    const endEl = document.getElementById('sEnd' + d);
+    const t = document.getElementById('sTime' + d)?.value;
+    if (endEl) endEl.textContent = on && t ? calcEndTime(t, +(mInp?.value) || 60) : '—';
+  });
+}
+document.querySelectorAll('.sDayChk').forEach(chk => chk.addEventListener('change', syncSchedRows));
 function autoCheckDay(day) {
   const tInp = document.getElementById(`sTime${day}`);
   const chk = document.querySelector(`.sDayChk[value="${day}"]`);
@@ -8523,6 +8607,7 @@ function applyDayPattern(daysStr, btn) {
   });
   document.querySelectorAll('.qs-pat').forEach(b => b.classList.remove('on'));
   if (btn) btn.classList.add('on');
+  syncSchedRows();
 }
 function setQsMin(m, btn) {
   _qsMin = m;
@@ -8575,6 +8660,15 @@ function roundTo30Min(timeStr) {
     const day = (inp.id || '').replace('sTime', '');
     if (inp.id !== 'qsTime') sel.addEventListener('change', () => { autoCheckDay(day); });
     inp.replaceWith(sel);
+  });
+  // 수업 시간(분)을 바꾸면 종료 예정 시간도 바로 다시 계산
+  document.querySelectorAll('input.sMinInp').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const day = (inp.id || '').replace('sMin', '');
+      const t = document.getElementById('sTime' + day)?.value;
+      const endEl = document.getElementById('sEnd' + day);
+      if (endEl) endEl.textContent = t ? calcEndTime(t, +inp.value || 60) : '—';
+    });
   });
 })();
 
