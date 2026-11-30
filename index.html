@@ -4111,7 +4111,9 @@ const KIOSK_CD = 30 * 60 * 1000; // 30분
 /* ═══════════════════════════════════
    유틸
 ═══════════════════════════════════ */
-function todayISO() { return new Date().toISOString().split('T')[0]; }
+/* 날짜는 기기 시간(한국) 기준 — toISOString은 UTC라 자정~오전 9시에 전날로 나옴 */
+function localISO(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function todayISO() { return localISO(new Date()); }
 function nowHHMM() {
   const n = new Date();
   return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
@@ -6426,7 +6428,7 @@ function retention() {
 }
 function retCutoff(months) {
   const d = new Date(); d.setMonth(d.getMonth() - months);
-  return d.toISOString().split('T')[0];
+  return localISO(d);
 }
 /* 보관 기간 지난 피드백 지우기 — 저장할 때만 실행 (불러올 때는 안 함: 덜 받은 데이터로 덮어쓰지 않게) */
 function pruneOldFeedback() {
@@ -7044,7 +7046,7 @@ function nbSetMakeup(on) {
   if (on) _nbMakeup[date][s.id] = true; else delete _nbMakeup[date][s.id];
   // 한 달 지난 보강 표시는 정리
   const cut = new Date(); cut.setDate(cut.getDate() - 31);
-  const cutS = cut.toISOString().split('T')[0];
+  const cutS = localISO(cut);
   Object.keys(_nbMakeup).forEach(d => { if (d < cutS || !Object.keys(_nbMakeup[d] || {}).length) delete _nbMakeup[d]; });
   try { localStorage.setItem('muem_makeup_v1', JSON.stringify(_nbMakeup)); } catch(e) {}
   if (_fdb) {
@@ -7464,7 +7466,7 @@ function renderFH() {
   const q = (document.getElementById('fhQ')?.value || '').trim();
   let from = '';
   if (_fhPer === 'today') from = todayISO();
-  else if (_fhPer !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+_fhPer - 1)); from = d.toISOString().split('T')[0]; }
+  else if (_fhPer !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+_fhPer - 1)); from = localISO(d); }
   let list = nbHistEntries({ from, acad: _fhAcad === 'all' ? null : _fhAcad });
   const name = sid => ((db.students || []).find(x => String(x.id) === String(sid)) || {}).name || '(지워진 학생)';
   if (q) list = list.filter(e => name(e.sid).includes(q));
@@ -7649,7 +7651,7 @@ function jrSet(k, v) {
 function jrEntries() {
   const out = [];
   let from = '';
-  if (_jrPer !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+_jrPer - 1)); from = d.toISOString().split('T')[0]; }
+  if (_jrPer !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+_jrPer - 1)); from = localISO(d); }
   Object.keys(rvDB || {}).sort().reverse().forEach(date => {
     if (from && date < from) return;
     const day = rvDB[date] || {};
