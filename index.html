@@ -1481,6 +1481,71 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-att-rate-txt{font-size:13px;color:var(--t3);display:flex;justify-content:space-between}
 
 /* 과제 이행도 뱃지 */
+/* 학부모 새 화면 */
+#pTodayBody,#pReviewBody{font-size:16px}
+.ph-card{background:var(--sf);border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:0 1px 0 #e7e1d6}
+.ph-card h3{margin:0 0 12px;font-size:18px;font-weight:800;color:var(--t1);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ph-card h3 small{font-size:14px;font-weight:500;color:var(--t4)}
+.ph-empty{font-size:15px;color:var(--t4);padding:6px 0}.ph-empty.big{text-align:center;padding:18px 0}
+.ph-seg{display:flex;gap:6px;margin-bottom:12px}
+.ph-seg button{flex:1;border:0;border-radius:12px;padding:10px;background:#F1EEE8;font:inherit;font-weight:700;font-size:16px;color:var(--t3);cursor:pointer}
+.ph-seg button.on{background:#FFD600;color:#1A1A1A}
+.ph-big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ph-big3 div{background:#F7F5F0;border-radius:14px;padding:12px 6px;text-align:center}
+.ph-big3 em{display:block;font-style:normal;font-size:14px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-big3 strong{display:block;font-size:24px;font-weight:900;letter-spacing:-.03em;color:var(--t1);margin-top:2px;overflow-wrap:anywhere;line-height:1.2}
+.ph-big3 .ok{color:#137A3B}.ph-big3 .mid{color:#A26A00}.ph-big3 .bad{color:#B42318}.star{color:#E0A800 !important}
+.ph-memo{background:#FFF8CC;border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.6;color:var(--t1);white-space:pre-wrap}
+.ph-memo i{font-style:normal;font-weight:800;display:block;font-size:14px;margin-bottom:2px;color:#7A5C00}
+.ph-more{margin-top:10px}
+.ph-more summary{cursor:pointer;font-size:15px;font-weight:700;color:#3D4F7C;padding:6px 0;list-style:none}
+.ph-more summary::before{content:'▸ '}.ph-more[open] summary::before{content:'▾ '}
+.ph-btn{display:block;width:100%;border:0;border-radius:14px;background:#FFD600;color:#1A1A1A;font:inherit;font-weight:800;font-size:17px;padding:14px;margin-top:10px;cursor:pointer}
+.ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ph-tiles button{border:0;background:var(--sf);border-radius:20px;padding:18px 16px;text-align:left;font:inherit;font-weight:800;font-size:18px;color:var(--t1);box-shadow:0 1px 0 #e7e1d6;cursor:pointer}
+.ph-tiles button svg{display:block;margin-bottom:10px}
+.ph-tiles small{display:block;font-weight:500;font-size:14px;color:var(--t4);margin-top:2px}
+.ph-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #EFEBE3;font-size:16px;flex-wrap:wrap}
+.ph-row:last-child{border-bottom:0}
+.ph-row span{color:var(--t4);font-size:14px;width:44px;flex:none}
+.ph-row b{font-weight:800;color:var(--t1);flex:1}
+.ph-row small{color:var(--t3);font-size:14px;flex-basis:100%;padding-left:54px}
+.ph-sbtn{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:9px 14px;cursor:pointer;flex:none}
+.ph-subhead{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.ph-subhead button{border:0;background:var(--sf);border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;color:var(--t2);cursor:pointer;box-shadow:0 1px 0 #e7e1d6}
+.ph-subhead h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.02em;color:var(--t1)}
+.ph-tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ph-tc{border:2px solid transparent;background:#F7F5F0;border-radius:16px;padding:12px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:var(--t1)}
+.ph-tc.on{border-color:#3D2B1F;background:#fff}.ph-tc:disabled{cursor:default}
+.ph-tc em{font-style:normal;font-size:14px;color:var(--t3);display:flex;align-items:center;gap:6px}
+.ph-tc strong{font-size:26px;font-weight:900;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere}
+.ph-tc .up,.ph-tc .dn,.ph-tc .eq{font-size:14px;font-weight:800}.up{color:#137A3B}.dn{color:#B42318}.eq{color:var(--t4)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}.dot.eng{background:#FFD600}.dot.kor{background:#3D4F7C}
+.mini{display:flex;gap:3px;align-items:flex-end;height:30px;margin-top:6px}
+.mini i{flex:1;background:#DDD6C8;border-radius:3px}.mini i:last-child{background:#FFD600}
+.mini.none{font-size:12px;color:var(--t4);align-items:center}
+.ph-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.ph-chips button{border:0;border-radius:999px;padding:8px 14px;background:#F1EEE8;font:inherit;font-size:15px;font-weight:700;color:var(--t3);cursor:pointer}
+.ph-chips button.on{background:#3D2B1F;color:#fff}
+.ph-bars{display:flex;align-items:flex-end;gap:8px;height:180px;border-bottom:2px solid #E7E1D6;padding-top:26px}
+.ph-bars div{flex:1;background:#FFE680;border-radius:8px 8px 0 0;position:relative;max-width:56px;margin:0 auto}
+.ph-bars div.last{background:#FFD600}
+.ph-bars div span{position:absolute;top:-24px;left:-6px;right:-6px;text-align:center;font-size:15px;font-weight:800;color:var(--t1)}
+.ph-xl{display:flex;gap:8px;margin-top:6px}.ph-xl span{flex:1;text-align:center;font-size:13px;color:var(--t4);max-width:56px;margin:0 auto}
+.ph-calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ph-calhead h3{margin:0}
+.ph-calhead button{border:0;background:#F1EEE8;border-radius:10px;width:40px;height:40px;font-size:20px;cursor:pointer;color:var(--t2)}
+.ph-calsum{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 12px}
+.ph-calsum strong{font-size:30px;font-weight:900;letter-spacing:-.03em;color:var(--t1)}
+.ph-calsum small{font-size:15px;color:var(--t3)}
+.ph-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.ph-cal b{font-size:13px;color:var(--t4);font-weight:700}
+.ph-cal span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;background:#F1EEE8;color:var(--t4);font-weight:700;font-size:14px}
+.ph-cal span.d{background:#3D7A4A;color:#fff}.ph-cal span.p{background:#F4C84A;color:#3A2B00}.ph-cal span.m{background:#E7A3A0;color:#5A1210}
+.ph-cal span.x{background:none}.ph-cal span.today{outline:2px solid #3D2B1F;outline-offset:1px}
+.ph-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--t3);margin-top:12px}
+.ph-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.ph-legend i.d{background:#3D7A4A}.ph-legend i.p{background:#F4C84A}.ph-legend i.m{background:#E7A3A0}
 .p-fb-card{padding:14px 16px;margin-bottom:10px}
 .p-fb-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
 .p-fb-head b{font-size:16px;color:var(--t1)}
@@ -3609,7 +3674,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
 
         <!-- 2탭 바 -->
-        <div class="p-tab-bar">
+        <div class="p-tab-bar" style="display:none">
           <button class="p-tab-btn on" id="pTabToday" onclick="switchPTab('today')">오늘</button>
           <button class="p-tab-btn" id="pTabReview" onclick="switchPTab('review')">피드백 &amp; 성장</button>
         </div>
@@ -7106,6 +7171,8 @@ async function pkOk() {
 }
 
 function pLogout() {
+  pStopWatchMsgs();
+  _pLastSid = null; _pSub = null;
   const isParentMode = window.location.hash === '#p' || window.location.pathname.endsWith('/p');
   initParentLogin();
   if (isParentMode) {
@@ -7147,14 +7214,21 @@ function renderParentDash(s) {
   const hwRec = hwRecEng || hwRecKor || {};
   const rvDays = rvDB ? Object.keys(rvDB).sort().reverse() : [];
 
+  _pTodaySig = JSON.stringify([(hwDB[today] || {})[s.id] || null, (rvDB[today] || {})[s.id] || null]);
+  // 다른 아이로 들어오면 첫 화면부터
+  if (_pLastSid !== s.id) { _pLastSid = s.id; _pSub = null; _pAcadSel = null; _pTestSel = null; _pCalMonth = null; }
+  pShowSub();
   // ── 오늘 탭 렌더링 ──
   renderPTabToday(s, attRec, hwRec, today, thisMonth);
-  // ── 리뷰&성장 탭 렌더링 ──
-  renderPTabReview(s, rvDays, thisMonth);
+  // 열려 있는 '성장 기록'·'지난 피드백' 화면만 다시 그림 (예전 리뷰&성장 탭은 안 씀)
+  if (_pSub) pRenderSub();
 }
 
 /* 탭 전환 */
 function switchPTab(tab) {
+  // 새 화면: 'today' = 첫 화면, 그 밖은 따로 들어가는 화면
+  if (tab === 'today') { pBack(); return; }
+  if (tab === 'review' || tab === 'history' || tab === 'growth') { pOpen(tab === 'growth' ? 'growth' : 'history'); return; }
   document.getElementById('pTabToday').classList.toggle('on', tab === 'today');
   document.getElementById('pTabReview').classList.toggle('on', tab === 'review');
   document.getElementById('pTabContentToday').classList.toggle('on', tab === 'today');
@@ -7210,6 +7284,183 @@ function pTodayFeedbackHtml(s, today) {
     return `<div class="p-card p-fb-card">${head}${saved ? pFeedbackHtml(today, s.id, ac) : `<div class="p-fb-empty">오늘 피드백은 수업이 끝나면 올라와요</div>`}</div>`;
   });
   return `<div class="p-sec-lbl">오늘 수업 피드백</div>${cards.join('')}`;
+}
+
+/* ── 학부모가 보낸 메시지: 실시간 (예전엔 로그인할 때 한 번만 읽어서 '확인했습니다'가 안 바뀌었음) ── */
+let _pMsgRef = null, _pMsgCb = null, _pMsgLast = null;
+function pWatchMsgs(s) {
+  pStopWatchMsgs();
+  _pMsgLast = null;
+  if (!_fdb || !s || !s.pT) { pRenderMyMsgs(null); return; }
+  _pMsgRef = _fdb.ref('messages').orderByChild('pT').equalTo(s.pT);
+  _pMsgCb = snap => { _pMsgLast = snap.val(); pRenderMyMsgs(_pMsgLast); };
+  _pMsgRef.on('value', _pMsgCb, err => { console.warn('메시지 불러오기 오류:', err); pRenderMyMsgs(null); });
+}
+function pStopWatchMsgs() {
+  if (_pMsgRef && _pMsgCb) { try { _pMsgRef.off('value', _pMsgCb); } catch(e) {} }
+  _pMsgRef = null; _pMsgCb = null;
+}
+function pRenderMyMsgs(msgs) {
+  const el = document.getElementById('pMyMsgWrap');
+  if (!el) return;
+  const arr = Object.values(msgs || {}).sort((a, b) => tsNum(b.ts) - tsNum(a.ts)).slice(0, 3);
+  if (!arr.length) { el.innerHTML = '<div style="font-size:14px;color:var(--t4);text-align:center;padding:8px 0">보낸 메시지가 없어요</div>'; return; }
+  const one = m => {
+    const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const readInfo = m.read
+      ? `<span style="color:var(--blue);font-weight:700;font-size:13px">✅ 확인했어요${m.readAt ? ' · ' + nbEsc(m.readAt) : ''}</span>`
+      : `<span style="color:var(--t4);font-size:13px">⏳ 확인 전</span>`;
+    const reply = m.reply ? `<div style="margin-top:8px;background:var(--folio-indigo-lt);border-radius:10px;padding:9px 11px">
+        <div style="font-size:12px;font-weight:700;color:var(--folio-indigo);margin-bottom:3px">↩ 선생님 답장${m.replyAt ? ' · ' + nbEsc(m.replyAt) : ''}</div>
+        <div style="font-size:14px;color:var(--folio-indigo-dk);line-height:1.6">${nbEsc(m.reply)}</div></div>` : '';
+    return `<div style="background:var(--sand);border-radius:12px;padding:12px 14px;margin-bottom:8px">
+        <div style="font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:6px;white-space:pre-wrap">"${nbEsc(m.msg)}"</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--t4)">${time}</span>${readInfo}
+        </div>${reply}</div>`;
+  };
+  el.innerHTML = one(arr[0]) + (arr.length > 1 ? `<details class="ph-more"><summary>이전 메시지 ${arr.length - 1}개</summary>${arr.slice(1).map(one).join('')}</details>` : '');
+}
+/* 선생님이 오늘 피드백을 저장하면 학부모 화면도 바로 다시 그림 (그 아이 오늘 기록이 바뀐 경우만) */
+let _pTodaySig = '';
+function pRefreshIfChanged() {
+  const pv = document.getElementById('parentView');
+  if (!pv || !pv.classList.contains('active') || !_pStudent) return;
+  const t = todayISO(), id = _pStudent.id;
+  const sig = JSON.stringify([(hwDB[t] || {})[id] || null, (rvDB[t] || {})[id] || null]);
+  if (sig === _pTodaySig) return;
+  _pTodaySig = sig;
+  try { renderParentDash(_pStudent); } catch(e) { console.warn(e); }
+}
+fbWatch('hw', () => setTimeout(pRefreshIfChanged, 0));
+fbWatch('rv', () => setTimeout(pRefreshIfChanged, 0));
+
+/* ══ 학부모 새 화면 — 첫 화면(오늘·메시지) + 따로 들어가는 '성장 기록'·'지난 피드백' ══ */
+let _pSub = null, _pAcadSel = null, _pTestSel = null, _pCalMonth = null, _pLastSid = null;
+const P_LEVEL = { high: ['완료', 'ok'], mid: ['일부', 'mid'], low: ['일부', 'mid'], none: ['미제출', 'bad'] };
+function pTodayCardHtml(s, today, acads) {
+  const ac = _pAcadSel;
+  const seg = acads.length > 1 ? `<div class="ph-seg">${acads.map(a => `<button class="${a === ac ? 'on' : ''}" onclick="pSelAcad('${a}')">${a === 'eng' ? '영어' : '국어'}</button>`).join('')}</div>` : '';
+  const saved = nbAt(today, ac, () => nbSaved(s.id, ac));
+  if (!saved) return `<h3>오늘 수업</h3>${seg}<div class="ph-empty big">오늘 피드백은 수업이 끝나면 올라와요</div>`;
+  const { h, r } = pDayParts(today, s.id, ac);
+  const ts = r.ts || h.ts;
+  const time = ts ? new Date(ts).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : '';
+  const lv = P_LEVEL[h.level];
+  const t0 = (r.testList || [])[0];
+  const score = t0 ? [t0[0].replace(/\s*\d+회$/, ''), t0[1]] : (r.score !== undefined && r.score !== null ? ['테스트', `${r.score}/${r.total || 100}`] : null);
+  const memo = (r.comment || '').trim() || (r.good || [])[0] || '';
+  return `<h3>오늘 수업 ${time ? `<small>${time} 도착</small>` : ''}</h3>${seg}
+    <div class="ph-big3">
+      <div><em>과제</em><strong class="${lv ? lv[1] : ''}">${lv ? lv[0] : '—'}</strong></div>
+      <div><em>${score ? nbEsc(score[0]) : '테스트'}</em><strong>${score ? nbEsc(score[1]) : '—'}</strong></div>
+      <div><em>스티커</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
+    </div>
+    ${memo ? `<div class="ph-memo"><i>선생님 한마디</i>${nbEsc(memo)}</div>` : ''}
+    <details class="ph-more"><summary>자세히 보기</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
+}
+function pSelAcad(a) {
+  _pAcadSel = a;
+  const s = _pStudent; if (!s) return;
+  const acads = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean);
+  const el = document.getElementById('pTodayCard');
+  if (el) el.innerHTML = pTodayCardHtml(s, todayISO(), acads.length ? acads : ['eng']);
+}
+/* 따로 들어가는 화면 열기/닫기 */
+function pShowSub() {
+  document.getElementById('pTabContentToday')?.classList.toggle('on', !_pSub);
+  document.getElementById('pTabContentReview')?.classList.toggle('on', !!_pSub);
+  const d = document.getElementById('pDash'); if (d) d.scrollTop = 0;
+}
+function pOpen(sub) { _pSub = sub; pRenderSub(); pShowSub(); }
+function pBack() { _pSub = null; pShowSub(); }
+function pRenderSub() {
+  if (!_pStudent) return;
+  if (_pSub === 'growth') pRenderGrowth(_pStudent);
+  else if (_pSub === 'history') pRenderHistory(_pStudent);
+}
+const pSubHead = t => `<div class="ph-subhead"><button onclick="pBack()" aria-label="오늘로 돌아가기">‹ 오늘</button><h2>${t}</h2></div>`;
+function pPct(v) { const x = nbParseScore(v); return x && x.total ? Math.round(x.score / x.total * 100) : null; }
+function pShowVal(v) { v = String(v).trim(); return /^\d+(\.\d+)?$/.test(v) ? v + '점' : v; }
+/* 테스트별 기록 모으기 (오래된 날 → 최근) */
+function pTestSeries(s) {
+  const map = {};
+  nbHistEntries({ sid: s.id }).slice().reverse().forEach(e => {
+    const { r } = pDayParts(e.date, s.id, e.acad);
+    const add = (k, name, v) => {
+      const id = e.acad + ':' + k;
+      (map[id] = map[id] || { id, acad: e.acad, name, pts: [] }).pts.push({ date: e.date, val: v, pct: pPct(v) });
+    };
+    if (r.tests) Object.keys(r.tests).forEach(k => { if (k === 'cuN') return; const v = String(r.tests[k] || '').trim(); if (v) add(k, nbAt(e.date, e.acad, () => nbTypeOf('test', k)[1]), v); });
+    else if (r.score !== undefined && r.score !== null) add('score', '테스트 점수', `${r.score}/${r.total || 100}`);
+  });
+  return Object.values(map).sort((x, y) => (x.acad === y.acad ? 0 : x.acad === 'eng' ? -1 : 1) || y.pts[y.pts.length - 1].date.localeCompare(x.pts[x.pts.length - 1].date));
+}
+function pSelTest(id) { _pTestSel = id; pRenderGrowth(_pStudent); document.getElementById('pBarsBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function pCalMove(n) {
+  const [y, m] = (_pCalMonth || todayISO().slice(0, 7)).split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  _pCalMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  pRenderGrowth(_pStudent);
+}
+function pRenderGrowth(s) {
+  const box = document.getElementById('pReviewBody'); if (!box) return;
+  const series = pTestSeries(s);
+  const nameCnt = {}; series.forEach(t => nameCnt[t.name] = (nameCnt[t.name] || 0) + 1);
+  series.forEach(t => { if (nameCnt[t.name] > 1) t.name += t.acad === 'eng' ? ' (영어)' : ' (국어)'; });
+  // B. 테스트 카드 — 한눈에
+  const cards = series.map(t => {
+    const last = t.pts[t.pts.length - 1], nums = t.pts.filter(p => p.pct !== null);
+    let chg = '';
+    if (nums.length >= 2 && last.pct !== null) { const dd = nums[nums.length - 1].pct - nums[nums.length - 2].pct; chg = dd > 0 ? `<span class="up">▲${dd}</span>` : dd < 0 ? `<span class="dn">▼${-dd}</span>` : `<span class="eq">유지</span>`; }
+    const mini = nums.length >= 2 ? nums.slice(-6).map(p => `<i style="height:${Math.max(12, p.pct)}%"></i>`).join('') : '';
+    return `<button class="ph-tc${t.id === _pTestSel ? ' on' : ''}" onclick="pSelTest('${t.id}')"${nums.length ? '' : ' disabled'}>
+      <em><span class="dot ${t.acad}"></span>${nbEsc(t.name)}</em><strong>${nbEsc(pShowVal(last.val))}</strong>${chg}
+      ${mini ? `<span class="mini">${mini}</span>` : `<span class="mini none">${nums.length ? '기록이 쌓이면 흐름이 보여요' : '점수 그래프 없음'}</span>`}</button>`;
+  }).join('');
+  // A. 고른 테스트 막대
+  const numeric = series.filter(t => t.pts.some(p => p.pct !== null));
+  if (!numeric.find(t => t.id === _pTestSel)) _pTestSel = numeric[0]?.id || null;
+  const sel = numeric.find(t => t.id === _pTestSel);
+  let bars = '';
+  if (sel) {
+    const pts = sel.pts.filter(p => p.pct !== null).slice(-8);
+    const chips = numeric.map(t => `<button class="${t.id === _pTestSel ? 'on' : ''}" onclick="pSelTest('${t.id}')">${nbEsc(t.name)}</button>`).join('');
+    bars = `<div class="ph-card" id="pBarsBox"><h3>${nbEsc(sel.name)} 흐름 <small>100점 기준</small></h3>
+      <div class="ph-chips">${chips}</div>
+      <div class="ph-bars">${pts.map((p, i) => `<div class="${i === pts.length - 1 ? 'last' : ''}" style="height:${Math.max(4, p.pct)}%"><span>${p.pct}</span></div>`).join('')}</div>
+      <div class="ph-xl">${pts.map(p => `<span>${+p.date.slice(5, 7)}/${+p.date.slice(8)}</span>`).join('')}</div></div>`;
+  }
+  // D. 과제 달력
+  const ym = _pCalMonth || todayISO().slice(0, 7);
+  const [Y, M] = ym.split('-').map(Number);
+  const days = new Date(Y, M, 0).getDate(), first = (new Date(Y, M - 1, 1).getDay() + 6) % 7;
+  let done = 0, rec = 0, stars = 0, cells = '';
+  for (let d = 1; d <= days; d++) {
+    const date = `${ym}-${String(d).padStart(2, '0')}`;
+    const lv = ['eng', 'kor'].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) stars += +h.stars || 0; return h && h.level; }).filter(Boolean);
+    let c = '';
+    if (lv.length) { rec++; c = lv.includes('none') ? 'm' : lv.every(x => x === 'high') ? 'd' : 'p'; if (c === 'd') done++; }
+    cells += `<span class="${c}${date === todayISO() ? ' today' : ''}">${d}</span>`;
+  }
+  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="이전 달">‹</button><h3>${M}월 과제</h3><button onclick="pCalMove(1)" aria-label="다음 달">›</button></div>
+    <div class="ph-calsum"><div><strong>${done}</strong><small>일 모두 완료 · 과제 ${rec}일</small></div><div><strong class="star">★${stars}</strong><small> 스티커</small></div></div>
+    <div class="ph-cal">${['월','화','수','목','금','토','일'].map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
+    <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span></div></div>`;
+  box.innerHTML = pSubHead('성장 기록') + (series.length
+    ? `<div class="ph-card"><h3>최근 테스트 <small>누르면 흐름을 볼 수 있어요</small></h3><div class="ph-tgrid">${cards}</div></div>${bars}`
+    : `<div class="ph-card"><div class="ph-empty big">아직 테스트 기록이 없어요</div></div>`) + cal;
+}
+function pRenderHistory(s) {
+  const box = document.getElementById('pReviewBody'); if (!box) return;
+  const all = nbHistEntries({ sid: s.id }).map(e => { const { h, r } = pDayParts(e.date, s.id, e.acad); return { ...r, date: e.date, acad: e.acad, stars: +h.stars || 0 }; });
+  const months = [...new Set(all.map(r => r.date.slice(0, 7)))].sort().reverse();
+  window._pRvState = { reviews: all, sid: s.id };
+  const selM = months[0] || todayISO().slice(0, 7);
+  box.innerHTML = pSubHead('지난 피드백') + (all.length
+    ? `<div class="p-rv-month-row">${months.map(m => `<button class="p-rv-month-chip${m === selM ? ' on' : ''}" onclick="filterPRvMonth('${m}',this)">${+m.slice(5)}월</button>`).join('')}</div><div id="pRvCardList"></div>`
+    : `<div class="ph-card"><div class="ph-empty big">아직 저장된 피드백이 없어요</div></div>`);
+  if (all.length) renderPRvCardList(selM);
 }
 
 /* ── 오늘 탭 ── */
@@ -7268,59 +7519,37 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       <div class="p-word-text">${teacherWord}</div>
     </div>` : '';
 
-  // 메시지 확인 이력
-  if (_fdb) {
-    _fdb.ref('messages').orderByChild('pT').equalTo(s.pT).once('value', snap => {
-      const msgs = snap.val();
-      const msgEl = document.getElementById('pMyMsgWrap');
-      if (msgs && msgEl) {
-        const msgArr = Object.values(msgs).sort((a,b) => tsNum(b.ts) - tsNum(a.ts));
-        const latest = msgArr[0];
-        if (latest) {
-          const time = new Date(latest.ts).toLocaleString('ko-KR', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-          const readInfo = latest.read
-            ? `<span style="color:var(--blue);font-weight:700;font-size:13px">✅ 확인했습니다${latest.readAt ? ' · ' + latest.readAt : ''}</span>`
-            : `<span style="color:var(--t4);font-size:13px">⏳ 확인 전</span>`;
-          const replyBox = latest.reply
-            ? `<div style="margin-top:8px;background:var(--folio-indigo-lt);border-radius:10px;padding:9px 11px">
-                 <div style="font-size:12px;font-weight:700;color:var(--folio-indigo);margin-bottom:3px">↩ 선생님 답장${latest.replyAt ? ' · ' + latest.replyAt : ''}</div>
-                 <div style="font-size:14px;color:var(--folio-indigo-dk);line-height:1.6">${latest.reply}</div>
-               </div>` : '';
-          msgEl.innerHTML = `
-            <div style="background:var(--sand);border-radius:12px;padding:12px 14px">
-              <div style="font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:6px">"${latest.msg}"</div>
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <span style="font-size:12px;color:var(--t4)">${time}</span>
-                ${readInfo}
-              </div>
-              ${replyBox}
-            </div>`;
-        } else {
-          msgEl.innerHTML = '<div style="font-size:14px;color:var(--t4);text-align:center;padding:8px 0">보낸 메시지가 없습니다</div>';
-        }
-      }
-    });
-  }
+  // 메시지 확인 이력 — 화면을 그린 뒤 실시간으로 받음 (아래 pWatchMsgs)
+
+  // 과목 버튼: 두 과목이면 오늘 피드백이 있는 과목부터
+  const acads = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean);
+  if (!acads.length) acads.push('eng');
+  if (!_pAcadSel || !acads.includes(_pAcadSel)) _pAcadSel = acads.find(ac => nbAt(today, ac, () => nbSaved(s.id, ac))) || acads[0];
+  const courseRows = acads.map(ac => { const c = nbCourse(s, ac), bk = nbBook(s, ac); return c ? `<div class="ph-row"><span>${ac === 'eng' ? '영어' : '국어'}</span><b>${nbEsc(c)}</b>${bk ? `<small>${nbEsc(bk)}</small>` : ''}</div>` : ''; }).join('');
 
   document.getElementById('pTodayBody').innerHTML = `
-    ${isBirthday(s) ? `<div class="p-birthday-card">🎂 오늘은 <strong>${s.name}</strong>의 생일이에요!<div class="p-birthday-sub">생일 축하해요 🎉</div></div>` : ''}
-    <!-- 공지사항 (있을 때만 맨 위 표시) -->
-    <div id="pNoticeWrap"></div>
+    ${isBirthday(s) ? `<div class="p-birthday-card">🎂 오늘은 <strong>${nbEsc(s.name)}</strong>의 생일이에요!<div class="p-birthday-sub">생일 축하해요 🎉</div></div>` : ''}
 
-    <!-- 액션 버튼 -->
-    <div class="p-action-section">
-      <button class="p-action-btn p-action-msg" onclick="openPMsgModal()" style="flex:2">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        선생님께 메시지
-      </button>
-      <button class="p-action-btn p-action-bell" onclick="requestPushPermission()" id="pPushBtn" style="flex:1">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span id="pPushBtnTxt">알림 설정</span>
-      </button>
+    <!-- 1. 오늘 수업 -->
+    <div class="ph-card" id="pTodayCard">${pTodayCardHtml(s, today, acads)}</div>
+
+    <!-- 2. 메시지 -->
+    <div class="ph-card">
+      <h3>메시지</h3>
+      <div id="pMyMsgWrap"><div class="ph-empty">불러오는 중...</div></div>
+      <button class="ph-btn" onclick="openPMsgModal()">선생님께 메시지</button>
     </div>
 
-    <!-- 오늘 수업 피드백 (관리자 '수업 피드백'과 같은 내용) -->
-    ${pTodayFeedbackHtml(s, today)}
+    <!-- 3. 따로 들어가서 보기 -->
+    <div class="ph-tiles">
+      <button onclick="pOpen('growth')"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>성장 기록<small>테스트 · 과제 달력</small></button>
+      <button onclick="pOpen('history')"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>지난 피드백<small>날짜별 기록</small></button>
+    </div>
+
+    <!-- 공지 · 이달의 한마디 · 학습 과정 -->
+    <div id="pNoticeWrap"></div>
+    ${wordHtml}
+    ${courseRows ? `<div class="ph-card"><h3>지금 배우는 과정</h3>${courseRows}</div>` : ''}
 
     <!-- 오늘 등하원 — PARENT_SHOW_ATT가 false면 감춤 (지우지 않음) -->
     ${PARENT_SHOW_ATT ? `
@@ -7337,39 +7566,15 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       ${attRateHtml}
     </div>` : ''}
 
-    <!-- 이달의 한마디 -->
-    ${wordHtml}
-
-    <!-- 현재 학습 과정 (간략) -->
-    ${(s.eng && s.eLv) || (s.kor && s.kLv) ? `
-    <div class="p-sec-lbl" style="margin-top:6px">현재 학습 과정</div>
-    <div class="p-card" style="padding:14px 16px">
-      ${s.eng && s.eLv ? `<div style="display:flex;align-items:center;gap:8px;${s.kor && s.kLv ? 'margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd)' : ''}">
-        <span style="font-size:13px;font-weight:700;color:var(--t4);width:28px">영어</span>
-        <span style="font-size:13px;font-weight:800;color:var(--blue)">${s.eLv}</span>
-        ${s.eSub ? `<span style="font-size:13px;color:var(--t3)">${s.eSub}</span>` : ''}
-      </div>` : ''}
-      ${s.kor && s.kLv ? `<div style="display:flex;align-items:center;gap:8px">
-        <span style="font-size:13px;font-weight:700;color:var(--t4);width:28px">국어</span>
-        <span style="font-size:13px;font-weight:800;color:var(--blue)">${[s.kLv, s.kLv2].filter(Boolean).join(' · ')}</span>
-        ${s.kSub ? `<span style="font-size:13px;color:var(--t3)">${s.kSub}</span>` : ''}
-      </div>` : ''}
-    </div>` : ''}
-
-    <!-- 보낸 메시지 확인 -->
-    <div class="p-sec-lbl" style="margin-top:6px">최근 메시지</div>
-    <div id="pMyMsgWrap"><div style="font-size:14px;color:var(--t4);text-align:center;padding:8px 0">불러오는 중...</div></div>
-
-    <!-- 로그인 PIN 설정 -->
-    <div class="p-sec-lbl" style="margin-top:6px">로그인 설정</div>
-    <div class="p-card" style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <div style="min-width:0">
-        <div style="font-size:14.5px;font-weight:800;color:var(--t1)">🔒 로그인 PIN</div>
-        <div style="font-size:12.5px;color:var(--t4);margin-top:3px">${s.parentPin ? '직접 설정한 PIN 사용 중' : '휴대폰 뒷 4자리 사용 중'}</div>
-      </div>
-      <button onclick="openPPinModal()" style="flex-shrink:0;padding:9px 15px;border-radius:10px;border:none;background:var(--blue);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit">PIN 변경</button>
+    <!-- 설정 -->
+    <div class="ph-card ph-set">
+      <div class="ph-row"><span>알림</span><b>새 피드백·답장 알림</b><button class="ph-sbtn" onclick="requestPushPermission()" id="pPushBtn"><span id="pPushBtnTxt">알림 설정</span></button></div>
+      <div class="ph-row"><span>로그인</span><b>${s.parentPin ? '직접 정한 PIN 사용 중' : '휴대폰 뒷 4자리 사용 중'}</b><button class="ph-sbtn" onclick="openPPinModal()">PIN 변경</button></div>
     </div>
   `;
+
+  // 보낸 메시지 — 선생님이 확인·답장하면 바로 바뀌게 실시간으로
+  pWatchMsgs(s);
 
   // 공지사항 Firebase에서 로드 (있을 때만 표시)
   if (_fdb) {
