@@ -7303,7 +7303,8 @@ function pStopWatchMsgs() {
 function pRenderMyMsgs(msgs) {
   const el = document.getElementById('pMyMsgWrap');
   if (!el) return;
-  const arr = Object.values(msgs || {}).sort((a, b) => tsNum(b.ts) - tsNum(a.ts)).slice(0, 3);
+  // 학부모가 지운(감춘) 메시지는 빼고 — 선생님 쪽 기록은 그대로 남아 있음
+  const arr = Object.entries(msgs || {}).filter(([k, m]) => m && !m.parentHidden).map(([k, m]) => ({ ...m, _k: k })).sort((a, b) => tsNum(b.ts) - tsNum(a.ts)).slice(0, 3);
   if (!arr.length) { el.innerHTML = '<div style="font-size:14px;color:var(--t4);text-align:center;padding:8px 0">보낸 메시지가 없어요</div>'; return; }
   const one = m => {
     const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -7317,9 +7318,18 @@ function pRenderMyMsgs(msgs) {
         <div style="font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:6px;white-space:pre-wrap">"${nbEsc(m.msg)}"</div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <span style="font-size:12px;color:var(--t4)">${time}</span>${readInfo}
-        </div>${reply}</div>`;
+        </div>${reply}
+        ${m.read ? `<div style="text-align:right;margin-top:8px"><button onclick="pHideMsg('${nbEsc(m._k)}')" style="border:0;background:none;color:var(--t4);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0">지우기</button></div>` : ''}</div>`;
   };
   el.innerHTML = one(arr[0]) + (arr.length > 1 ? `<details class="ph-more"><summary>이전 메시지 ${arr.length - 1}개</summary>${arr.slice(1).map(one).join('')}</details>` : '');
+}
+/* 학부모가 확인된 메시지 지우기 — 학부모 화면에서만 감춤 (선생님·원장님 기록은 보관 기간까지 남음) */
+function pHideMsg(key) {
+  if (!_fdb || !key) return;
+  if (!confirm('이 메시지를 지울까요?\n내 화면에서만 사라지고, 학원 기록은 그대로 남아요.')) return;
+  _fdb.ref('messages/' + key).update({ parentHidden: true, parentHiddenAt: Date.now() })
+    .then(() => showToast('지웠어요'))
+    .catch(() => showToast('지우지 못했어요. 다시 시도해 주세요.'));
 }
 /* 선생님이 오늘 피드백을 저장하면 학부모 화면도 바로 다시 그림 (그 아이 오늘 기록이 바뀐 경우만) */
 let _pTodaySig = '';
@@ -8840,7 +8850,7 @@ function openMsgAlert() {
         const d = new Date(tsNum(m.ts));
         const dateStr = `${d.getMonth()+1}월 ${d.getDate()}일`;
         if (dateStr !== lastDate) { html += `<div class="msg-date-sep">${dateStr}</div>`; lastDate = dateStr; }
-        const replyChk = m.reply ? '<span class="msg-old-check">✓ 답장완료</span>' : '';
+        const replyChk = (m.reply ? '<span class="msg-old-check">✓ 답장완료</span>' : '') + (m.parentHidden ? '<span class="msg-old-check" style="color:var(--t4)">학부모가 지움</span>' : '');
         const replyFull = m.reply ? `<div class="msg-old-reply">↩ ${esc(m.reply)}</div>` : '';
         html += `
         <div class="msg-old-item" onclick="this.classList.toggle('expanded')">
