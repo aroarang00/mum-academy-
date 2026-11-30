@@ -27,14 +27,18 @@
     var hash = window.location.hash;
     var isParent = (path.endsWith('/p') || hash === '#p');
     var isKiosk = (path.endsWith('/kiosk') || hash === '#kiosk');
+    // 아이별 학부모 링크(#p=열쇠): 매니페스트를 안 붙임 — 붙이면 홈 화면 바로가기가 매니페스트 시작 주소(열쇠 없음)로 저장돼 로그인 화면이 뜸
+    var isPLink = /[#&]p=[A-Za-z0-9_-]{20,}/.test(hash);
     var manifestPath = '/manifest.json'; // 기본: 관리자
-    if (isParent) manifestPath = '/manifest-parent.json';
+    if (isParent || isPLink) manifestPath = '/manifest-parent.json';
     else if (isKiosk) manifestPath = '/manifest-kiosk.json';
     // 매니페스트 link 태그를 동적으로 생성해서 head에 추가
-    var mLink = document.createElement('link');
-    mLink.rel = 'manifest';
-    mLink.href = manifestPath;
-    document.head.appendChild(mLink);
+    if (!isPLink) {
+      var mLink = document.createElement('link');
+      mLink.rel = 'manifest';
+      mLink.href = manifestPath;
+      document.head.appendChild(mLink);
+    }
     // 모바일 웹앱 타이틀도 동기화
     var titles = { '/manifest.json':'뮤엠 관리', '/manifest-parent.json':'뮤엠 학부모', '/manifest-kiosk.json':'뮤엠 출석' };
     var tMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
@@ -8835,7 +8839,7 @@ function parentTokenFromUrl() {
   const m = (location.hash || '').match(/[#&]p=([A-Za-z0-9_-]{20,})/);
   if (m) {
     try { localStorage.setItem(PT_KEY, m[1]); } catch(e) {}
-    try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
+    // 주소의 #p=열쇠는 지우지 않음 — 홈 화면 바로가기가 이 주소 그대로 저장돼야 함 (아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라 열쇠가 주소에 있어야 함)
     return m[1];
   }
   try { return localStorage.getItem(PT_KEY); } catch(e) { return null; }
