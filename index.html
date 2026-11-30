@@ -2673,7 +2673,8 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 
     <!-- 버튼 -->
     <div class="ls-btns">
-      <button class="ls-btn ls-btn-admin" onclick="showStaffLogin()">
+      <!-- 관리자 입구: 학부모에겐 안 보임 — mumacademy.kr/#staff (또는 키오스크 #kiosk) 로 열 때만 -->
+      <button class="ls-btn ls-btn-admin" id="lsAdminBtn" style="display:none" onclick="showStaffLogin()">
         <div class="ls-btn-icon">🔐</div>
         <div class="ls-btn-text">
           <span class="ls-btn-title">관리자</span>
@@ -4163,6 +4164,7 @@ function init() {
   syncJournalSetting();
   /* Firebase 데이터는 직원 로그인 뒤에 받음 (onStaffReady) / 학부모 링크면 그 아이 것만 */
   startAuthFlow();
+  syncAdminEntry();
 
   /* 키오스크 전용 URL(/kiosk) 자동 진입 */
   const path = window.location.pathname;
@@ -8779,9 +8781,15 @@ async function staffResetPw() {
   try { await _auth.sendPasswordResetEmail(em); staffErr('비밀번호 바꾸는 메일을 보냈어요. 메일함을 확인해 주세요'); }
   catch (e) { staffErr('메일을 보내지 못했어요: ' + (e.message || e.code)); }
 }
+/* 첫 화면의 관리자 버튼은 #staff·#kiosk 주소에서만 보임 */
+function isStaffEntryUrl() { return /^#(staff|kiosk)$/.test(location.hash) || location.pathname.endsWith('/kiosk'); }
+function syncAdminEntry() { const b = document.getElementById('lsAdminBtn'); if (b) b.style.display = isStaffEntryUrl() ? '' : 'none'; }
+window.addEventListener('hashchange', syncAdminEntry);
 function staffSignOut() {
   if (!confirm('이 기기에서 로그아웃할까요?')) return;
   try { _auth && _auth.signOut(); } catch(e) {}
+  // 로그아웃 뒤에도 관리자 버튼이 보이게 직원 주소로
+  if (!isStaffEntryUrl()) { try { history.replaceState(null, '', location.pathname + '#staff'); } catch(e) {} }
   setTimeout(() => location.reload(), 300);
 }
 /* 로그인 상태가 정해지면: 직원이면 관리자 화면, 아니면 로그인 화면/학부모 링크 */
