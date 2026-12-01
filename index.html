@@ -4813,21 +4813,23 @@ function isBirthday(s) {
   return parseInt(parts[1],10) === (t.getMonth()+1) && parseInt(parts[2],10) === t.getDate();
 }
 /* 오늘 리뷰 작성 완료 여부 — 학생 수강 과목 모두 작성됐으면 true */
+/* 오늘 수업 피드백 저장 여부 — 오늘 요일에 오는 과목만 봄(영+국 아이가 영어만 오는 날은 영어만).
+   수업 피드백 '저장'(과제·테스트·멘트·코멘트 중 하나라도) = 완료. 요일 스케줄을 쓰는 아이가 오늘 수업이 없으면 null(표시 안 함) */
 function rvDoneToday(s) {
-  const day = rvDB[todayISO()]?.[s.id];
-  if (!day) return false;
-  const acads = [];
-  if (s.eng) acads.push('eng');
-  if (s.kor) acads.push('kor');
+  const t = todayISO();
+  const dow = ['일','월','화','수','목','금','토'][new Date(t + 'T00:00:00').getDay()];
+  const sched = s.schedule || {};
+  const mk = (typeof _nbMakeup !== 'undefined' && _nbMakeup[t]) || {};
+  if (Object.keys(sched).length && !(sched[dow] && sched[dow].time) && !mk[s.id]) return null;
+  const ac = dayAcadOf(s, t);
+  const acads = [ac.eng && 'eng', ac.kor && 'kor'].filter(Boolean);
   if (!acads.length) acads.push('eng');
-  return acads.every(ac => {
-    const r = day[ac] ?? (day.eng === undefined ? day : null);
-    return !!(r && (r.comment || r.score !== undefined));
-  });
+  return acads.every(a => nbAt(t, a, () => nbSaved(s.id, a)));
 }
 /* 오늘 과제 체크 여부 — 과제는 영어 전용. 대상 아니면 null */
 function hwDoneToday(s) {
-  if (!s.eng) return null;
+  if (!s.eng || !dayAcadOf(s, todayISO()).eng) return null;   // 오늘 영어 수업이 없으면 표시 안 함
+  if (rvDoneToday(s) === null) return null;
   const day = hwDB[todayISO()]?.[s.id];
   const r = day?.eng ?? (day && day.eng === undefined ? day : null);
   return !!(r?.comp);
@@ -4857,8 +4859,9 @@ function buildCard(s) {
   const doneCls = s.kor ? 'cstat-kor' : 'cstat-eng'; // 리뷰 완료 색: 국어=인디고, 영어=옐로우
   const statusBadges = [
     bday ? '<span class="cs-cake" title="오늘 생일">🎂</span>' : '',
-    rvDone ? `<span class="cstat cstat-done ${doneCls}" title="리뷰 완료">리뷰 ✓</span>`
-           : `<span class="cstat cstat-todo" title="리뷰 미작성">리뷰</span>`,
+    rvDone === null ? ''
+      : rvDone ? `<span class="cstat cstat-done ${doneCls}" title="오늘 피드백 저장함">리뷰 ✓</span>`
+               : `<span class="cstat cstat-todo" title="오늘 피드백 아직">리뷰</span>`,
     hwDone === null ? ''
       : hwDone ? `<span class="cstat cstat-done cstat-eng" title="과제 완료">과제 ✓</span>`
                : `<span class="cstat cstat-todo" title="과제 미체크">과제</span>`,
@@ -7592,6 +7595,8 @@ fbWatch('hw', () => setTimeout(() => { if (document.getElementById('nb')?.classL
 fbWatch('rv', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); }, 0));
 fbWatch('db', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); }, 0));
 fbWatch('att', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); try { renderTodaySchedule(); } catch(e) {} }, 0));
+fbWatch('rv', () => setTimeout(() => { if (document.getElementById('students')?.classList.contains('active')) { try { renderStudents(); } catch(e) {} } }, 0));
+fbWatch('hw', () => setTimeout(() => { if (document.getElementById('students')?.classList.contains('active')) { try { renderStudents(); } catch(e) {} } }, 0));
 
 /* ═══════════════════════════════════
    피드백 모아보기 + 아이별 지난 피드백
