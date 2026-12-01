@@ -2504,6 +2504,8 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sn-banner b{color:#3C3024}
 .sn-banner div+div{margin-top:4px}
 .sn-banner button{border:0;background:none;color:#3D4F7C;font-weight:700;padding:4px 0 0;cursor:pointer;font-size:13px}
+.nb-draftnote{margin:0;font-size:12.5px;color:#3E7B4F;font-weight:600;min-height:0}
+.nb-draftnote:empty{display:none}
 .nb-scoreguide{background:#FFF8D6;border-radius:12px;padding:10px 12px;margin:2px 0 10px;font-size:13px;line-height:1.6;color:#5B4A1F}
 .nb-scoreguide span{display:block}
 .nb-scorewarn{font-size:12.5px;color:#B4441C;font-weight:600;margin-top:4px}
@@ -3319,6 +3321,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
                 <button class="nb-btn soft" onclick="nbSave()">저장</button>
                 <button class="nb-btn pen" onclick="nbSaveCopy()">저장하고 복사</button>
               </div>
+              <p class="nb-draftnote" id="nbDraftNote"></p>
               <p class="nb-note">저장하면 학부모 페이지에 바로 보여요. 복사한 문자는 카톡에 붙여 넣어 보내세요.</p>
             </div>
           </aside>
@@ -7308,9 +7311,43 @@ function nbCur() {
   const s = (db.students || []).find(x => x.id == _nbSid);
   return s ? { s, d: nbDraft(s.id, _nbAcad) } : null;
 }
+/* ── 자동 임시저장 ──
+   쓰는 중('작성 중')인 피드백을 이 기기에 바로바로 보관 → 앱을 닫거나, 카톡 갔다 오는 사이 새로 열려도 그대로.
+   '저장'을 누르면 임시본은 지움. 다른 기기와는 공유 안 함(이 기기에만). 7일 지난 임시본은 버림 */
+const NB_LOCAL_KEY = 'muem_nb_drafts_v1';
+let _nbLocalT = null;
+function nbLocalSave() {
+  clearTimeout(_nbLocalT);
+  _nbLocalT = setTimeout(() => {
+    const out = {};
+    Object.entries(_nbDrafts).forEach(([k, d]) => { if (d && d.dirty) out[k] = { d, at: d._at || Date.now() }; });
+    const write = o => { if (Object.keys(o).length) localStorage.setItem(NB_LOCAL_KEY, JSON.stringify(o)); else localStorage.removeItem(NB_LOCAL_KEY); };
+    try { write(out); }
+    catch (e) { try { Object.values(out).forEach(x => x.d = { ...x.d, images: [] }); write(out); } catch (e2) {} }   // 공간이 모자라면 사진 빼고
+    nbDraftNoteSync();
+  }, 300);
+}
+function nbLocalLoad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(NB_LOCAL_KEY) || '{}'), cut = Date.now() - 7 * 86400000;
+    Object.entries(o).forEach(([k, x]) => {
+      if (x && x.d && (x.at || 0) >= cut && !(_nbDrafts[k] && _nbDrafts[k].dirty)) _nbDrafts[k] = { ...x.d, dirty: true, _at: x.at };
+    });
+  } catch (e) {}
+}
+function nbDraftNoteSync() {
+  const el = document.getElementById('nbDraftNote'); if (!el) return;
+  const d = _nbSid != null ? _nbDrafts[nbKey(_nbSid, _nbAcad)] : null;
+  el.textContent = d && d.dirty
+    ? `✓ 임시 저장됨 · ${new Date(d._at || Date.now()).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · 학부모에게는 '저장'을 눌러야 보여요`
+    : '';
+}
+nbLocalLoad();
 function nbTouch(c) {
   if (!c) return;
   c.d.dirty = true;
+  c.d._at = Date.now();
+  nbLocalSave();
   _nbDrafts[nbKey(c.s.id, _nbAcad)] = c.d;   // 고친 값이 다시 읽기로 덮이지 않게
   delete _nbSent[nbKey(c.s.id, _nbAcad)];
   nbRenderPreview(); nbRenderList();
@@ -7518,6 +7555,7 @@ function nbSave(silent) {
   pushRV();
   pvSyncDay(sid, date);
   d.dirty = false;
+  nbLocalSave();
   nbRenderList();
   if (!silent) showToast('저장했어요. 학부모 페이지에 바로 보여요');
   return true;
@@ -7653,6 +7691,7 @@ function nbRemoveRec(date, sid, acad) {
     if (!Object.keys(hd).length) delete hwDB[date];
   }
   delete _nbDrafts[date + '_' + sid + '_' + acad];
+  nbLocalSave();
 }
 function nbDeleteRecord(date, sid, acad) {
   if (_mumTeacher) return;
@@ -8287,6 +8326,7 @@ const _nbRenderEditorBase = nbRenderEditor;
 nbRenderEditor = function () {
   const r = _nbRenderEditorBase.apply(this, arguments);
   nbSnBannerRefresh();
+  try { nbDraftNoteSync(); } catch(e) {}
   return r;
 };
 /* 알림 줄만 바꿈 — 편집기 전체를 다시 그리면 쓰던 내용·커서가 흔들리니까 */
