@@ -37,7 +37,10 @@
     if (isParent || isPLink) manifestPath = '/manifest-parent.json';
     else if (isKiosk) manifestPath = '/manifest-kiosk.json';
     // 매니페스트 link 태그를 동적으로 생성해서 head에 추가
-    if (!isPLink) {
+    // 아이폰 홈 화면 바로가기는 매니페스트의 시작 주소로 저장됨 → 관리자 매니페스트(시작=#staff)는 #staff 주소에서만 붙임
+    // 그냥 mumacademy.kr 은 매니페스트 없이 (바로가기 = 지금 주소 그대로)
+    var isStaffUrl = hash === '#staff';
+    if (!isPLink && (isParent || isKiosk || isStaffUrl)) {
       var mLink = document.createElement('link');
       mLink.rel = 'manifest';
       mLink.href = manifestPath;
