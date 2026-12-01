@@ -7030,6 +7030,32 @@ function nbSetDate(v) {
   _hwDate = _nbDate; _rvDate = _nbDate;
   nbRender();
 }
+/* 날이 바뀌면 모든 화면 날짜를 새 오늘로 — 앱을 켜 둔 채 자정이 지나면 어제 날짜에 멈춰 있던 문제
+   1분마다 + 앱으로 돌아올 때(화면 켜짐·탭 전환) 확인 */
+let _dayNow = todayISO();
+function checkDayRollover() {
+  const t = todayISO();
+  if (t === _dayNow) return;
+  _dayNow = t;
+  attDate = t; _nbDate = t; _hwDate = t; _rvDate = t;
+  try {
+    const d = new Date(), days = ['일','월','화','수','목','금','토'];
+    const tb = document.getElementById('tbDate');
+    if (tb) tb.textContent = `${d.getFullYear()}. ${String(d.getMonth()+1).padStart(2,'0')}. ${String(d.getDate()).padStart(2,'0')} (${days[d.getDay()]})`;
+  } catch(e) {}
+  const on = id => document.getElementById(id)?.classList.contains('active');
+  try { renderTodaySchedule(); } catch(e) {}
+  try { if (on('attendance')) renderAtt(); } catch(e) {}
+  try { if (on('nb')) nbRender(); } catch(e) {}
+  try { if (on('hw')) { syncHWPickers(); renderHW(_hwAcad); } } catch(e) {}
+  try { if (on('rv')) { syncRVPickers(); renderRV(_rvAcad); } } catch(e) {}
+  try { if (_pStudent && on('parentView')) renderParentDash(_pStudent); } catch(e) {}
+  try { updateStats(); } catch(e) {}
+}
+setInterval(checkDayRollover, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayRollover(); });
+window.addEventListener('focus', checkDayRollover);
+window.addEventListener('pageshow', checkDayRollover);
 function nbSetFilter(f) {
   _nbFilter = f;
   document.querySelectorAll('#nb .nb-chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === f));
@@ -7445,6 +7471,7 @@ function nbSaveCopy() {
 fbWatch('hw', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); }, 0));
 fbWatch('rv', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); }, 0));
 fbWatch('db', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); }, 0));
+fbWatch('att', () => setTimeout(() => { if (document.getElementById('nb')?.classList.contains('active')) nbRenderList(); try { renderTodaySchedule(); } catch(e) {} }, 0));
 
 /* ═══════════════════════════════════
    피드백 모아보기 + 아이별 지난 피드백
