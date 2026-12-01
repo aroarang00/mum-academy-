@@ -6514,7 +6514,8 @@ function clearRVImg() {
 function retention() {
   const r = appSettings.retention || {};
   // 피드백·퇴원생 정보는 원장님이 정하기 전까지 계속 보관 / 출석 6개월·메시지 3개월 (원장님 지정)
-  return { fb: r.fb ?? 0, photo: r.photo ?? 3, att: r.att ?? 6, msg: r.msg ?? 3, pi: r.pi ?? 0 };
+  // 선생님 방(sn)도 원장님이 정하기 전까지 계속 보관
+  return { fb: r.fb ?? 0, photo: r.photo ?? 3, att: r.att ?? 6, msg: r.msg ?? 3, pi: r.pi ?? 0, sn: r.sn ?? 0 };
 }
 function retCutoff(months) {
   const d = new Date(); d.setMonth(d.getMonth() - months);
@@ -7701,10 +7702,12 @@ function renderRetPanel() {
       <select class="nb-field" onchange="setRetention('att', this.value)">${opt(r.att, [[3,'3개월'],[6,'6개월'],[12,'1년'],[24,'2년'],[0,'계속 보관']])}</select></div>
     <div class="ret-row"><label>학부모 메시지<small>학부모가 보낸 메시지 (이름·연락처 포함)</small></label>
       <select class="nb-field" onchange="setRetention('msg', this.value)">${opt(r.msg, [[1,'1개월'],[3,'3개월'],[6,'6개월'],[12,'1년'],[0,'계속 보관']])}</select></div>
+    <div class="ret-row"><label>선생님 방<small>원장님·선생님끼리 주고받은 글과 댓글 · 마지막 댓글 날부터 셈</small></label>
+      <select class="nb-field" onchange="setRetention('sn', this.value)">${opt(r.sn, [[1,'1개월'],[3,'3개월'],[6,'6개월'],[12,'1년'],[0,'계속 보관']])}</select></div>
     <div class="ret-row"><label>퇴원생 개인정보<small>퇴원일부터 · 연락처·생년월일·PIN만 지우고 이름·퇴원 기록은 남김</small></label>
       <select class="nb-field" onchange="setRetention('pi', this.value)">${opt(r.pi, [[1,'1개월'],[3,'3개월'],[6,'6개월'],[12,'1년'],[36,'3년'],[0,'계속 보관']])}</select></div>
-    <p class="nb-note">기간이 지난 기록은 자동으로 지워져요 — 피드백·사진은 피드백 저장 때, 출석은 출석 체크 때, 메시지는 메시지를 열 때, 퇴원생 정보는 원장님이 들어올 때. 지운 기록은 되돌릴 수 없어요.</p>
-    <div class="ret-row"><label>출석·메시지·퇴원생 정보</label>
+    <p class="nb-note">기간이 지난 기록은 자동으로 지워져요 — 피드백·사진은 피드백 저장 때, 출석은 출석 체크 때, 메시지는 메시지를 열 때, 선생님 방은 선생님 방을 열 때, 퇴원생 정보는 원장님이 들어올 때. 지운 기록은 되돌릴 수 없어요.</p>
+    <div class="ret-row"><label>출석·메시지·선생님 방·퇴원생 정보</label>
       <div><button class="nb-btn soft sm fh-del" onclick="retCleanNow()">설정대로 지금 정리</button></div></div>
     <div class="ret-row"><label>지금 바로 정리</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="nb-field" id="retPurge" style="width:auto">${opt(r.fb || 3, M.filter(x => x[0]))}</select>
@@ -7719,11 +7722,13 @@ function retCleanNow() {
   const attN = r.att ? Object.keys(attDB || {}).filter(x => x < retCutoff(r.att)).length : 0;
   const msgN = r.msg ? Object.values(_msgData || {}).filter(x => { const d = new Date(); d.setMonth(d.getMonth() - r.msg); return tsNum(x.ts) && tsNum(x.ts) < d.getTime(); }).length : 0;
   const piN = r.pi ? (db.students || []).filter(x => x.status === 'out' && x.statusDate && x.statusDate < retCutoff(r.pi) && !x.piPurged).length : 0;
-  if (!attN && !msgN && !piN) { showToast('지금 정리할 기록이 없어요'); return; }
-  const lines = [attN && `출석 ${attN}일치 (${lbl(r.att)} 지남)`, msgN && `학부모 메시지 ${msgN}개 (${lbl(r.msg)} 지남)`, piN && `퇴원생 ${piN}명 연락처·생년월일 (퇴원 ${lbl(r.pi)} 지남)`].filter(Boolean);
+  const snN = snOldIds().length;
+  if (!attN && !msgN && !piN && !snN) { showToast('지금 정리할 기록이 없어요'); return; }
+  const lines = [attN && `출석 ${attN}일치 (${lbl(r.att)} 지남)`, msgN && `학부모 메시지 ${msgN}개 (${lbl(r.msg)} 지남)`, snN && `선생님 방 글 ${snN}개 (${lbl(r.sn)} 지남)`, piN && `퇴원생 ${piN}명 연락처·생년월일 (퇴원 ${lbl(r.pi)} 지남)`].filter(Boolean);
   if (!confirm(`아래 기록을 지울까요? 되돌릴 수 없어요.\n\n· ${lines.join('\n· ')}`)) return;
   if (attN) saveAtt();
   if (msgN) pruneOldMsgs();
+  if (snN) pruneOldSN();
   if (piN) purgeOutStudentsPI(() => { try { updateStats(); renderStudents(); } catch(e) {} });
   showToast('정리했어요');
 }
@@ -7736,7 +7741,7 @@ function setRetention(k, v) {
   saveAppSettings();
   renderRetPanel();
   const lbl = m => m ? (m >= 12 ? (m / 12) + '년' : m + '개월') : '계속 보관';
-  const name = { fb: '수업 피드백', photo: '테스트지 사진', att: '출석 기록', msg: '학부모 메시지', pi: '퇴원생 개인정보' }[k];
+  const name = { fb: '수업 피드백', photo: '테스트지 사진', att: '출석 기록', msg: '학부모 메시지', pi: '퇴원생 개인정보', sn: '선생님 방' }[k];
   showToast(`${name} 보관 기간: ${lbl(r[k])}`);
 }
 function nbHistCopy(date, sid, acad) {
@@ -8194,6 +8199,7 @@ function openSN(navEl, mnEl) {
   document.getElementById('snr')?.classList.add('active');
   (navEl || document.getElementById('nl-snr'))?.classList.add('on');
   if (mnEl) { document.querySelectorAll('.mn-btn').forEach(b => b.classList.remove('on')); mnEl.classList.add('on'); }
+  try { pruneOldSN(); } catch(e) {}   // 보관 기간 지난 글은 열 때 정리
   snFillSelects(); snSyncNameBtn(); renderSN(); snUpdateDot();
   window.scrollTo(0, 0);
 }
@@ -8232,6 +8238,18 @@ async function snDelete(id, cid) {
   if (!confirm(cid ? '이 댓글을 지울까요?' : '이 글을 지울까요? 댓글도 같이 지워져요')) return;
   try { await _fdb.ref('staffNotes/' + id + (cid ? '/comments/' + cid : '')).remove(); }
   catch (e) { showToast('지우지 못했어요: ' + e.message); }
+}
+/* 보관 기간 지난 글 — 마지막 활동(글·댓글 중 가장 최근)부터 셈 */
+function snOldIds() {
+  const m = retention().sn; if (!m) return [];
+  const d = new Date(); d.setMonth(d.getMonth() - m); const cut = d.getTime();
+  return snList().filter(n => Math.max(n.ts || 0, ...Object.values(n.comments || {}).map(c => (c && c.ts) || 0)) < cut).map(n => n.id);
+}
+function pruneOldSN() {
+  const ids = snOldIds(); if (!ids.length || !_fdb) return 0;
+  const up = {}; ids.forEach(id => up[id] = null);
+  _fdb.ref('staffNotes').update(up).catch(e => console.warn('선생님 방 정리 오류:', e));
+  return ids.length;
 }
 function snCanDel(uid) { return uid === snUid() || !_mumTeacher; }   // 내 글이거나 원장님
 function snItemHtml(n) {
