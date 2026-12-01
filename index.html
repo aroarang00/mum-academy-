@@ -2482,6 +2482,10 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .nb-sec{border-top:1px solid var(--bd);padding-top:14px;margin-top:8px}
 .nb-sec h3{font-size:14px;color:var(--t3);font-weight:700;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nb-hint{font-size:12px;color:var(--t4);font-weight:500}
+#snr .jr-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#snr .jr-bar #snQ{grid-column:1/-1}
+#snr .jr-bar>*{width:100%;min-width:0;max-width:none}
+@media(min-width:900px){#snr .jr-bar{grid-template-columns:2fr 1fr 1fr 1fr auto auto}#snr .jr-bar #snQ{grid-column:auto}#snr .jr-bar>*{width:auto}}
 .sn-dot{position:absolute;top:8px;right:12px;width:9px;height:9px;border-radius:50%;background:#E5484D}
 .mn-btn .sn-dot{top:4px;right:calc(50% - 18px)}
 .sn-write{display:flex;flex-direction:column;gap:10px;padding:16px}
@@ -3289,7 +3293,16 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="sn-wfoot"><span class="nb-hint">아이를 고르면 그 아이 수업 피드백 맨 위에도 보여요</span><button class="nb-btn" onclick="snPost()">올리기</button></div>
         </div>
         <div class="jr-bar" style="margin-top:14px">
+          <input id="snQ" type="search" class="nb-inp" placeholder="내용·이름으로 찾기" oninput="renderSN()" aria-label="내용으로 찾기">
           <select id="snFilter" class="nb-inp" onchange="renderSN()" aria-label="아이별로 보기"></select>
+          <select id="snBy" class="nb-inp" onchange="renderSN()" aria-label="쓴 사람"></select>
+          <select id="snPer" class="nb-inp" onchange="snPerChanged()" aria-label="기간">
+            <option value="">전체 기간</option><option value="0">오늘</option><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="date">날짜 고르기</option>
+          </select>
+          <input id="snDate" type="date" class="nb-inp" style="display:none;width:auto" onchange="renderSN()" aria-label="날짜">
+          <button class="nb-btn soft sm" id="snReset" style="display:none" onclick="snResetFilters()">조건 지우기</button>
+        </div>
+        <div class="nb-count" id="snCount" style="margin:2px 2px 10px">
         </div>
         <div id="snList"></div>
       </div>
@@ -8258,7 +8271,15 @@ function snFillSelects() {
   const kids = snKids().map(k => `<option value="${nbEsc(k.id)}">${nbEsc(k.name)}</option>`).join('');
   const a = document.getElementById('snSid'), f = document.getElementById('snFilter');
   if (a) { const v = a.value; a.innerHTML = `<option value="">전체 (아이 상관없는 이야기)</option>${kids}`; a.value = v; }
-  if (f) { const v = f.value; f.innerHTML = `<option value="">모든 이야기 보기</option>${kids}`; f.value = v; }
+  if (f) { const v = f.value; f.innerHTML = `<option value="">모든 아이</option>${kids}`; f.value = v; }
+  const b = document.getElementById('snBy');
+  if (b) {
+    const v = b.value, who = {};
+    snList().forEach(n => { who[n.uid] = n.by || snName(n.uid); Object.values(n.comments || {}).forEach(c => { if (c && c.uid) who[c.uid] = who[c.uid] || c.by || snName(c.uid); }); });
+    Object.keys(_snNames).forEach(u => { who[u] = _snNames[u]; });
+    b.innerHTML = `<option value="">쓴 사람 모두</option>` + Object.entries(who).sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'ko')).map(([u, nm]) => `<option value="${nbEsc(u)}">${nbEsc(nm)}</option>`).join('');
+    b.value = v;
+  }
 }
 function snSyncNameBtn() { const b = document.getElementById('snMyName'); if (b) b.textContent = _snNames[snUid()] ? `내 이름: ${_snNames[snUid()]} ✏️` : '내 이름 정하기'; }
 function openSN(navEl, mnEl) {
@@ -8273,6 +8294,16 @@ function openSN(navEl, mnEl) {
   window.scrollTo(0, 0);
 }
 /* 다른 화면에서 특정 아이 이야기로 바로 */
+function snPerChanged() {
+  const d = document.getElementById('snDate'), per = document.getElementById('snPer').value;
+  if (d) { d.style.display = per === 'date' ? '' : 'none'; if (per === 'date' && !d.value) d.value = todayISO(); }
+  renderSN();
+}
+function snResetFilters() {
+  ['snQ', 'snFilter', 'snBy', 'snPer', 'snDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const d = document.getElementById('snDate'); if (d) d.style.display = 'none';
+  renderSN();
+}
 function openSNFor(sid) { openSN(); const f = document.getElementById('snFilter'), a = document.getElementById('snSid'); if (f) f.value = sid; if (a) a.value = sid; renderSN(); }
 async function snSetName(force) {
   const cur = _snNames[snUid()] || '';
@@ -8341,8 +8372,34 @@ function renderSN() {
   const f = document.getElementById('snFilter')?.value || '';
   // 쓰던 댓글은 다시 그려도 남게
   const drafts = {}; box.querySelectorAll('input[id^="snc_"]').forEach(i => { if (i.value) drafts[i.id] = i.value; });
-  const list = snList().filter(n => !f || String(n.sid) === f).slice(0, 100);
+  const q = (document.getElementById('snQ')?.value || '').trim().toLowerCase();
+  const by = document.getElementById('snBy')?.value || '';
+  const per = document.getElementById('snPer')?.value || '';
+  const day = per === 'date' ? (document.getElementById('snDate')?.value || '') : '';
+  const fromTs = per === '0' ? new Date(todayISO() + 'T00:00:00').getTime() : (per === '7' || per === '30') ? Date.now() - (+per) * 86400000 : 0;
+  const kidName = n => n.sid ? ((db.students || []).find(x => String(x.id) === String(n.sid))?.name || n.sname || '') : '';
+  const all = snList().filter(n => {
+    if (f && String(n.sid) !== f) return false;
+    const cmts = Object.values(n.comments || {}).filter(Boolean);
+    // 쓴 사람: 글을 썼거나 댓글을 단 사람
+    if (by && n.uid !== by && !cmts.some(c => c.uid === by)) return false;
+    // 날짜·기간: 글 쓴 날 또는 댓글 단 날
+    const times = [n.ts, ...cmts.map(c => c.ts)].filter(Boolean);
+    if (day && !times.some(t => localISO(new Date(t)) === day)) return false;
+    if (fromTs && !times.some(t => t >= fromTs)) return false;
+    if (q) {
+      const hay = [n.text, n.by, snName(n.uid), kidName(n), ...cmts.map(c => (c.text || '') + ' ' + (c.by || ''))].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const filtered = !!(q || by || per || f);
+  const cnt = document.getElementById('snCount');
+  if (cnt) cnt.textContent = filtered ? `찾은 글 ${all.length}개` : (all.length ? `글 ${all.length}개` : '');
+  const rb = document.getElementById('snReset'); if (rb) rb.style.display = filtered ? '' : 'none';
+  const list = all.slice(0, 100);
   box.innerHTML = list.length ? list.map(snItemHtml).join('')
+    : filtered ? `<div class="nb-card nb-empty"><h2>찾는 글이 없어요</h2><p>조건을 바꾸거나 '조건 지우기'를 눌러 주세요.</p></div>`
     : `<div class="nb-card nb-empty"><h2>아직 글이 없어요</h2><p>아이 이야기나 전달할 내용을 위에 적어 올려 주세요.</p></div>`;
   Object.entries(drafts).forEach(([k, v]) => { const i = document.getElementById(k); if (i) i.value = v; });
 }
@@ -8434,7 +8491,7 @@ fbWatch('staffNotes', v => {
   try { snPopup(snNewFromOthers(v)); } catch(e) {}
   _snNotes = v || {};
   snUpdateDot();
-  if (document.getElementById('snr')?.classList.contains('active')) renderSN();
+  if (document.getElementById('snr')?.classList.contains('active')) { snFillSelects(); renderSN(); }   // 새로 글 쓴 사람도 '쓴 사람' 목록에
   if (document.getElementById('nb')?.classList.contains('active')) nbSnBannerRefresh();
 });
 fbWatch('staffNames', v => { _snNames = v || {}; snSyncNameBtn(); if (document.getElementById('snr')?.classList.contains('active')) renderSN(); });
@@ -10394,8 +10451,11 @@ function deleteTemplate(idx, key) {
 /* 개별 메시지 삭제 */
 async function deleteSingleMsg(key) {
   if (!_fdb || !_msgData[key]) return;
+  // 학부모 칸(pv)에 있는 사본도 같이 지움 — 예전엔 학원 쪽만 지워져서 학부모 화면엔 남아 있었음
+  const up = { [`messages/${key}`]: null };
+  if (_msgData[key].pv) up[`pv/${_msgData[key].pv}/msgs/${key}`] = null;
   delete _msgData[key];
-  await _fdb.ref(`messages/${key}`).remove();
+  await _fdb.ref().update(up);
   updateMsgBadge();
   openMsgAlert();
   showToast('메시지를 삭제했어요');
