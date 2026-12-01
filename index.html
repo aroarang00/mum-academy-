@@ -1390,7 +1390,8 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .p-key-del{background:transparent;border:1.5px solid var(--bd)}.p-key-del:hover{border-color:var(--bdm);background:transparent}
 .p-key-ok{background:linear-gradient(135deg,var(--blue-dk),var(--blue));color:#fff}.p-key-ok:hover{background:linear-gradient(135deg,#0A4E80,var(--blue-dk))}
 .p-hint{font-size:13px;color:var(--t4);text-align:center;line-height:1.7;margin-top:24px}
-.p-dash{max-width:480px;margin:0 auto;padding:0 0 80px;min-height:100vh;background:var(--bg)}
+/* 학부모 화면: 배경을 살짝 어둡게 + 카드에 부드러운 그림자 (흰 카드가 배경에 묻히지 않게) */
+.p-dash{--ph-shadow:0 1px 2px rgba(61,43,31,.06),0 6px 18px rgba(61,43,31,.08);max-width:480px;margin:0 auto;padding:0 0 80px;min-height:100vh;background:#F2F0EC}
 .p-dash-top{background:#3C3024;padding:28px 22px 26px;position:relative}
 /* 학부모 모드 상단 탑바 — 흰색 배경 */
 body.parent-mode .topbar{background:#fff}
@@ -1482,7 +1483,7 @@ body.parent-mode .tb-date{background:#F0EDD8}
 
 /* 이달의 한마디 */
 /* 공지사항 — 주황/골드 */
-.p-notice-card{background:#FFFCE0;border-left:4px solid #FFD600;border-radius:8px;padding:14px 16px;color:#3C3024}
+.p-notice-card{background:#FFFCE0;border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:var(--ph-shadow);color:#3C3024}   /* 다른 카드(ph-card)와 같은 모서리·여백·간격 */
 .p-notice-label{font-size:12px;font-weight:700;letter-spacing:.1em;opacity:.65;margin-bottom:6px}
 .p-notice-title{font-size:16px;font-weight:800;margin-bottom:6px}
 .p-notice-body{font-size:15px;line-height:1.7;opacity:.9;white-space:pre-wrap}
@@ -1502,7 +1503,7 @@ body.parent-mode .tb-date{background:#F0EDD8}
 /* 과제 이행도 뱃지 */
 /* 학부모 새 화면 */
 #pTodayBody,#pReviewBody{font-size:16px}
-.ph-card{background:var(--sf);border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:0 1px 0 #e7e1d6}
+.ph-card{background:var(--sf);border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:var(--ph-shadow)}
 .ph-card h3{margin:0 0 12px;font-size:18px;font-weight:800;color:var(--t1);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ph-card h3 small{font-size:14px;font-weight:500;color:var(--t4)}
 .ph-empty{font-size:15px;color:var(--t4);padding:6px 0}.ph-empty.big{text-align:center;padding:18px 0}
@@ -1521,7 +1522,7 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-more summary::before{content:'▸ '}.ph-more[open] summary::before{content:'▾ '}
 .ph-btn{display:block;width:100%;border:0;border-radius:14px;background:#FFD600;color:#1A1A1A;font:inherit;font-weight:800;font-size:17px;padding:14px;margin-top:10px;cursor:pointer}
 .ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.ph-tiles button{border:0;background:var(--sf);border-radius:20px;padding:18px 16px;text-align:left;font:inherit;font-weight:800;font-size:18px;color:var(--t1);box-shadow:0 1px 0 #e7e1d6;cursor:pointer}
+.ph-tiles button{border:0;background:var(--sf);border-radius:20px;padding:18px 16px;text-align:left;font:inherit;font-weight:800;font-size:18px;color:var(--t1);box-shadow:var(--ph-shadow);cursor:pointer}
 .ph-tiles button svg{display:block;margin-bottom:10px}
 .ph-tiles small{display:block;font-weight:500;font-size:14px;color:var(--t4);margin-top:2px}
 .ph-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #EFEBE3;font-size:16px;flex-wrap:wrap}
@@ -1531,7 +1532,7 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-row small{color:var(--t3);font-size:14px;flex-basis:100%;padding-left:54px}
 .ph-sbtn{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:9px 14px;cursor:pointer;flex:none}
 .ph-subhead{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
-.ph-subhead button{border:0;background:var(--sf);border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;color:var(--t2);cursor:pointer;box-shadow:0 1px 0 #e7e1d6}
+.ph-subhead button{border:0;background:var(--sf);border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;color:var(--t2);cursor:pointer;box-shadow:var(--ph-shadow)}
 .ph-subhead h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.02em;color:var(--t1)}
 .ph-tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ph-tc{border:2px solid transparent;background:#F7F5F0;border-radius:16px;padding:12px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:var(--t1)}
@@ -8291,7 +8292,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
     <!-- 설정 -->
     <div class="ph-card ph-set">
       <div class="ph-row"><span>알림</span><b>새 피드백·답장 알림</b><button class="ph-sbtn" onclick="requestPushPermission()" id="pPushBtn"><span id="pPushBtnTxt">알림 설정</span></button></div>
-      <div class="ph-row"><span>로그인</span><b>${s.parentPin ? '직접 정한 PIN 사용 중' : '휴대폰 뒷 4자리 사용 중'}</b><button class="ph-sbtn" onclick="openPPinModal()">PIN 변경</button></div>
+      ${(typeof _pToken !== 'undefined' && _pToken) ? '' : `<div class="ph-row"><span>로그인</span><b>${s.parentPin ? '직접 정한 PIN 사용 중' : '휴대폰 뒷 4자리 사용 중'}</b><button class="ph-sbtn" onclick="openPPinModal()">PIN 변경</button></div>`}
     </div>
   `;
 
@@ -8304,7 +8305,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       const notice = snap.val();
       const noticeEl = document.getElementById('pNoticeWrap');
       if (notice && notice.title && noticeEl) {
-        noticeEl.innerHTML = `<div class="p-notice-card" style="margin-bottom:4px">
+        noticeEl.innerHTML = `<div class="p-notice-card">
           <div class="p-notice-label">📢 공지사항</div>
           <div class="p-notice-title">${notice.title}</div>
           <div class="p-notice-body">${notice.body||''}</div>
