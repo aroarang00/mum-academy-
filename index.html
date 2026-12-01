@@ -9125,7 +9125,8 @@ function startAuthFlow() {
   if (_auth) _auth.onAuthStateChanged(u => { if (u) checkStaff(u); });
   // #staff·#kiosk 주소면 이 기기에 저장된 학부모 링크는 열지 않음 (원장님 폰에서 테스트 링크를 열어 본 뒤 관리자 입구가 막히던 문제)
   const token = isStaffEntryUrl() ? null : parentTokenFromUrl();
-  if (token && !(_auth && _auth.currentUser)) startParentLink(token);
+  // 주소에 학부모 링크가 있으면 직원이 로그인된 기기여도 학부모 화면으로
+  if (token && (_pFromUrl || !(_auth && _auth.currentUser))) startParentLink(token);
 }
 /* 직원인지 확인 — 서버가 대답이 없으면 12초 뒤 알려 줌 (예전엔 '확인 중…'에서 멈췄음) */
 let _staffChecking = false;
@@ -9154,7 +9155,9 @@ async function checkStaff(u) {
     try { await _auth.signOut(); } catch(e) {}
     return;
   }
-  // 학부모 링크로 보던 기기면 그 화면은 닫고 관리자로
+  // 학부모 링크를 눌러서 들어왔으면(주소에 ?p=) 직원 로그인이 있어도 학부모 화면 그대로 — 관리자는 ?staff 로
+  if (_pFromUrl && _pToken) return;
+  // 예전에 저장된 학부모 링크로 보던 기기면 그 화면은 닫고 관리자로
   if (_pToken && _pvRef && _pvCb) { try { _pvRef.off('value', _pvCb); } catch(e) {} _pToken = null; }
   onStaffReady(role);
 }
@@ -9175,6 +9178,7 @@ function parentTokenFromUrl() {
   // 새 링크는 ?p=열쇠 (아이폰 홈 화면 바로가기가 # 뒷부분을 잃어버려서), 예전에 보낸 #p=열쇠 도 그대로 받음
   const m = ((location.search || '') + (location.hash || '')).match(/[?#&]p=([A-Za-z0-9_-]{20,})/);
   if (m) {
+    _pFromUrl = true;   // 주소에 학부모 링크가 있음 → 원장님이 로그인된 기기라도 학부모 화면 유지
     try { localStorage.setItem(PT_KEY, m[1]); } catch(e) {}
     // 주소의 #p=열쇠는 지우지 않음 — 홈 화면 바로가기가 이 주소 그대로 저장돼야 함 (아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라 열쇠가 주소에 있어야 함)
     return m[1];
@@ -9191,6 +9195,7 @@ function parentEntry() {
   document.getElementById('parentLinkInfo').style.display = 'flex';
 }
 let _pToken = null, _pvRef = null, _pvCb = null;
+var _pFromUrl = false;
 function startParentLink(token) {
   if (!_fdb) { document.getElementById('parentLinkInfo').style.display = 'flex'; return; }
   _pToken = token;
