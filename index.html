@@ -2482,6 +2482,28 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .nb-sec{border-top:1px solid var(--bd);padding-top:14px;margin-top:8px}
 .nb-sec h3{font-size:14px;color:var(--t3);font-weight:700;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nb-hint{font-size:12px;color:var(--t4);font-weight:500}
+.sn-dot{position:absolute;top:8px;right:12px;width:9px;height:9px;border-radius:50%;background:#E5484D}
+.mn-btn .sn-dot{top:4px;right:calc(50% - 18px)}
+.sn-write{display:flex;flex-direction:column;gap:10px;padding:16px}
+.sn-wrow select{max-width:260px}
+.sn-wfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sn-item{background:var(--sf);border-radius:16px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 2px rgba(61,43,31,.06),0 4px 14px rgba(61,43,31,.06)}
+.sn-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--t4)}
+.sn-kid{background:#FFF3B0;color:#5B4A1F;font-weight:800;border-radius:999px;padding:2px 10px;font-size:13.5px}
+.sn-kid.all{background:var(--bg);color:var(--t3)}
+.sn-by{font-weight:700;color:var(--t2)}
+.sn-text{margin-top:8px;white-space:pre-wrap;line-height:1.65;font-size:15px;color:var(--t1);overflow-wrap:anywhere}
+.sn-cmts{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.sn-cmt{font-size:14px;line-height:1.55;color:var(--t2);overflow-wrap:anywhere}
+.sn-cmt b{color:var(--t1);margin-right:6px}
+.sn-cmt small{color:var(--t4);margin-left:6px}
+.sn-crow{display:flex;gap:8px;margin-top:8px}
+.sn-crow input{flex:1;min-width:0}
+.sn-del{border:0;background:none;color:var(--t4);font-size:12.5px;cursor:pointer;margin-left:auto;padding:2px 4px}
+.sn-banner{background:#FFF8D6;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px;line-height:1.55;color:#5B4A1F}
+.sn-banner b{color:#3C3024}
+.sn-banner div+div{margin-top:4px}
+.sn-banner button{border:0;background:none;color:#3D4F7C;font-weight:700;padding:4px 0 0;cursor:pointer;font-size:13px}
 .nb-scoreguide{background:#FFF8D6;border-radius:12px;padding:10px 12px;margin:2px 0 10px;font-size:13px;line-height:1.6;color:#5B4A1F}
 .nb-scoreguide span{display:block}
 .nb-scorewarn{font-size:12.5px;color:#B4441C;font-weight:600;margin-top:4px}
@@ -2825,6 +2847,11 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
         학부모 메시지
         <span class="msg-badge" id="msgBadgeSidebar" style="display:none;position:absolute;top:8px;right:12px">0</span>
+      </div>
+      <div class="sb-item s-nav" id="nl-snr" onclick="openSN(this)" style="position:relative">
+        <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M21 15a2 2 0 0 0-2-2h-1"></path><path d="M16 3.5a4 4 0 0 1 0 7"></path></svg></span>
+        선생님 방
+        <span class="sn-dot" id="snDotSb" style="display:none"></span>
       </div>
     </div>
     <div class="sb-grp" id="engGrp">
@@ -3230,6 +3257,28 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div id="jrList"></div>
       </div>
 
+      <!-- ══ 선생님 방 — 원장님·선생님끼리 아이 정보 주고받기 (학부모에게 안 보임) ══ -->
+      <div class="sec" id="snr">
+        <div class="nb-head" style="--pen:#3D4F7C">
+          <div>
+            <div class="nb-title">선생님 방</div>
+            <div class="nb-sub">원장님·선생님끼리만 보여요 · 학부모에게는 안 보여요</div>
+          </div>
+          <div class="nb-head-r"><button class="nb-btn soft sm" id="snMyName" onclick="snSetName()">내 이름 정하기</button></div>
+        </div>
+        <div class="nb-card sn-write">
+          <div class="sn-wrow">
+            <select id="snSid" class="nb-inp" aria-label="어느 아이 이야기인지"></select>
+          </div>
+          <textarea id="snText" class="nb-field" maxlength="1000" rows="3" placeholder="예: 오늘 컨디션이 안 좋아서 숙제를 안 내줬어요"></textarea>
+          <div class="sn-wfoot"><span class="nb-hint">아이를 고르면 그 아이 수업 피드백 맨 위에도 보여요</span><button class="nb-btn" onclick="snPost()">올리기</button></div>
+        </div>
+        <div class="jr-bar" style="margin-top:14px">
+          <select id="snFilter" class="nb-inp" onchange="renderSN()" aria-label="아이별로 보기"></select>
+        </div>
+        <div id="snList"></div>
+      </div>
+
       <!-- ══ 수업 피드백 (과제 + 리뷰 통합, 목록 | 입력 | 완성 문자) ══ -->
       <div class="sec" id="nb" data-acad="eng">
         <div class="nb-head">
@@ -3300,6 +3349,11 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       <span>메시지</span>
       <span class="msg-badge" id="msgBadge" style="display:none">0</span>
+    </button>
+    <button class="mn-btn" id="mnSn" data-cat="admin" onclick="openSN(null, this)" style="position:relative">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 3.5a4 4 0 0 1 0 7"/></svg>
+      <span>선생님 방</span>
+      <span class="sn-dot" id="snDotMn" style="display:none"></span>
     </button>
   </div>
 </div>
@@ -8098,6 +8152,140 @@ function pRefreshIfChanged() {
 }
 fbWatch('hw', () => setTimeout(pRefreshIfChanged, 0));
 fbWatch('rv', () => setTimeout(pRefreshIfChanged, 0));
+
+/* ══════════════════════════════════════
+   선생님 방 — 원장님·선생님끼리 아이 정보 주고받기
+   /staffNotes/{id} = { sid, sname, text, uid, by, ts, comments:{id:{uid,by,text,ts}} }
+   /staffNames/{uid} = 보이는 이름 (처음 글 쓸 때 정함)
+   ══════════════════════════════════════ */
+let _snNotes = {}, _snNames = {};
+const SN_SEEN_KEY = 'muem_sn_seen';
+function snUid() { return (_auth && _auth.currentUser && _auth.currentUser.uid) || ''; }
+function snName(uid) { return _snNames[uid] || (uid === snUid() ? '나' : '선생님'); }
+function snTime(ts) {
+  const d = new Date(ts), t = d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  return localISO(d) === todayISO() ? t : `${d.getMonth() + 1}/${d.getDate()} ${t}`;
+}
+function snList() { return Object.entries(_snNotes || {}).map(([id, n]) => ({ id, ...n })).filter(n => n && n.ts).sort((a, b) => b.ts - a.ts); }
+function snLastOther() {
+  const me = snUid(); let t = 0;
+  snList().forEach(n => { if (n.uid !== me) t = Math.max(t, n.ts); Object.values(n.comments || {}).forEach(c => { if (c && c.uid !== me) t = Math.max(t, c.ts || 0); }); });
+  return t;
+}
+function snUpdateDot() {
+  let seen = 0; try { seen = +localStorage.getItem(SN_SEEN_KEY) || 0; } catch(e) {}
+  const isOpen = document.getElementById('snr')?.classList.contains('active');
+  if (isOpen) { try { localStorage.setItem(SN_SEEN_KEY, Date.now()); } catch(e) {} }
+  const show = !isOpen && snLastOther() > seen;
+  ['snDotSb', 'snDotMn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = show ? '' : 'none'; });
+}
+function snKids() { return (db.students || []).filter(isEnrolled).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')); }
+function snFillSelects() {
+  const kids = snKids().map(k => `<option value="${nbEsc(k.id)}">${nbEsc(k.name)}</option>`).join('');
+  const a = document.getElementById('snSid'), f = document.getElementById('snFilter');
+  if (a) { const v = a.value; a.innerHTML = `<option value="">전체 (아이 상관없는 이야기)</option>${kids}`; a.value = v; }
+  if (f) { const v = f.value; f.innerHTML = `<option value="">모든 이야기 보기</option>${kids}`; f.value = v; }
+}
+function snSyncNameBtn() { const b = document.getElementById('snMyName'); if (b) b.textContent = _snNames[snUid()] ? `내 이름: ${_snNames[snUid()]} ✏️` : '내 이름 정하기'; }
+function openSN(navEl, mnEl) {
+  document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.sn').forEach(t => t.classList.remove('on'));
+  document.getElementById('snr')?.classList.add('active');
+  (navEl || document.getElementById('nl-snr'))?.classList.add('on');
+  if (mnEl) { document.querySelectorAll('.mn-btn').forEach(b => b.classList.remove('on')); mnEl.classList.add('on'); }
+  snFillSelects(); snSyncNameBtn(); renderSN(); snUpdateDot();
+  window.scrollTo(0, 0);
+}
+/* 다른 화면에서 특정 아이 이야기로 바로 */
+function openSNFor(sid) { openSN(); const f = document.getElementById('snFilter'), a = document.getElementById('snSid'); if (f) f.value = sid; if (a) a.value = sid; renderSN(); }
+async function snSetName(force) {
+  const cur = _snNames[snUid()] || '';
+  const v = (prompt('선생님 방에 보일 이름을 적어 주세요 (예: 김선생님, 원장님)', cur) || '').trim().slice(0, 20);
+  if (!v) return force ? '' : cur;
+  if (!_fdb || !snUid()) { showToast('서버에 연결되지 않았어요'); return ''; }
+  await _fdb.ref('staffNames/' + snUid()).set(v).catch(e => showToast('이름 저장 오류: ' + e.message));
+  _snNames[snUid()] = v; snSyncNameBtn(); renderSN();
+  return v;
+}
+async function snEnsureName() { return _snNames[snUid()] || await snSetName(true); }
+async function snPost() {
+  const ta = document.getElementById('snText'), text = (ta.value || '').trim();
+  if (!text) { showToast('내용을 적어 주세요'); return; }
+  if (!_fdb || !snUid()) { showToast('서버에 연결되지 않았어요'); return; }
+  const by = await snEnsureName(); if (!by) { showToast('이름을 정해야 올릴 수 있어요'); return; }
+  const sid = document.getElementById('snSid').value || '';
+  const kid = sid ? (db.students || []).find(x => String(x.id) === sid) : null;
+  try {
+    await _fdb.ref('staffNotes').push({ sid: sid || null, sname: kid ? kid.name : null, text, uid: snUid(), by, ts: Date.now() });
+    ta.value = ''; showToast('올렸어요');
+  } catch (e) { showToast('올리지 못했어요: ' + e.message); }
+}
+async function snComment(id) {
+  const inp = document.getElementById('snc_' + id), text = (inp?.value || '').trim();
+  if (!text) return;
+  const by = await snEnsureName(); if (!by) return;
+  try { await _fdb.ref('staffNotes/' + id + '/comments').push({ uid: snUid(), by, text, ts: Date.now() }); inp.value = ''; }
+  catch (e) { showToast('댓글을 달지 못했어요: ' + e.message); }
+}
+async function snDelete(id, cid) {
+  if (!confirm(cid ? '이 댓글을 지울까요?' : '이 글을 지울까요? 댓글도 같이 지워져요')) return;
+  try { await _fdb.ref('staffNotes/' + id + (cid ? '/comments/' + cid : '')).remove(); }
+  catch (e) { showToast('지우지 못했어요: ' + e.message); }
+}
+function snCanDel(uid) { return uid === snUid() || !_mumTeacher; }   // 내 글이거나 원장님
+function snItemHtml(n) {
+  const kid = n.sid ? ((db.students || []).find(x => String(x.id) === String(n.sid))?.name || n.sname || '아이') : '';
+  const cmts = Object.entries(n.comments || {}).map(([cid, c]) => ({ cid, ...c })).sort((a, b) => a.ts - b.ts);
+  return `<div class="sn-item">
+    <div class="sn-top">${kid ? `<span class="sn-kid">📌 ${nbEsc(kid)}</span>` : '<span class="sn-kid all">전체</span>'}
+      <span class="sn-by">${nbEsc(n.by || snName(n.uid))}</span><span>${snTime(n.ts)}</span>
+      ${snCanDel(n.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}')">지우기</button>` : ''}</div>
+    <div class="sn-text">${nbEsc(n.text || '')}</div>
+    ${cmts.length ? `<div class="sn-cmts">${cmts.map(c => `<div class="sn-cmt">💬 <b>${nbEsc(c.by || snName(c.uid))}</b>${nbEsc(c.text || '')}<small>${snTime(c.ts)}</small>${snCanDel(c.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}','${c.cid}')">지우기</button>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="sn-crow"><input class="nb-field" id="snc_${n.id}" maxlength="500" placeholder="댓글 달기" onkeydown="if(event.key==='Enter'&&!event.isComposing)snComment('${n.id}')"><button class="nb-btn soft sm" onclick="snComment('${n.id}')">등록</button></div>
+  </div>`;
+}
+function renderSN() {
+  const box = document.getElementById('snList'); if (!box) return;
+  const f = document.getElementById('snFilter')?.value || '';
+  // 쓰던 댓글은 다시 그려도 남게
+  const drafts = {}; box.querySelectorAll('input[id^="snc_"]').forEach(i => { if (i.value) drafts[i.id] = i.value; });
+  const list = snList().filter(n => !f || String(n.sid) === f).slice(0, 100);
+  box.innerHTML = list.length ? list.map(snItemHtml).join('')
+    : `<div class="nb-card nb-empty"><h2>아직 글이 없어요</h2><p>아이 이야기나 전달할 내용을 위에 적어 올려 주세요.</p></div>`;
+  Object.entries(drafts).forEach(([k, v]) => { const i = document.getElementById(k); if (i) i.value = v; });
+}
+/* 수업 피드백에서 아이를 고르면 최근 7일 그 아이 이야기를 맨 위에 */
+function nbSnBannerHtml() {
+  if (!_nbSid) return '';
+  const cut = Date.now() - 7 * 86400000;
+  const list = snList().filter(n => String(n.sid) === String(_nbSid) && n.ts >= cut).slice(0, 3);
+  if (!list.length) return '';
+  return `<div class="sn-banner">${list.map(n => { const c = Object.keys(n.comments || {}).length; return `<div>⚠️ <b>${nbEsc(n.by || '선생님')}</b> (${snTime(n.ts)}): ${nbEsc(n.text || '')}${c ? ` <small>· 댓글 ${c}</small>` : ''}</div>`; }).join('')}
+    <button onclick="openSNFor('${nbEsc(_nbSid)}')">선생님 방에서 보기 ›</button></div>`;
+}
+const _nbRenderEditorBase = nbRenderEditor;
+nbRenderEditor = function () {
+  const r = _nbRenderEditorBase.apply(this, arguments);
+  nbSnBannerRefresh();
+  return r;
+};
+/* 알림 줄만 바꿈 — 편집기 전체를 다시 그리면 쓰던 내용·커서가 흔들리니까 */
+function nbSnBannerRefresh() {
+  try {
+    const ed = document.getElementById('nbEditor'); if (!ed) return;
+    ed.querySelector(':scope > .sn-banner')?.remove();
+    const h = nbSnBannerHtml(); if (h) ed.insertAdjacentHTML('afterbegin', h);
+  } catch(e) {}
+}
+fbWatch('staffNotes', v => {
+  _snNotes = v || {};
+  snUpdateDot();
+  if (document.getElementById('snr')?.classList.contains('active')) renderSN();
+  if (document.getElementById('nb')?.classList.contains('active')) nbSnBannerRefresh();
+});
+fbWatch('staffNames', v => { _snNames = v || {}; snSyncNameBtn(); if (document.getElementById('snr')?.classList.contains('active')) renderSN(); });
 
 /* ══ 학부모 새 화면 — 첫 화면(오늘·메시지) + 따로 들어가는 '성장 기록'·'지난 피드백' ══ */
 let _pSub = null, _pAcadSel = null, _pTestSel = null, _pCalMonth = null, _pLastSid = null;

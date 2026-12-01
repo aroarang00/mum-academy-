@@ -11,6 +11,8 @@
     "settings": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "templates":{ ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "makeup":   { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "staffNotes": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "staffNames": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "notice":   { ".read": true,  ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "public":   { ".read": true,  ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
 
