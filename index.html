@@ -2502,6 +2502,11 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sn-del{border:0;background:none;color:var(--t4);font-size:12.5px;cursor:pointer;margin-left:auto;padding:2px 4px}
 .sn-banner{background:#FFF8D6;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px;line-height:1.55;color:#5B4A1F}
 .sn-banner b{color:#3C3024}
+.sn-bl{display:flex;align-items:flex-start;gap:10px}
+.sn-bl>span{flex:1;min-width:0}
+.sn-banner .sn-ok{flex:none;border:0;background:#fff;color:#3E7B4F;font-weight:800;font-size:12.5px;border-radius:999px;padding:4px 10px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sn-seen{margin-top:6px;font-size:12.5px;color:#3E7B4F;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sn-seen button{border:0;background:#EAF4EC;color:#3E7B4F;font-weight:700;font-size:12.5px;border-radius:999px;padding:3px 10px;cursor:pointer}
 .sn-banner div+div{margin-top:4px}
 .sn-banner button{border:0;background:none;color:#3D4F7C;font-weight:700;padding:4px 0 0;cursor:pointer;font-size:13px}
 .sn-pop{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);z-index:9000;width:min(420px,calc(100vw - 32px));border:0;text-align:left;cursor:pointer;
@@ -8309,6 +8314,7 @@ function snItemHtml(n) {
       <span class="sn-by">${nbEsc(n.by || snName(n.uid))}</span><span>${snTime(n.ts)}</span>
       ${snCanDel(n.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}')">지우기</button>` : ''}</div>
     <div class="sn-text">${nbEsc(n.text || '')}</div>
+    ${snSeenLine(n)}
     ${cmts.length ? `<div class="sn-cmts">${cmts.map(c => `<div class="sn-cmt">💬 <b>${nbEsc(c.by || snName(c.uid))}</b>${nbEsc(c.text || '')}<small>${snTime(c.ts)}</small>${snCanDel(c.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}','${c.cid}')">지우기</button>` : ''}</div>`).join('')}</div>` : ''}
     <div class="sn-crow"><input class="nb-field" id="snc_${n.id}" maxlength="500" placeholder="댓글 달기" onkeydown="if(event.key==='Enter'&&!event.isComposing)snComment('${n.id}')"><button class="nb-btn soft sm" onclick="snComment('${n.id}')">등록</button></div>
   </div>`;
@@ -8324,12 +8330,40 @@ function renderSN() {
   Object.entries(drafts).forEach(([k, v]) => { const i = document.getElementById(k); if (i) i.value = v; });
 }
 /* 수업 피드백에서 아이를 고르면 최근 7일 그 아이 이야기를 맨 위에 */
+/* ── 확인 표시 ── /staffNotes/{id}/seenBy/{uid} = 확인한 시각
+   내가 확인한 뒤로 다른 사람의 새 댓글이 없으면 '확인함'. 내가 쓴 글은 처음부터 확인한 것으로 봄 */
+function snLastOtherAct(n, me) {
+  let t = n.uid !== me ? (n.ts || 0) : 0;
+  Object.values(n.comments || {}).forEach(c => { if (c && c.uid !== me) t = Math.max(t, c.ts || 0); });
+  return t;
+}
+function snConfirmed(n) {
+  const me = snUid(); if (!me) return false;
+  let seen = +((n.seenBy || {})[me]) || 0;
+  if (n.uid === me) seen = Math.max(seen, n.ts || 0);
+  return seen >= snLastOtherAct(n, me);
+}
+async function snConfirm(id) {
+  const me = snUid(); if (!_fdb || !me) return;
+  const now = Date.now();
+  if (_snNotes[id]) _snNotes[id].seenBy = { ...(_snNotes[id].seenBy || {}), [me]: now };   // 바로 사라지게
+  nbSnBannerRefresh();
+  if (document.getElementById('snr')?.classList.contains('active')) renderSN();
+  try { await _fdb.ref('staffNotes/' + id + '/seenBy/' + me).set(now); }
+  catch (e) { showToast('확인 표시를 못 했어요: ' + e.message); }
+}
+function snSeenLine(n) {
+  const names = Object.keys(n.seenBy || {}).filter(u => u !== n.uid).map(u => _snNames[u] || '선생님');
+  const mine = snConfirmed(n);
+  if (!names.length && mine) return '';
+  return `<div class="sn-seen">${names.length ? `✓ 확인: ${names.map(nbEsc).join(', ')}` : ''}${mine ? '' : `<button onclick="snConfirm('${n.id}')">확인했어요 ✓</button>`}</div>`;
+}
 function nbSnBannerHtml() {
   if (!_nbSid) return '';
   const cut = Date.now() - 7 * 86400000;
-  const list = snList().filter(n => String(n.sid) === String(_nbSid) && n.ts >= cut).slice(0, 3);
+  const list = snList().filter(n => String(n.sid) === String(_nbSid) && n.ts >= cut && !snConfirmed(n)).slice(0, 3);
   if (!list.length) return '';
-  return `<div class="sn-banner">${list.map(n => { const c = Object.keys(n.comments || {}).length; return `<div>⚠️ <b>${nbEsc(n.by || '선생님')}</b> (${snTime(n.ts)}): ${nbEsc(n.text || '')}${c ? ` <small>· 댓글 ${c}</small>` : ''}</div>`; }).join('')}
+  return `<div class="sn-banner">${list.map(n => { const c = Object.keys(n.comments || {}).length; return `<div class="sn-bl"><span>⚠️ <b>${nbEsc(n.by || '선생님')}</b> (${snTime(n.ts)}): ${nbEsc(n.text || '')}${c ? ` <small>· 댓글 ${c}</small>` : ''}</span><button class="sn-ok" onclick="snConfirm('${n.id}')">확인 ✓</button></div>`; }).join('')}
     <button onclick="openSNFor('${nbEsc(_nbSid)}')">선생님 방에서 보기 ›</button></div>`;
 }
 const _nbRenderEditorBase = nbRenderEditor;
