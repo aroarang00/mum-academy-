@@ -27,6 +27,8 @@
     var hash = window.location.hash;
     var isParent = (path.endsWith('/p') || hash === '#p');
     var isKiosk = (path.endsWith('/kiosk') || hash === '#kiosk');
+    // 관리자 입구(#staff·#kiosk): 페이지 맨 처음에 표시 — 뒤쪽 준비 과정에서 오류가 나도 버튼은 보이게
+    if (hash === '#staff' || isKiosk) document.documentElement.classList.add('staff-entry');
     // 아이별 학부모 링크(#p=열쇠): 매니페스트를 안 붙임 — 붙이면 홈 화면 바로가기가 매니페스트 시작 주소(열쇠 없음)로 저장돼 로그인 화면이 뜸
     var isPLink = /[#&]p=[A-Za-z0-9_-]{20,}/.test(hash);
     var manifestPath = '/manifest.json'; // 기본: 관리자
@@ -1647,6 +1649,7 @@ canvas#pGrowthChart{width:100%!important}
 }
 /* 버튼 */
 .ls-btns{display:flex;flex-direction:column;gap:12px;width:100%}
+html:not(.staff-entry) #lsAdminBtn{display:none}
 .ls-btn{
   width:100%;padding:18px 20px;
   border-radius:8px;border:none;
@@ -2674,7 +2677,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
     <!-- 버튼 -->
     <div class="ls-btns">
       <!-- 관리자 입구: 학부모에겐 안 보임 — mumacademy.kr/#staff (또는 키오스크 #kiosk) 로 열 때만 -->
-      <button class="ls-btn ls-btn-admin" id="lsAdminBtn" style="display:none" onclick="showStaffLogin()">
+      <button class="ls-btn ls-btn-admin" id="lsAdminBtn" onclick="showStaffLogin()">
         <div class="ls-btn-icon">🔐</div>
         <div class="ls-btn-text">
           <span class="ls-btn-title">관리자</span>
@@ -5235,6 +5238,15 @@ function setAttF(f, el) {
   renderAttList();
 }
 
+/* 그날 오는 과목 — 영어·국어 둘 다 다니는 아이는 그 요일 스케줄의 과목(영어만/국어만/영+국)을 따름.
+   스케줄이 없는 날(보강 등)이나 과목을 안 정한 예전 스케줄은 등록한 과목 그대로 */
+function dayAcadOf(s, date) {
+  if (!(s.eng && s.kor)) return { eng: !!s.eng, kor: !!s.kor };
+  const d = (s.schedule || {})[['일','월','화','수','목','금','토'][new Date(date + 'T00:00:00').getDay()]];
+  if (d && d.time && d.acad === 'eng') return { eng: true, kor: false };
+  if (d && d.time && d.acad === 'kor') return { eng: false, kor: true };
+  return { eng: true, kor: true };
+}
 function renderAttList() {
   const day = attDB[attDate] || {};
   let cIn=0, cOut=0, cAbs=0, cNone=0;
@@ -5267,8 +5279,8 @@ function renderAttList() {
   document.getElementById('sumAbs').textContent  = cAbs;
 
   let list = [...enrolled];
-  if (attFilter === 'eng')  list = list.filter(s => s.eng);
-  if (attFilter === 'kor')  list = list.filter(s => s.kor);
+  if (attFilter === 'eng')  list = list.filter(s => dayAcadOf(s, attDate).eng);
+  if (attFilter === 'kor')  list = list.filter(s => dayAcadOf(s, attDate).kor);
   if (attFilter === 'in')   list = list.filter(s => { const r=day[s.id]; return r?.inTime&&!r?.outTime&&!r?.absent; });
   if (attFilter === 'none') list = list.filter(s => { const r=day[s.id]; return !r||(!r.inTime&&!r.absent); });
 
@@ -5296,9 +5308,10 @@ function buildAttCard(s, rec) {
   const isAbs   = !!rec?.absent;
 
   const cardCls = isAbs ? 'st-abs' : hasOut ? 'st-out' : hasIn ? 'st-in' : 'st-none';
-  // 과목별 상단 바 클래스 + 아바타 색
-  const acardCls = (s.eng && s.kor) ? 'acard-both' : s.eng ? 'acard-eng' : 'acard-kor';
-  const avCls    = (s.eng && s.kor) ? 'av-b' : s.eng ? 'av-e' : 'av-k';
+  // 과목별 상단 바 클래스 + 아바타 색 — 그날 오는 과목 기준
+  const ac = dayAcadOf(s, attDate);
+  const acardCls = (ac.eng && ac.kor) ? 'acard-both' : ac.eng ? 'acard-eng' : 'acard-kor';
+  const avCls    = (ac.eng && ac.kor) ? 'av-b' : ac.eng ? 'av-e' : 'av-k';
 
   // 상태 뱃지 (미등원=노랑, 학습중=파랑, 하원=초록, 결석=빨강)
   let statusBadge;
@@ -8789,7 +8802,7 @@ async function staffResetPw() {
 }
 /* 첫 화면의 관리자 버튼은 #staff·#kiosk 주소에서만 보임 */
 function isStaffEntryUrl() { return /^#(staff|kiosk)$/.test(location.hash) || location.pathname.endsWith('/kiosk'); }
-function syncAdminEntry() { const b = document.getElementById('lsAdminBtn'); if (b) b.style.display = isStaffEntryUrl() ? '' : 'none'; }
+function syncAdminEntry() { document.documentElement.classList.toggle('staff-entry', isStaffEntryUrl()); }
 window.addEventListener('hashchange', () => {
   // 학부모 화면을 보던 중에 주소를 #staff 로 바꾸면 새로 열어서 관리자 입구로
   if (isStaffEntryUrl() && _pToken && !_staffReady) { location.reload(); return; }
@@ -9147,8 +9160,9 @@ function renderTodaySchedule() {
   } else {
     if (schedBox) schedBox.classList.remove('collapsed');
     listEl.innerHTML = notArrived.map(s => {
-      const dots = (s.eng ? '<span class="sc-dot sc-dot-e"></span>' : '')
-                 + (s.kor ? '<span class="sc-dot sc-dot-k"></span>' : '');
+      const ac = dayAcadOf(s, todayKey);   // 오늘 오는 과목만 점으로
+      const dots = (ac.eng ? '<span class="sc-dot sc-dot-e"></span>' : '')
+                 + (ac.kor ? '<span class="sc-dot sc-dot-k"></span>' : '');
       // 예정 시간 30분 이상 지났으면 지각 강조
       const [th, tm] = s.todayTime.split(':').map(Number);
       const late = isToday && (nowMin - (th*60+tm) >= 30);
