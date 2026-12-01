@@ -8278,8 +8278,10 @@ async function snComment(id) {
   const inp = document.getElementById('snc_' + id), text = (inp?.value || '').trim();
   if (!text) return;
   const by = await snEnsureName(); if (!by) return;
-  try { await _fdb.ref('staffNotes/' + id + '/comments').push({ uid: snUid(), by, text, ts: Date.now() }); inp.value = ''; }
-  catch (e) { showToast('댓글을 달지 못했어요: ' + e.message); }
+  // 올리기 전에 먼저 비움 — 올리는 순간 목록이 다시 그려지면서 '쓰던 댓글 남기기'가 방금 쓴 글을 되살리던 문제
+  inp.value = '';
+  try { await _fdb.ref('staffNotes/' + id + '/comments').push({ uid: snUid(), by, text, ts: Date.now() }); }
+  catch (e) { const i2 = document.getElementById('snc_' + id); if (i2 && !i2.value) i2.value = text; showToast('댓글을 달지 못했어요: ' + e.message); }
 }
 async function snDelete(id, cid) {
   if (!confirm(cid ? '이 댓글을 지울까요?' : '이 글을 지울까요? 댓글도 같이 지워져요')) return;
