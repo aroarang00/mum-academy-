@@ -2521,6 +2521,11 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sn-pop-t small{font-weight:600;color:var(--t4)}
 .sn-pop-b{font-size:14.5px;color:var(--t2);line-height:1.5;overflow-wrap:anywhere}
 .sn-pop-go{font-size:12.5px;color:#3D4F7C;font-weight:700}
+.jr-ok{margin-top:8px;font-size:12.5px;color:var(--t4);display:flex;align-items:center;gap:8px}
+.jr-ok .on{color:#3E7B4F;font-weight:700}
+.jr-ok button{border:0;background:none;color:var(--t4);font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+.jr-ok button.go{background:#EAF4EC;color:#3E7B4F;font-weight:800;text-decoration:none;border-radius:999px;padding:4px 12px;font-size:13px}
+.jr-badge{position:absolute;top:8px;right:12px;min-width:18px;height:18px;border-radius:9px;background:#E5484D;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .nb-draftnote{margin:0;font-size:12.5px;color:#3E7B4F;font-weight:600;min-height:0}
 .nb-draftnote:empty{display:none}
 .nb-scoreguide{background:#FFF8D6;border-radius:12px;padding:10px 12px;margin:2px 0 10px;font-size:13px;line-height:1.6;color:#5B4A1F}
@@ -2858,7 +2863,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
         피드백 모아보기
       </div>
-      <div class="sb-item s-nav" id="nl-jr" onclick="openJR(this)" style="display:none">
+      <div class="sb-item s-nav" id="nl-jr" onclick="openJR(this)" style="display:none;position:relative">
         <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><line x1="9" y1="7" x2="16" y2="7"></line><line x1="9" y1="11" x2="16" y2="11"></line></svg></span>
         수업 일지
       </div>
@@ -3271,6 +3276,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <button class="nb-chip jr-per" data-p="30" aria-pressed="true" onclick="jrSet('per','30')">최근 30일</button>
             <button class="nb-chip jr-per" data-p="all" aria-pressed="false" onclick="jrSet('per','all')">전체</button>
           </div>
+          <div class="nb-filters"><button class="nb-chip jr-new" aria-pressed="false" onclick="_jrOnlyNew = !_jrOnlyNew; renderJR()">원장님 확인 전만</button></div>
         </div>
         <div class="nb-count" id="jrCount" style="margin:4px 2px 10px"></div>
         <div id="jrList"></div>
@@ -7571,6 +7577,7 @@ function nbSave(silent) {
   const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || d.tags.length || d.images.length || d.journal.trim() || goods.length || homes.length;
   const rday = rvDB[date] || (rvDB[date] = {});
   const rold = rday[sid];
+  const _jOld = rold && rold.eng === undefined && rold.kor === undefined ? (acad === 'eng' ? rold : null) : (rold || {})[acad];
   // 구버전(과목 구분 없는) 기록은 이미 입력칸에 불러왔으므로 새 구조로 바꿔 저장
   if (rold && rold.eng === undefined && rold.kor === undefined) rday[sid] = {};
   if (has) {
@@ -7583,6 +7590,8 @@ function nbSave(silent) {
       ...(acad === 'kor' ? { read: (d.read || '').trim() } : {}),
       prevScore: prev !== undefined ? prev : null,
       tags: [...d.tags], comment: d.comment.trim(), journal: d.journal.trim(),
+      // 원장 확인 — 일지 글이 안 바뀌었으면 유지, 고쳤으면 다시 '확인 전'
+      journalOk: (_jOld && _jOld.journalOk && (_jOld.journal || '').trim() === d.journal.trim()) ? _jOld.journalOk : null,
       good: goods, home: homes,
       images: d.images.map(i => ({ data: i.data, name: i.name || '' })),
       imgData: d.images[0]?.data || null, imgName: d.images[0]?.name || '',
@@ -7864,6 +7873,7 @@ function openJR(navEl) {
   document.getElementById('jr')?.classList.add('active');
   (navEl || document.getElementById('nl-jr'))?.classList.add('on');
   renderJR();
+  jrUpdateBadge();
   window.scrollTo(0, 0);
 }
 function jrSet(k, v) {
@@ -7871,6 +7881,32 @@ function jrSet(k, v) {
   else { _jrPer = v; document.querySelectorAll('.jr-per').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === v)); }
   renderJR();
 }
+/* ── 수업 일지 원장 확인 ── rv/{날짜}/{학생}/{과목}/journalOk = 확인한 시각 (원장님만) */
+let _jrOnlyNew = false;
+async function jrConfirm(date, sid, acad, on) {
+  if (_mumTeacher) return;
+  const r = ((rvDB[date] || {})[sid] || {})[acad];
+  if (!r) return;
+  const v = on ? Date.now() : null;
+  r.journalOk = v;
+  try { localStorage.setItem(RV_KEY, JSON.stringify(rvDB)); } catch(e) {}
+  renderJR(); jrUpdateBadge();
+  if (_fdb) { try { await _fdb.ref(`rv/${date}/${sid}/${acad}/journalOk`).set(v); } catch (e) { showToast('확인 표시를 못 했어요: ' + e.message); } }
+}
+/* 메뉴 숫자 — 최근 30일 일지 중 원장님 확인 전 (원장님 화면에서만) */
+function jrUpdateBadge() {
+  const nav = document.getElementById('nl-jr'); if (!nav) return;
+  let b = nav.querySelector('.jr-badge');
+  let n = 0;
+  if (!_mumTeacher) {
+    const d = new Date(); d.setDate(d.getDate() - 29); const from = localISO(d);
+    Object.keys(rvDB || {}).forEach(date => { if (date < from) return; Object.values(rvDB[date] || {}).forEach(sd => { ['eng', 'kor'].forEach(ac => { const r = sd && sd[ac]; if (r && (r.journal || '').trim() && !r.journalOk) n++; }); }); });
+  }
+  if (!n) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('span'); b.className = 'jr-badge'; nav.appendChild(b); }
+  b.textContent = n > 99 ? '99+' : n;
+}
+fbWatch('rv', () => setTimeout(() => { try { jrUpdateBadge(); } catch(e) {} }, 0));
 function jrEntries() {
   const out = [];
   let from = '';
@@ -7884,7 +7920,7 @@ function jrEntries() {
       ['eng', 'kor'].forEach(ac => {
         const r = flat ? (ac === 'eng' ? sd : null) : sd[ac];
         const j = (r && r.journal || '').trim();
-        if (j) out.push({ date, sid, acad: ac, text: j });
+        if (j) out.push({ date, sid, acad: ac, text: j, ok: (r && r.journalOk) || 0 });
       });
     });
   });
@@ -7896,8 +7932,11 @@ function renderJR() {
   const name = sid => ((db.students || []).find(x => String(x.id) === String(sid)) || {}).name || '(지워진 학생)';
   let list = jrEntries().filter(e => _jrAcad === 'all' || e.acad === _jrAcad);
   if (q) list = list.filter(e => name(e.sid).includes(q) || e.text.includes(q));
+  const notOk = list.filter(e => !e.ok).length;
+  if (_jrOnlyNew) list = list.filter(e => !e.ok);
   const cnt = document.getElementById('jrCount');
-  if (cnt) cnt.textContent = `일지 ${list.length}개`;
+  if (cnt) cnt.textContent = `일지 ${list.length}개` + (!_jrOnlyNew && notOk ? ` · 원장님 확인 전 ${notOk}개` : '');
+  document.querySelectorAll('.jr-new').forEach(b => b.setAttribute('aria-pressed', String(_jrOnlyNew)));
   if (!list.length) {
     box.innerHTML = `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p>수업 피드백 화면 맨 아래 '수업 일지' 칸에 적으면 여기에 모여요.${_jrPer !== 'all' ? '<br>기간을 \'전체\'로 바꿔 보세요.' : ''}</p></div>`;
     return;
@@ -7918,6 +7957,8 @@ function renderJR() {
         <small>${e.acad === 'eng' ? '영어' : '국어'}${course ? ' · ' + nbEsc(course) : ''}</small>
         <button class="nb-btn soft sm" style="margin-left:auto" onclick="jrOpen('${e.date}','${nbEsc(e.sid)}','${e.acad}')">피드백 열기</button></div>
       <div class="jr-text">${nbEsc(e.text)}</div>
+      <div class="jr-ok">${e.ok ? `<span class="on">✓ 원장님 확인 · ${snTime(e.ok)}</span>${_mumTeacher ? '' : ` <button onclick="jrConfirm('${e.date}','${nbEsc(e.sid)}','${e.acad}',false)">확인 취소</button>`}`
+        : _mumTeacher ? '<span>원장님 확인 전</span>' : `<button class="go" onclick="jrConfirm('${e.date}','${nbEsc(e.sid)}','${e.acad}',true)">확인 ✓</button>`}</div>
     </div>`;
   });
   box.innerHTML = html + '</div>';
@@ -9315,6 +9356,7 @@ async function checkStaff(u) {
 function onStaffReady(role) {
   _staffReady = true;
   _mumTeacher = role === 'teacher';
+  setTimeout(() => { try { jrUpdateBadge(); } catch(e) {} }, 1500);
   hideStaffLogin();
   // 줄 세워 둔 실시간 감시 시작 + 최신 데이터 받기
   _watchQueue.splice(0).forEach(([p, cb]) => fbWatch(p, cb));
@@ -9400,7 +9442,7 @@ function pvPubStudent(s) {
   const o = {}; keep.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; });
   return pvClean(o);
 }
-function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
+function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
 function pvDay(src, date, sid) {
   const d = (src[date] || {})[sid]; if (!d) return null;
   if (d.eng === undefined && d.kor === undefined) return { eng: pvOne(d) };     // 예전 형식 = 영어
