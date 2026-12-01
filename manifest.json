@@ -2,7 +2,7 @@
   "name": "뮤엠 학원 관리",
   "short_name": "뮤엠 관리",
   "description": "뮤엠영어 · 폴리오국어논술 대치캠퍼스 관리시스템",
-  "start_url": "/#staff",
+  "start_url": "/?staff",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

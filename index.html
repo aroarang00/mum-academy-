@@ -28,18 +28,20 @@
     var path = window.location.pathname;
     var hash = window.location.hash;
     var isParent = (path.endsWith('/p') || hash === '#p');
-    var isKiosk = (path.endsWith('/kiosk') || hash === '#kiosk');
-    // 관리자 입구(#staff·#kiosk): 페이지 맨 처음에 표시 — 뒤쪽 준비 과정에서 오류가 나도 버튼은 보이게
-    if (hash === '#staff' || isKiosk) document.documentElement.classList.add('staff-entry');
+    // ?staff·?kiosk 도 받음 — 아이폰 홈 화면 바로가기는 주소의 # 뒷부분을 잃어버려서 ? 로 넣어야 함
+    var q = window.location.search;
+    var isKiosk = (path.endsWith('/kiosk') || hash === '#kiosk' || /[?&]kiosk(=|&|$)/.test(q));
+    var isStaffUrl = hash === '#staff' || /[?&]staff(=|&|$)/.test(q);
+    // 관리자 입구(staff·kiosk): 페이지 맨 처음에 표시 — 뒤쪽 준비 과정에서 오류가 나도 버튼은 보이게
+    if (isStaffUrl || isKiosk) document.documentElement.classList.add('staff-entry');
     // 아이별 학부모 링크(#p=열쇠): 매니페스트를 안 붙임 — 붙이면 홈 화면 바로가기가 매니페스트 시작 주소(열쇠 없음)로 저장돼 로그인 화면이 뜸
-    var isPLink = /[#&]p=[A-Za-z0-9_-]{20,}/.test(hash);
+    var isPLink = /[#&?]p=[A-Za-z0-9_-]{20,}/.test(hash + q);   // 새 링크 ?p= / 예전 링크 #p=
     var manifestPath = '/manifest.json'; // 기본: 관리자
     if (isParent || isPLink) manifestPath = '/manifest-parent.json';
     else if (isKiosk) manifestPath = '/manifest-kiosk.json';
     // 매니페스트 link 태그를 동적으로 생성해서 head에 추가
     // 아이폰 홈 화면 바로가기는 매니페스트의 시작 주소로 저장됨 → 관리자 매니페스트(시작=#staff)는 #staff 주소에서만 붙임
     // 그냥 mumacademy.kr 은 매니페스트 없이 (바로가기 = 지금 주소 그대로)
-    var isStaffUrl = hash === '#staff';
     if (!isPLink && (isParent || isKiosk || isStaffUrl)) {
       var mLink = document.createElement('link');
       mLink.rel = 'manifest';
@@ -2687,7 +2689,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 
     <!-- 버튼 -->
     <div class="ls-btns">
-      <!-- 관리자 입구: 학부모에겐 안 보임 — mumacademy.kr/#staff (또는 키오스크 #kiosk) 로 열 때만 -->
+      <!-- 관리자 입구: 학부모에겐 안 보임 — mumacademy.kr/?staff (또는 키오스크 ?kiosk, 예전 #staff·#kiosk) 로 열 때만 -->
       <button class="ls-btn ls-btn-admin" id="lsAdminBtn" onclick="showStaffLogin()">
         <div class="ls-btn-icon">🔐</div>
         <div class="ls-btn-text">
@@ -4183,7 +4185,7 @@ function init() {
   /* 키오스크 전용 URL(/kiosk) 자동 진입 */
   const path = window.location.pathname;
   const hash = window.location.hash;
-  if (path.endsWith('/kiosk') || hash === '#kiosk') {
+  if (isKioskUrl()) {
     _afterStaff = 'kiosk';   // 키오스크도 직원 계정으로 한 번 로그인해 둬야 함
   }
   /* 학부모 전용 URL(/p 또는 #p) 자동 진입 */
@@ -8814,7 +8816,8 @@ async function staffResetPw() {
   catch (e) { staffErr('메일을 보내지 못했어요: ' + (e.message || e.code)); }
 }
 /* 첫 화면의 관리자 버튼은 #staff·#kiosk 주소에서만 보임 */
-function isStaffEntryUrl() { return /^#(staff|kiosk)$/.test(location.hash) || location.pathname.endsWith('/kiosk'); }
+function isStaffEntryUrl() { return /^#(staff|kiosk)$/.test(location.hash) || /[?&](staff|kiosk)(=|&|$)/.test(location.search) || location.pathname.endsWith('/kiosk'); }
+function isKioskUrl() { return location.hash === '#kiosk' || /[?&]kiosk(=|&|$)/.test(location.search) || location.pathname.endsWith('/kiosk'); }
 function syncAdminEntry() { document.documentElement.classList.toggle('staff-entry', isStaffEntryUrl()); }
 window.addEventListener('hashchange', () => {
   // 학부모 화면을 보던 중에 주소를 #staff 로 바꾸면 새로 열어서 관리자 입구로
@@ -8825,7 +8828,7 @@ function staffSignOut() {
   if (!confirm('이 기기에서 로그아웃할까요?')) return;
   try { _auth && _auth.signOut(); } catch(e) {}
   // 로그아웃 뒤에도 관리자 버튼이 보이게 직원 주소로
-  if (!isStaffEntryUrl()) { try { history.replaceState(null, '', location.pathname + '#staff'); } catch(e) {} }
+  if (!isStaffEntryUrl()) { try { history.replaceState(null, '', location.pathname + '?staff'); } catch(e) {} }
   setTimeout(() => location.reload(), 300);
 }
 /* 로그인 상태가 정해지면: 직원이면 관리자 화면, 아니면 로그인 화면/학부모 링크 */
@@ -8881,7 +8884,8 @@ function onStaffReady(role) {
 
 /* ── 학부모 링크 ── */
 function parentTokenFromUrl() {
-  const m = (location.hash || '').match(/[#&]p=([A-Za-z0-9_-]{20,})/);
+  // 새 링크는 ?p=열쇠 (아이폰 홈 화면 바로가기가 # 뒷부분을 잃어버려서), 예전에 보낸 #p=열쇠 도 그대로 받음
+  const m = ((location.search || '') + (location.hash || '')).match(/[?#&]p=([A-Za-z0-9_-]{20,})/);
   if (m) {
     try { localStorage.setItem(PT_KEY, m[1]); } catch(e) {}
     // 주소의 #p=열쇠는 지우지 않음 — 홈 화면 바로가기가 이 주소 그대로 저장돼야 함 (아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라 열쇠가 주소에 있어야 함)
@@ -8944,7 +8948,7 @@ function pvNewToken() {
 const SITE_URL = 'https://mumacademy.kr/';
 function pvLink(t) {
   const web = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|192\.168\.)/.test(location.hostname);
-  return (web ? location.origin + location.pathname.replace(/index\.html$/, '') : SITE_URL) + '#p=' + t;
+  return (web ? location.origin + location.pathname.replace(/index\.html$/, '') : SITE_URL) + '?p=' + t;
 }
 function pvClean(o) { return JSON.parse(JSON.stringify(o, (k, v) => v === undefined ? null : v)); }
 function pvPubStudent(s) {
