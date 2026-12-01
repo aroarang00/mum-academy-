@@ -7031,6 +7031,12 @@ function nbSchedTime(s, date, acad) {
   if (s.eng && s.kor && (d.acad === 'eng' || d.acad === 'kor') && d.acad !== a) return '';
   return d.time;
 }
+/* 영어·국어 둘 다 다니는 아이가 그 요일엔 다른 과목만 오는 날인지 — 출석은 과목 구분 없이 하루 한 번이라, 이런 날의 출석은 이 과목 출석이 아님 */
+function nbOtherAcadDay(s, date, acad) {
+  if (!(s.eng && s.kor)) return false;
+  const d = (s.schedule || {})[NB_DOW[new Date(date + 'T00:00:00').getDay()]];
+  return !!(d && d.time && (d.acad === 'eng' || d.acad === 'kor') && d.acad !== (acad || _nbAcad));
+}
 function nbIsMakeup(sid, date) { return !!((_nbMakeup[date || _nbDate] || {})[sid]); }
 /* 오늘 목록에 들어가는 이유 — '' 이면 오늘 아님 */
 function nbTodayWhy(s, date) {
@@ -7038,7 +7044,7 @@ function nbTodayWhy(s, date) {
   if (nbSchedTime(s, date)) return 'sched';
   if (nbIsMakeup(s.id, date)) return 'makeup';
   const a = ((typeof attDB !== 'undefined' && attDB[date]) || {})[s.id];
-  if (a && a.inTime && !a.absent) return 'att';
+  if (a && a.inTime && !a.absent && !nbOtherAcadDay(s, date)) return 'att';
   if (nbAt(date, _nbAcad, () => nbSaved(s.id, _nbAcad))) return 'saved';
   return '';
 }
@@ -7089,7 +7095,7 @@ function nbRenderList() {
   ul.innerHTML = list.length ? list.map(s => {
     const [cls, lbl] = nbStatus(s.id, _nbAcad);
     const a = att[s.id];
-    const attTxt = a?.absent ? '결석' : a?.inTime ? '출석' : '';
+    const attTxt = nbOtherAcadDay(s, _nbDate) ? '' : a?.absent ? '결석' : a?.inTime ? '출석' : '';
     const t = nbSchedTime(s, _nbDate);
     const extra = why[s.id] === 'makeup' ? '보강' : (useSched && !why[s.id] ? '오늘 수업 아님' : '');
     const sub = [t, extra, nbStage(s, _nbAcad) || '교재 정보 없음', attTxt].filter(Boolean).join(' · ');
