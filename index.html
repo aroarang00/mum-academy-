@@ -6825,6 +6825,17 @@ function nbHWRec(sid, acad) {
   if ((acad || 'eng') === 'kor') return d.kor ?? null;
   return d.eng ?? (d.comp !== undefined && !d.kor ? d : null);
 }
+/* '저장하고 복사'를 누른 시각 — 피드백 기록(과제·리뷰) 안에 copiedAt 으로 남겨 모든 기기에 같게 보임.
+   다시 고쳐 저장하면 기록이 새로 써지면서 지워짐 → '저장됨'으로 돌아감 (다시 복사해야 '복사함') */
+function nbCopiedAt(date, sid, acad) {
+  return nbAt(date, acad, () => { const h = nbHWRec(sid, acad), r = nbRVRec(sid, acad); return (h && h.copiedAt) || (r && r.copiedAt) || 0; });
+}
+function nbMarkCopied(sid, acad) {
+  const now = Date.now();
+  const h = nbHWRec(sid, acad), r = nbRVRec(sid, acad);
+  if (h) { h.copiedAt = now; try { saveHW(); } catch(e) {} }
+  if (r) { r.copiedAt = now; try { pushRV(); } catch(e) {} }
+}
 function nbRVRec(sid, acad) {
   const d = (rvDB[_nbDate] || {})[sid];
   if (!d) return null;
@@ -7076,7 +7087,7 @@ function nbSaved(sid, acad) {
 function nbStatus(sid, acad) {
   const d = _nbDrafts[nbKey(sid, acad)];
   if (d && d.dirty) return ['w', '작성 중'];
-  if (_nbSent[nbKey(sid, acad)]) return ['s', '보냄'];
+  if (nbCopiedAt(_nbDate, sid, acad)) return ['s', '복사함'];   // 서버 기록만 봄 → 모든 기기에서 같게
   if (nbSaved(sid, acad)) return ['x', '저장됨'];
   return ['', '대기'];
 }
@@ -7584,6 +7595,7 @@ function nbSaveCopy() {
   const done = () => {
     _nbSent[nbKey(c.s.id, _nbAcad)] = 1;
     try { localStorage.setItem(NB_SENT_KEY, JSON.stringify(_nbSent)); } catch(e) {}
+    nbMarkCopied(c.s.id, _nbAcad);
     nbRenderList();
     showToast('저장하고 복사했어요. 카톡에 붙여 넣어 주세요');
   };
@@ -7678,10 +7690,10 @@ function renderFH() {
     }
     const s = (db.students || []).find(x => String(x.id) === String(e.sid));
     const m = nbHistMsg(e.date, e.sid, e.acad);
-    const sent = _nbSent[e.date + '_' + e.sid + '_' + e.acad];
+    const sent = nbCopiedAt(e.date, e.sid, e.acad);
     html += `<div class="nb-card jr-item fh-item">
       <div class="jr-top"><span class="jr-dot ${e.acad}"></span><b>${nbEsc(name(e.sid))}</b>
-        <small>${e.acad === 'eng' ? '영어' : '국어'}${s && nbCourse(s, e.acad) ? ' · ' + nbEsc(nbCourse(s, e.acad)) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}${sent ? ' · 보냄' : ''}</small></div>
+        <small>${e.acad === 'eng' ? '영어' : '국어'}${s && nbCourse(s, e.acad) ? ' · ' + nbEsc(nbCourse(s, e.acad)) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}${sent ? ' · 복사함' : ''}</small></div>
       <div class="fh-msg">${nbEsc(m.text)}</div>
       <div class="fh-acts">${_mumTeacher ? '' : `<button class="nb-btn soft sm fh-del" style="margin-right:auto" onclick="nbDeleteRecord('${e.date}','${nbEsc(e.sid)}','${e.acad}')">삭제</button>`}
         <button class="nb-btn soft sm" onclick="nbHistCopy('${e.date}','${nbEsc(e.sid)}','${e.acad}')">복사</button>
