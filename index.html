@@ -4316,9 +4316,23 @@ function saveTemplates() {
 /* 앱 전역 설정 — /settings (수업 일지 ON/OFF 등) */
 const APPSET_KEY = 'muem_appsettings_v1';
 let appSettings = JSON.parse(localStorage.getItem(APPSET_KEY) || 'null') || { journalEnabled: false };
+/* Firebase는 칸 이름에 점(.)을 못 씀 — 예전엔 과제 목록을 'eng.task'로 저장해서 설정 저장이 통째로 거부됐음 → 'eng_task' */
+function settingsMigrate() {
+  const it = appSettings && appSettings.items; if (!it || typeof it !== 'object') return;
+  Object.keys(it).forEach(k => {
+    if (!/[.#$\/\[\]]/.test(k)) return;
+    const nk = k.replace(/[.#$\/\[\]]/g, '_');
+    if (it[nk] === undefined) it[nk] = it[k];
+    delete it[k];
+  });
+}
 function saveAppSettings() {
+  settingsMigrate();
   try { localStorage.setItem(APPSET_KEY, JSON.stringify(appSettings)); } catch(e) {}
-  fbSet('settings', appSettings);
+  if (!_fdb) return Promise.resolve(true);
+  const fail = e => { console.warn('설정 저장 오류:', e); showToast('학원 설정을 서버에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요'); return false; };
+  try { return _fdb.ref('settings').set(pvClean(appSettings)).then(() => true, fail); }
+  catch (e) { return Promise.resolve(fail(e)); }
 }
 
 /* ═══════════════════════════════════
@@ -4466,9 +4480,10 @@ function settingsFromServer(val) {
   val = val || {};
   if (_setFirstSync) {
     _setFirstSync = false;
+    try { settingsMigrate(); } catch(e) {}
     const missing = {};
     Object.keys(appSettings || {}).forEach(k => { if (val[k] === undefined && appSettings[k] !== undefined && appSettings[k] !== null) missing[k] = appSettings[k]; });
-    if (Object.keys(missing).length && _fdb) _fdb.ref('settings').update(pvClean(missing)).catch(e => console.warn('설정 올리기 오류:', e));
+    try { if (Object.keys(missing).length && _fdb) _fdb.ref('settings').update(pvClean(missing)).catch(e => console.warn('설정 올리기 오류:', e)); } catch (e) { console.warn('설정 올리기 오류:', e); }
     appSettings = { ...appSettings, ...val };
   } else {
     appSettings = { ...val };
@@ -4835,10 +4850,11 @@ async function setSaveAll(noAsk) {
   }
   appSettings.academy = { ...d.academy };
   appSettings.courses = { eng: ce.length ? ce : COURSES.eng.slice(), kor: ck.length ? ck : COURSES.kor.slice() };
-  appSettings.items = Object.fromEntries(SET_LISTS.map(([ac, k]) => [ac + '.' + k, d.items[ac + '.' + k].map(t => ({ id: t.id, name: t.name, icon: t.icon || '', mode: t.mode, ...(t.custom ? { custom: true } : {}) }))]));
+  appSettings.items = Object.fromEntries(SET_LISTS.map(([ac, k]) => [ac + '_' + k, d.items[ac + '.' + k].map(t => ({ id: t.id, name: t.name, icon: t.icon || '', mode: t.mode, ...(t.custom ? { custom: true } : {}) }))]));
   appSettings.phraseSets = { eng: { good: lines('setPhEngGood'), home: lines('setPhEngHome') }, kor: { good: lines('setPhKorGood'), home: lines('setPhKorHome') } };
   appSettings.quickTags = lines('setTags');
-  saveAppSettings();
+  const ok = await saveAppSettings();
+  if (!ok) return false;   // 화면은 그대로 (고친 내용 안 사라지게)
   if (_fdb) _fdb.ref('public/academy').set(acInfo()).catch(() => {});
   applyAcademyInfo();
   openSet();
@@ -7355,7 +7371,8 @@ function nbPurgeRemovedItems() {
   if (changed) { try { saveAppSettings(); } catch(e) {} }
 }
 function nbItems(acad, kind) {
-  const saved = ((appSettings.items || {})[acad + '.' + kind]);
+  const its = appSettings.items || {};
+  const saved = its[acad + '_' + kind] !== undefined ? its[acad + '_' + kind] : its[acad + '.' + kind];   // 예전 기기엔 'eng.task'로 남아 있을 수 있음
   const list = Array.isArray(saved) ? saved : (saved && typeof saved === 'object' ? Object.values(saved) : null);   // Firebase가 배열을 객체로 돌려줄 때도
   const ok = (list || []).filter(t => t && t.id && String(t.name || '').trim() && !NB_REMOVED_ITEMS.includes(String(t.name).trim()));
   if (!list) return nbDefaultItems(acad, kind);
@@ -7367,7 +7384,8 @@ function nbItems(acad, kind) {
 }
 function nbSaveItems(acad, kind, list) {
   appSettings.items = appSettings.items || {};
-  appSettings.items[acad + '.' + kind] = list.map(t => ({ id: t.id, name: t.name, icon: t.icon || '', mode: t.mode, ...(t.custom ? { custom: true } : {}) }));
+  delete appSettings.items[acad + '.' + kind];
+  appSettings.items[acad + '_' + kind] = list.map(t => ({ id: t.id, name: t.name, icon: t.icon || '', mode: t.mode, ...(t.custom ? { custom: true } : {}) }));
   saveAppSettings();
 }
 /* [id, 이름, 아이콘, 직접만든것] — 이 학원에서 쓰는 것만 */
