@@ -1405,6 +1405,31 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-dash-name{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.02em;line-height:1.2}
 .p-dash-sub{display:inline-block;font-size:14px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.15);padding:4px 11px;border-radius:20px;margin-top:9px;letter-spacing:.02em}
 .p-dash-body{padding:18px 16px 0;display:flex;flex-direction:column;gap:10px}
+/* 학부모 이용 안내 */
+.p-guide-btn{display:none;position:relative;vertical-align:top;margin:9px 0 0 6px;border:0;border-radius:20px;padding:4px 12px;background:#FFD600;color:#1A1A1A;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.p-guide-btn.has{display:inline-block}
+.p-guide-btn.new::after{content:'';position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#E5484D;border:2px solid #3C3024}
+.pg-item{padding:0;overflow:hidden}
+.pg-item summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:16px 18px;font-size:17px}
+.pg-item summary::-webkit-details-marker{display:none}
+.pg-item summary b{flex:1;font-weight:800;color:var(--t1);line-height:1.35}
+.pg-item summary::after{content:'';width:8px;height:8px;border-right:2.5px solid var(--t3);border-bottom:2.5px solid var(--t3);transform:rotate(45deg);margin:-4px 2px 0 0;flex:none}
+.pg-item[open] summary::after{transform:rotate(-135deg);margin:4px 2px 0 0}
+.pg-ac{flex:none;font-size:12px;font-weight:800;border-radius:8px;padding:3px 7px;background:#EFEBE3;color:var(--t3)}
+.pg-ac.eng{background:#FFF3A6;color:#7A5C00}.pg-ac.kor{background:#E3E7F3;color:#3D4F7C}
+.pg-new{flex:none;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#E5484D;border-radius:8px;padding:3px 7px}
+.pg-body{padding:0 18px 4px;font-size:16px;line-height:1.75;color:var(--t1);white-space:pre-wrap;overflow-wrap:anywhere}
+.pg-body a{color:#3D4F7C;font-weight:700}
+.pg-imgs{display:flex;flex-direction:column;gap:10px;padding:12px 18px 18px}
+.pg-imgs button{border:1px solid var(--bd);padding:0;background:#F7F5F0;border-radius:12px;overflow:hidden;cursor:zoom-in}
+.pg-imgs img{width:100%;display:block}
+.pg-imgs small{font-size:12.5px;color:var(--t4);text-align:center}
+.gd-item.off{opacity:.55}
+.gd-row{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;margin-bottom:8px}
+.gd-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.gd-acts button{border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:7px 11px;font:inherit;font-size:13px;font-weight:700;color:var(--t2);cursor:pointer}
+.gd-acts label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--t2);margin-left:auto}
+.gd-acts .gd-del{color:#B42318}
 .p-sec-lbl{font-size:15px;font-weight:700;color:var(--t1);margin:20px 0 10px;border-left:4px solid #3D4F7C;padding-left:10px;line-height:1.35}
 /* 학부모 생일 카드 */
 .p-birthday-card{
@@ -2935,6 +2960,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </button>
       <button onclick="staffSignOut()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t3);cursor:pointer;font-family:inherit">로그아웃</button>
       <button class="owner-only" onclick="openSet()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학원 설정</button>
+      <button class="owner-only" onclick="openGD()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학부모 이용 안내</button>
       <button class="owner-only" onclick="openFH(); _retOpen = true; renderRetPanel();" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">보관 기간 설정</button>
       <label class="sb-setting-row" title="리뷰 모달에 수업 일지 입력란 표시">
         <span>수업 일지 사용</span>
@@ -3242,6 +3268,18 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="nb-head-r"><button class="nb-btn pen" onclick="setSaveAll()">저장</button></div>
         </div>
         <div id="setBody"></div>
+      </div>
+
+      <!-- ══ 학부모 이용 안내 (원장님) ══ -->
+      <div class="sec" id="gd">
+        <div class="nb-head" style="--pen:#3D4F7C">
+          <div>
+            <div class="nb-title">학부모 이용 안내</div>
+            <div class="nb-sub">학부모 화면 맨 위 '📖 이용 안내' 버튼에 늘 떠 있는 안내예요 · 숙제 하는 법, 태블릿 미션 하는 법 등</div>
+          </div>
+          <div class="nb-head-r"><button class="nb-btn pen" onclick="gdSave()">저장</button></div>
+        </div>
+        <div id="gdBody"></div>
       </div>
 
       <!-- ══ 피드백 모아보기 ══ -->
@@ -3941,7 +3979,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             </svg>
           </button>
           <div class="p-dash-name" id="pChildName"></div>
-          <div class="p-dash-sub" id="pDate"></div>
+          <div class="p-dash-sub" id="pDate"></div><button type="button" class="p-guide-btn" id="pGuideBtn" onclick="pOpen('guide')">📖 이용 안내</button>
         </div>
 
         <!-- 2탭 바 -->
@@ -4708,6 +4746,119 @@ function setSaveAll() {
   applyAcademyInfo();
   openSet();
   showToast('학원 설정을 저장했어요 · 모든 기기에 바로 적용돼요');
+}
+
+/* ══ 학부모 이용 안내 — public/guide/items (공개 칸: 링크 없어도 읽힘 → 개인정보·비밀번호 금지)
+   { id: { title, body, acad: all|eng|kor, imgs: [dataURL…], hidden, order, ts } } ══ */
+let _guide = null, _guideRef = null, _gdDraft = null, _gdDirty = false;
+const GD_ACAD = [['all', '공통'], ['eng', '영어'], ['kor', '국어']];
+const GD_SEEN_KEY = 'muem_guide_seen_v1';
+const GD_MAX_IMG = 4;
+function gdAcadName(a) { return (GD_ACAD.find(x => x[0] === a) || GD_ACAD[0])[1]; }
+function guideWatch() {
+  if (_guideRef || !_fdb) return;
+  _guideRef = _fdb.ref('public/guide/items');
+  _guideRef.on('value', sn => { _guide = sn.val() || {}; guideChanged(); }, e => console.warn('이용 안내 불러오기 오류:', e));
+}
+function guideAll() {
+  return Object.entries(_guide || {}).filter(([, g]) => g).map(([id, g]) => ({ id, title: g.title || '', body: g.body || '', acad: g.acad || 'all', imgs: Array.isArray(g.imgs) ? g.imgs.filter(Boolean) : Object.values(g.imgs || {}), hidden: !!g.hidden, order: g.order || 0, ts: g.ts || 0 }))
+    .sort((a, b) => a.order - b.order);
+}
+/* 그 아이 과목에 맞는 것만 (숨김 빼고) */
+function guideList(s) {
+  return guideAll().filter(g => g.title && !g.hidden && (g.acad === 'all' || (g.acad === 'eng' && s && s.eng) || (g.acad === 'kor' && s && s.kor)));
+}
+function guideSeenTs() { return +(localStorage.getItem(GD_SEEN_KEY) || 0); }
+function pGuideBtnRefresh(s) {
+  const b = document.getElementById('pGuideBtn'); if (!b) return;
+  const list = guideList(s || _pStudent);
+  b.classList.toggle('has', list.length > 0);
+  b.classList.toggle('new', list.some(g => g.ts > guideSeenTs()));
+}
+function guideChanged() {
+  try { pGuideBtnRefresh(); } catch(e) {}
+  try { if (_pSub === 'guide' && _pStudent) pRenderGuide(_pStudent); } catch(e) {}
+  if (document.getElementById('gd')?.classList.contains('active') && !_gdDirty) { _gdDraft = guideAll(); renderGD(); }
+}
+function gdLinkify(t) { return nbEsc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function pRenderGuide(s) {
+  const box = document.getElementById('pReviewBody'); if (!box) return;
+  const list = guideList(s), seen = guideSeenTs();
+  box.innerHTML = pSubHead('이용 안내') + (list.length ? list.map(g => {
+    const k = g.imgs.length ? _pPhotoSets.push(g.imgs) - 1 : -1;
+    return `<details class="ph-card pg-item"${list.length === 1 ? ' open' : ''}>
+      <summary><span class="pg-ac ${g.acad}">${gdAcadName(g.acad)}</span><b>${nbEsc(g.title)}</b>${g.ts > seen ? '<i class="pg-new">새 안내</i>' : ''}</summary>
+      ${g.body ? `<div class="pg-body">${gdLinkify(g.body)}</div>` : ''}
+      ${k >= 0 ? `<div class="pg-imgs">${g.imgs.map((src, i) => `<button type="button" onclick="imgView(_pPhotoSets[${k}],${i})" aria-label="사진 크게 보기"><img src="${src}" alt="${nbEsc(g.title)} 사진 ${i + 1}" loading="lazy"></button>`).join('')}<small>사진을 누르면 크게 볼 수 있어요</small></div>` : ''}
+    </details>`;
+  }).join('') : '<div class="ph-card"><div class="ph-empty big">아직 안내가 없어요</div></div>');
+  const mx = Math.max(0, ...list.map(g => g.ts));
+  if (mx > seen) { try { localStorage.setItem(GD_SEEN_KEY, String(mx)); } catch(e) {} }
+  pGuideBtnRefresh(s);
+}
+/* ── 원장님 편집 화면 ── */
+function openGD() {
+  if (_mumTeacher) return;
+  document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.sn').forEach(t => t.classList.remove('on'));
+  document.getElementById('gd')?.classList.add('active');
+  guideWatch();
+  _gdDraft = guideAll(); _gdDirty = false;
+  renderGD();
+  window.scrollTo(0, 0);
+}
+function renderGD() {
+  const box = document.getElementById('gdBody'); if (!box || !_gdDraft) return;
+  const d = _gdDraft;
+  box.innerHTML = `<div class="nb-card set-card"><p class="nb-note" style="font-size:13px">· 과목을 <b>영어</b>로 하면 영어 다니는 아이 학부모님께만, <b>국어</b>면 국어만, <b>공통</b>이면 모두에게 보여요.<br>· 새로 쓰거나 고친 안내는 학부모 버튼에 빨간 점이 떠요.<br>· ⚠️ 이 안내는 링크 없이도 읽힐 수 있는 공개 칸이에요. 학생 이름·전화번호·비밀번호는 적지 마세요.</p></div>
+    ${d.map((g, i) => `<div class="nb-card set-card gd-item${g.hidden ? ' off' : ''}">
+      <div class="gd-row"><input class="nb-field" value="${setEsc(g.title)}" maxlength="60" placeholder="제목 (예: 리딩앤 태블릿 미션 하는 법)" oninput="gdSet(${i},'title',this.value)">
+        <select class="nb-field" onchange="gdSet(${i},'acad',this.value)">${GD_ACAD.map(([v, l]) => `<option value="${v}"${g.acad === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <textarea class="nb-field set-ta" rows="7" maxlength="3000" placeholder="순서대로 적어 주세요. 예)&#10;1. 태블릿에서 리딩앤 앱을 열어요&#10;2. …" oninput="gdSet(${i},'body',this.value)">${setEsc(g.body)}</textarea>
+      <div class="nb-imgs" style="margin-top:8px">${g.imgs.map((src, j) => `<div class="th"><button type="button" onclick="imgView(_gdDraft[${i}].imgs,${j})" aria-label="사진 크게 보기" style="border:0;padding:0;background:none;display:block"><img src="${src}" alt="사진 ${j + 1}"></button><button type="button" data-rmimg="${j}" onclick="gdRmImg(${i},${j})" aria-label="사진 빼기">✕</button></div>`).join('')}
+        ${g.imgs.length < GD_MAX_IMG ? `<label class="nb-up">+ 사진<input type="file" accept="image/*" multiple style="display:none" onchange="gdAddImgs(event,${i})"></label>` : ''}<small class="nb-hint">사진 ${GD_MAX_IMG}장까지</small></div>
+      <div class="gd-acts"><button type="button" onclick="gdMove(${i},-1)"${i ? '' : ' disabled'}>↑ 위로</button><button type="button" onclick="gdMove(${i},1)"${i < d.length - 1 ? '' : ' disabled'}>↓ 아래로</button><button type="button" class="gd-del" onclick="gdDel(${i})">지우기</button>
+        <label><input type="checkbox"${g.hidden ? ' checked' : ''} onchange="gdSet(${i},'hidden',this.checked);renderGD()"> 잠시 숨기기</label></div>
+    </div>`).join('')}
+    <div class="set-foot"><button class="nb-btn soft" onclick="gdAdd()">+ 안내 추가</button>${d.length ? '' : '<button class="nb-btn soft" onclick="gdExamples()">예시 제목 넣기</button>'}<button class="nb-btn pen" onclick="gdSave()">저장</button></div>`;
+}
+function gdSet(i, f, v) { const g = _gdDraft && _gdDraft[i]; if (!g) return; g[f] = v; _gdDirty = true; }
+function gdAdd() { _gdDraft.push({ id: 'g' + Date.now().toString(36), title: '', body: '', acad: 'all', imgs: [], hidden: false }); _gdDirty = true; renderGD(); setTimeout(() => { const all = document.querySelectorAll('#gdBody .gd-row input'); all[all.length - 1]?.focus(); }, 0); }
+function gdExamples() {
+  [['리딩앤 태블릿 미션 하는 법', 'eng'], ['IBT 숙제 하는 법', 'eng'], ['결석·보강 연락 방법', 'all']].forEach(([t, a], n) => _gdDraft.push({ id: 'g' + Date.now().toString(36) + n, title: t, body: '', acad: a, imgs: [], hidden: false }));
+  _gdDirty = true; renderGD(); showToast('제목만 넣었어요. 내용을 적고 저장을 눌러 주세요');
+}
+function gdMove(i, n) { const d = _gdDraft, j = i + n; if (j < 0 || j >= d.length) return; [d[i], d[j]] = [d[j], d[i]]; _gdDirty = true; renderGD(); }
+function gdDel(i) { if (!confirm(`'${_gdDraft[i].title || '제목 없음'}' 안내를 지울까요? (저장을 눌러야 반영돼요)`)) return; _gdDraft.splice(i, 1); _gdDirty = true; renderGD(); }
+function gdRmImg(i, j) { _gdDraft[i].imgs.splice(j, 1); _gdDirty = true; renderGD(); }
+async function gdAddImgs(e, i) {
+  const g = _gdDraft[i]; if (!g) return;
+  const files = Array.from(e.target.files || []).slice(0, GD_MAX_IMG - g.imgs.length);
+  if (!files.length) { showToast(`사진은 ${GD_MAX_IMG}장까지 넣을 수 있어요`); return; }
+  showToast('사진 줄이는 중…', 1200);
+  for (const f of files) g.imgs.push(await compressImage(f, 1000, 0.7));   // 화면 캡처 글씨가 보이게 피드백 사진보다 크게
+  _gdDirty = true; renderGD();
+}
+async function gdSave() {
+  if (_mumTeacher || !_gdDraft) return;
+  const d = _gdDraft.map(g => ({ ...g, title: String(g.title || '').trim(), body: String(g.body || '').replace(/\s+$/, '') }))
+    .filter(g => g.title || g.body.trim() || g.imgs.length);
+  const noTitle = d.find(g => !g.title);
+  if (noTitle) { showToast('제목이 빈 안내가 있어요. 제목을 넣어 주세요'); return; }
+  if (!_fdb) { showToast('인터넷 연결을 확인해 주세요'); return; }
+  const old = Object.fromEntries(guideAll().map(g => [g.id, g]));
+  const now = Date.now(), out = {};
+  d.forEach((g, i) => {
+    const o = old[g.id];
+    const same = o && o.title === g.title && o.body === g.body && o.acad === g.acad && JSON.stringify(o.imgs) === JSON.stringify(g.imgs);
+    out[g.id] = { title: g.title, body: g.body, acad: g.acad, imgs: g.imgs.length ? g.imgs : null, hidden: g.hidden || null, order: i, ts: same ? o.ts : now };
+  });
+  try { await _fdb.ref('public/guide/items').set(Object.keys(out).length ? out : null); }
+  catch (e) { showToast('저장하지 못했어요: ' + e.message); return; }
+  _gdDirty = false;
+  _gdDraft = d;
+  showToast('이용 안내를 저장했어요 · 학부모 화면에 바로 보여요');
 }
 
 /* ══ 학년 올리기 — 새 학년도에 재원·휴원생 학년을 한 칸씩 (중3은 그대로: 졸업·퇴원은 직접) ══ */
@@ -8153,6 +8304,7 @@ function renderParentDash(s) {
   const el = id => document.getElementById(id);
   el('pChildName').textContent = s.name + ' 학생';
   el('pDate').textContent = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+  try { guideWatch(); pGuideBtnRefresh(s); } catch(e) {}
   // 과목별 탭 색상 (영어=옐로우, 국어=인디고, 둘 다=기본 인디고)
   const dashEl = document.getElementById('pDash');
   if (dashEl) {
@@ -8655,6 +8807,7 @@ function pRenderSub() {
   if (!_pStudent) return;
   if (_pSub === 'growth') pRenderGrowth(_pStudent);
   else if (_pSub === 'history') pRenderHistory(_pStudent);
+  else if (_pSub === 'guide') pRenderGuide(_pStudent);
 }
 const pSubHead = t => `<div class="ph-subhead"><button onclick="pBack()" aria-label="오늘로 돌아가기">‹ 오늘</button><h2>${t}</h2></div>`;
 function pPct(v) { const x = nbParseScore(v); return x && x.total ? Math.round(x.score / x.total * 100) : null; }
