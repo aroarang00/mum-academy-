@@ -1409,8 +1409,8 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-guide-btn{display:none;position:relative;vertical-align:top;margin:9px 0 0 6px;border:0;border-radius:20px;padding:4px 12px;background:#FFD600;color:#1A1A1A;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .p-guide-btn.has{display:inline-block}
 .p-guide-btn.new::after{content:'';position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#E5484D;border:2px solid #3C3024}
-.pg-item{padding:0;overflow:hidden}
-.pg-item summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:16px 18px;font-size:17px}
+.ph-card.pg-item{padding:0;overflow:hidden;border-radius:16px;margin-bottom:8px}
+.pg-item summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:17px}
 .pg-item summary::-webkit-details-marker{display:none}
 .pg-item summary b{flex:1;font-weight:800;color:var(--t1);line-height:1.35}
 .pg-item summary::after{content:'';width:8px;height:8px;border-right:2.5px solid var(--t3);border-bottom:2.5px solid var(--t3);transform:rotate(45deg);margin:-4px 2px 0 0;flex:none}
@@ -1418,9 +1418,9 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .pg-ac{flex:none;font-size:12px;font-weight:800;border-radius:8px;padding:3px 7px;background:#EFEBE3;color:var(--t3)}
 .pg-ac.eng{background:#FFF3A6;color:#7A5C00}.pg-ac.kor{background:#E3E7F3;color:#3D4F7C}
 .pg-new{flex:none;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#E5484D;border-radius:8px;padding:3px 7px}
-.pg-body{padding:0 18px 4px;font-size:16px;line-height:1.75;color:var(--t1);white-space:pre-wrap;overflow-wrap:anywhere}
+.pg-body{padding:0 14px 4px;font-size:16px;line-height:1.75;color:var(--t1);white-space:pre-wrap;overflow-wrap:anywhere}
 .pg-body a{color:#3D4F7C;font-weight:700}
-.pg-imgs{display:flex;flex-direction:column;gap:10px;padding:12px 18px 18px}
+.pg-imgs{display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px}
 .pg-imgs button{border:1px solid var(--bd);padding:0;background:#F7F5F0;border-radius:12px;overflow:hidden;cursor:zoom-in}
 .pg-imgs img{width:100%;display:block}
 .pg-imgs small{font-size:12.5px;color:var(--t4);text-align:center}
@@ -4780,7 +4780,17 @@ function guideChanged() {
   try { if (_pSub === 'guide' && _pStudent) pRenderGuide(_pStudent); } catch(e) {}
   if (document.getElementById('gd')?.classList.contains('active') && !_gdDirty) { _gdDraft = guideAll(); renderGD(); }
 }
-function gdLinkify(t) { return nbEsc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function gdLinkify(t) {
+  const URL_RE = /((?:https?:\/\/|www\.)[^\s<]+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|co\.kr|kr|io|me|app)\b(?:\/[^\s<]*)?)/gi;
+  return nbEsc(t)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')   // **굵게** (원장님이 다른 곳에서 붙여 넣은 글)
+    .replace(URL_RE, (m, u, off, all) => {
+      if (all[off - 1] === '@') return m;   // 이메일은 그대로
+      const tail = (u.match(/[).,!?'"’”]+$/) || [''])[0];   // 끝 문장부호는 링크에서 뺌
+      const url = u.slice(0, u.length - tail.length);
+      return `<a href="${/^https?:/i.test(url) ? url : 'https://' + url}" target="_blank" rel="noopener">${url}</a>${tail}`;
+    });
+}
 function pRenderGuide(s) {
   const box = document.getElementById('pReviewBody'); if (!box) return;
   const list = guideList(s), seen = guideSeenTs();
@@ -7655,8 +7665,19 @@ function nbPhrList(d, k) {
   const free = (d[k + 'Free'] || '').trim();
   return [...d[k], ...(free && !d[k].includes(free) ? [free] : [])];
 }
+/* ── 영어 피드백은 이름·결과를 영어로 — 저장된 기록은 그대로 두고 보여 줄 때만 바꿈(지난 기록도 같이) ──
+   원장님이 학원 설정에서 이름을 바꾼 항목은 그 이름 그대로 */
+const EN_LAB = [['IBT 과제', 'IBT Homework'], ['리딩앤 미션', '리딩앤 Mission'], ['추가 과제', 'Extra Homework'], ['단어 테스트', 'Word Test'], ['Check up', 'Check-up Test'], ['과제', 'Homework']];
+function enLab(lab) {
+  let t = String(lab || '');
+  for (const [ko, en] of EN_LAB) { if (t === ko || t.startsWith(ko + ' ')) { t = en + t.slice(ko.length); break; } }
+  return t.replace(/\s(\d+)회$/, ' #$1');
+}
+function enVal(v) { return v === '봤어요' ? 'Completed' : v; }
+const NB_EVAL_MSG_EN = { done: '✅ Done', part: '🔺 Partly done', miss: '❌ Not done' };
 /* ── 오른쪽: 완성 문자 ── */
 function nbMessage(s, d, acad) {
+  const EN = acad === 'eng', E = EN ? enLab : (x => x);
   const dt = new Date(_nbDate + 'T00:00:00');
   const L = [`[${acad === 'eng' ? acInfo().brandEng : acInfo().brandKor} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
   const course = nbCourse(s, acad), book = nbBook(s, acad);
@@ -7677,13 +7698,13 @@ function nbMessage(s, d, acad) {
       const [, lab, ico] = nbTypeOf('task', k);
       const ebk = (d._hist ? d.extraBook : s.eExtraBook) || '';
       const bk = k === 'extra' && ebk.trim() ? ` (${ebk.trim()})` : '';
-      L.push(`${ico} ${lab}${bk}: ${NB_EVAL_MSG[v]}`);
+      L.push(`${ico} ${E(lab)}${bk}: ${(EN ? NB_EVAL_MSG_EN : NB_EVAL_MSG)[v]}`);
     });
-    if (+d.stars > 0) L.push('⭐ 칭찬 스티커 ' + d.stars + '개');
+    if (+d.stars > 0) L.push(EN ? '⭐ Stickers × ' + d.stars : '⭐ 칭찬 스티커 ' + d.stars + '개');
     const tl = d._hist && d.testList ? d.testList.map(([l, v]) => [l, v, /Speech/.test(l) ? '🎤' : '📝']) : nbTestList(s, d);
-    tl.forEach(([lab, val, ico]) => L.push(`${ico} ${lab} : ${val}`));
+    tl.forEach(([lab, val, ico]) => L.push(`${ico} ${E(lab)} : ${EN ? enVal(val) : val}`));
     // 예전 화면에서 저장한 리뷰(점수 칸 하나)는 그 점수를 그대로 보여줌
-    if (d._hist && !d.testList && d.score !== '') L.push(`📝 테스트: ${d.score} / ${d.total || 100}점`);
+    if (d._hist && !d.testList && d.score !== '') L.push(EN ? `📝 Test: ${d.score} / ${d.total || 100}` : `📝 테스트: ${d.score} / ${d.total || 100}점`);
   }
   if (d.tags.length) L.push('📌 ' + d.tags.join(' · '));
   const goods = nbPhrList(d, 'good'), homes = nbPhrList(d, 'home');
@@ -7694,11 +7715,11 @@ function nbMessage(s, d, acad) {
   };
   // 과제를 잘 해 왔는데 따로 적은 말이 없으면 기본 칭찬 한 줄
   const plain = realTasks.length > 0 && realTasks.every(v => v === 'done') && !goods.length && !homes.length && !d.comment.trim();
-  if (plain) L.push('오늘도 성실하게 잘 해 왔어요. 😊');
-  block('👍', '잘한 점', goods);
-  block('🏠', '가정에서', homes);
+  if (plain) L.push(EN ? 'Well done! 오늘도 성실하게 잘 해 왔어요. 😊' : '오늘도 성실하게 잘 해 왔어요. 😊');
+  block('👍', EN ? 'Good job' : '잘한 점', goods);
+  block('🏠', EN ? 'At home' : '가정에서', homes);
   if (d.comment.trim()) L.push('', d.comment.trim());
-  if (!plain) L.push('', '오늘도 수고 많았어요! 😊');
+  if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
   return L.join('\n');
 }
 function nbRenderPreview() {
@@ -8358,6 +8379,7 @@ function pDayParts(date, sid, acad) {
   return nbAt(date, acad, () => ({ h: nbHWRec(sid, acad) || {}, r: nbRVRec(sid, acad) || {} }));
 }
 const P_EVAL = { done: ['완료', 'p-ev-done'], part: ['일부', 'p-ev-part'], miss: ['미제출', 'p-ev-miss'] };
+const P_EVAL_EN = { done: ['Done', 'p-ev-done'], part: ['Partly done', 'p-ev-part'], miss: ['Not done', 'p-ev-miss'] };
 function pStarsHtml(n) {
   return Array.from({ length: 5 }, (_, i) =>
     `<svg class="p-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" ${i < n ? 'fill="#FFD600" stroke="none"' : 'fill="none" stroke="var(--bdm)" stroke-width="1.5"'}/></svg>`).join('');
@@ -8374,16 +8396,17 @@ function pFeedbackHtml(date, sid, acad, opts) {
     .map(([k, v]) => [nbAt(date, acad, () => nbTypeOf('task', k)[1]) + (k === 'extra' && h.extraBook ? ` (${h.extraBook})` : ''), v]);
   else if (h.level) tasks = [['과제', ({ high: 'done', mid: 'part', low: 'part', none: 'miss' })[h.level]]];
   if (r.read) parts.push(`<div class="p-fb-line"><span>📚 읽은 책</span><b>${nbEsc(r.read)}</b></div>`);
-  tasks.forEach(([lab, v]) => { const e = P_EVAL[v]; if (e) parts.push(`<div class="p-fb-line"><span>${nbEsc(lab)}</span><em class="p-ev ${e[1]}">${e[0]}</em></div>`); });
+  const EN = acad === 'eng', E = EN ? enLab : (x => x);
+  tasks.forEach(([lab, v]) => { const e = (EN ? P_EVAL_EN : P_EVAL)[v]; if (e) parts.push(`<div class="p-fb-line"><span>${nbEsc(E(lab))}</span><em class="p-ev ${e[1]}">${e[0]}</em></div>`); });
   if (h.tasks && h.tasks.write === 'y') parts.push(`<div class="p-fb-line"><span>✍️ 글쓰기 수업도 함께 했어요</span><b>${nbEsc(h.writeText || '')}</b></div>`);
-  if (+h.stars > 0) parts.push(`<div class="p-fb-line"><span>칭찬 스티커</span><div class="p-stars">${pStarsHtml(+h.stars)}</div></div>`);
+  if (+h.stars > 0) parts.push(`<div class="p-fb-line"><span>${EN ? 'Stickers' : '칭찬 스티커'}</span><div class="p-stars">${pStarsHtml(+h.stars)}</div></div>`);
   // 테스트
-  if (Array.isArray(r.testList) && r.testList.length) r.testList.forEach(([lab, v]) => parts.push(`<div class="p-fb-line"><span>📝 ${nbEsc(lab)}</span><b>${nbEsc(v)}</b></div>`));
-  else if (!o.noScore && r.score !== undefined && r.score !== null) parts.push(`<div class="p-fb-line"><span>📝 테스트</span><b>${r.score} / ${r.total || 100}점</b></div>`);
+  if (Array.isArray(r.testList) && r.testList.length) r.testList.forEach(([lab, v]) => parts.push(`<div class="p-fb-line"><span>📝 ${nbEsc(E(lab))}</span><b>${nbEsc(EN ? enVal(v) : v)}</b></div>`));
+  else if (!o.noScore && r.score !== undefined && r.score !== null) parts.push(`<div class="p-fb-line"><span>📝 ${EN ? 'Test' : '테스트'}</span><b>${r.score} / ${r.total || 100}${EN ? '' : '점'}</b></div>`);
   const top = parts.length ? `<div class="p-fb-lines">${parts.join('')}</div>` : '';
   const tags = (r.tags || []).length ? `<div class="p-rv-tags">${r.tags.map(t => `<span class="p-rv-tag">${nbEsc(t)}</span>`).join('')}</div>` : '';
-  const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 잘한 점</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
-  const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 가정에서</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
+  const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 ${EN ? 'Good job' : '잘한 점'}</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
+  const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 ${EN ? 'At home' : '가정에서'}</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const cmt = r.comment ? `<div class="p-rv-comment">${nbEsc(r.comment)}</div>` : '';
   return top + tags + good + home + cmt + (o.noImg ? '' : pPhotosHtml(r));
 }
@@ -8780,15 +8803,19 @@ function pTodayCardHtml(s, today, acads) {
   const { h, r } = pDayParts(today, s.id, ac);
   const ts = r.ts || h.ts;
   const time = ts ? new Date(ts).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : '';
-  const lv = P_LEVEL[h.level] || (!h.level && h.tasks && Object.keys(h.tasks).some(k => k !== 'write') && Object.entries(h.tasks).every(([k, v]) => k === 'write' || v === 'none') ? ['없음', ''] : null);
+  const EN = ac === 'eng';
+  const lv0 = P_LEVEL[h.level] || (!h.level && h.tasks && Object.keys(h.tasks).some(k => k !== 'write') && Object.entries(h.tasks).every(([k, v]) => k === 'write' || v === 'none') ? ['없음', ''] : null);
+  const LV_EN = { '완료': 'Done', '일부': 'Partly', '미제출': 'Not done', '없음': 'None' };
+  const lv = lv0 && EN ? [LV_EN[lv0[0]] || lv0[0], lv0[1]] : lv0;
   const t0 = (r.testList || [])[0];
-  const score = t0 ? [t0[0].replace(/\s*\d+회$/, ''), t0[1]] : (r.score !== undefined && r.score !== null ? ['테스트', `${r.score}/${r.total || 100}`] : null);
+  const score = t0 ? (EN ? [enLab(t0[0]).replace(/\s*#\d+$/, '').replace(/ Test$/, ''), enVal(t0[1]) === 'Completed' ? 'Done' : t0[1]] : [t0[0].replace(/\s*\d+회$/, ''), t0[1]])
+    : (r.score !== undefined && r.score !== null ? [EN ? 'Test' : '테스트', `${r.score}/${r.total || 100}`] : null);
   const memo = (r.comment || '').trim() || (r.good || [])[0] || '';
   return `<h3>오늘 수업 ${time ? `<small>${time} 도착</small>` : ''}</h3>${seg}
     <div class="ph-big3">
-      <div><em>과제</em><strong class="${lv ? lv[1] : ''}">${lv ? lv[0] : '—'}</strong></div>
-      <div><em>${score ? nbEsc(score[0]) : '테스트'}</em><strong>${score ? nbEsc(score[1]) : '—'}</strong></div>
-      <div><em>스티커</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
+      <div><em>${EN ? 'Homework' : '과제'}</em><strong class="${lv ? lv[1] : ''}">${lv ? lv[0] : '—'}</strong></div>
+      <div><em>${score ? nbEsc(score[0]) : (EN ? 'Test' : '테스트')}</em><strong>${score ? nbEsc(score[1]) : '—'}</strong></div>
+      <div><em>${EN ? 'Stickers' : '스티커'}</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
     </div>
     ${memo ? `<div class="ph-memo"><i>선생님 한마디</i>${nbEsc(memo)}</div>` : ''}
     <details class="ph-more ph-detail"><summary>${rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기'}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
@@ -8826,8 +8853,9 @@ function pTestSeries(s) {
       const id = e.acad + ':' + k;
       (map[id] = map[id] || { id, acad: e.acad, name, pts: [] }).pts.push({ date: e.date, val: v, pct: pPct(v) });
     };
-    if (r.tests) Object.keys(r.tests).forEach(k => { if (k === 'cuN') return; const v = String(r.tests[k] || '').trim(); if (v) add(k, nbAt(e.date, e.acad, () => nbTypeOf('test', k)[1]), v); });
-    else if (r.score !== undefined && r.score !== null) add('score', '테스트 점수', `${r.score}/${r.total || 100}`);
+    const N = x => e.acad === 'eng' ? enLab(x) : x;
+    if (r.tests) Object.keys(r.tests).forEach(k => { if (k === 'cuN') return; const v = String(r.tests[k] || '').trim(); if (v) add(k, N(nbAt(e.date, e.acad, () => nbTypeOf('test', k)[1])), v); });
+    else if (r.score !== undefined && r.score !== null) add('score', e.acad === 'eng' ? 'Test Score' : '테스트 점수', `${r.score}/${r.total || 100}`);
   });
   return Object.values(map).sort((x, y) => (x.acad === y.acad ? 0 : x.acad === 'eng' ? -1 : 1) || y.pts[y.pts.length - 1].date.localeCompare(x.pts[x.pts.length - 1].date));
 }
