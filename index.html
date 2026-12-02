@@ -9,6 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
+<meta name="app-ver" content="2026-12-02.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -10663,6 +10664,35 @@ async function requestPushPermission() {
   syncPushBtnState();
 }
 
+/* 앱 아이콘 숫자(배지) 지우기 — 알림창에 남은 푸시가 숫자로 남음. 화면을 열면 정리 */
+function pushClearBadge() {
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch(e) {}
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration('/').then(r => r && r.getNotifications ? r.getNotifications() : []).then(ns => (ns || []).forEach(n => n.close())).catch(() => {});
+  } catch(e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && typeof _pToken !== 'undefined' && _pToken) pushClearBadge(); });
+
+/* ── 새 버전 확인 — 홈 화면 앱·열어 둔 탭이 예전 코드로 계속 도는 것 막기 (예: 메시지 지우기 고친 뒤에도 예전 동작)
+   앱을 다시 열 때(화면이 보일 때)·처음 열 때 사이트의 app-ver와 비교 → 다르면 새로고침. 고치던 설정·안내가 있으면 안내만 ── */
+function appVerCheck() {
+  const cur = document.querySelector('meta[name="app-ver"]')?.content;
+  if (!cur || !/^https?:$/.test(location.protocol)) return;
+  fetch('/?vc=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = (t || '').match(/<meta name="app-ver" content="([^"]+)"/);
+    if (!m || m[1] === cur) return;
+    const tried = sessionStorage.getItem('muem_ver_try');
+    if (tried === m[1]) return;   // 이미 한 번 새로고침했는데도 그대로면 더 안 함 (무한 새로고침 방지)
+    let dirty = false; try { dirty = typeof edDirtyWhich === 'function' && !!edDirtyWhich(); } catch(e) {}
+    if (dirty) { showToast('새 버전이 있어요. 저장한 뒤 새로고침해 주세요', 4000); return; }
+    sessionStorage.setItem('muem_ver_try', m[1]);
+    location.reload();
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') appVerCheck(); });
+setTimeout(appVerCheck, 4000);
+
 /* 버튼 글씨 맞추기 + (켜 둔 폰이면) 알림 주소가 바뀌었는지 조용히 확인 */
 let _pushChecked = false;
 function syncPushBtnState() {
@@ -10670,6 +10700,7 @@ function syncPushBtnState() {
   const btnEl = document.getElementById('pPushBtn');
   const on = !!pushMyId() && 'Notification' in window && Notification.permission === 'granted';
   if (btnTxt) btnTxt.textContent = on ? '✅ 켜짐' : '알림 켜기';
+  if (typeof _pToken !== 'undefined' && _pToken) pushClearBadge();
   if (btnEl) btnEl.classList.toggle('done', on);
   if (on && !_pushChecked && pushSupported() && _fdb) {
     _pushChecked = true;
