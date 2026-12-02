@@ -3517,7 +3517,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="f-col"><label>메모</label><input id="fENote" placeholder="참고사항"></div>
         </div>
         <div class="f-row">
-          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(적으면 피드백에 '추가 과제' 칸이 생겨요)</span></label><input id="fEExtra" placeholder="교재 이름"></div>
+          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(적으면 피드백에 '추가 과제' 칸이 생겨요)</span></label><input id="fEExtra" placeholder="교재 이름"><input id="fEExtra2" placeholder="두 번째 교재 (있을 때만)" style="margin-top:6px"></div>
           <div class="f-col"><label>하는 과제 <span style="font-weight:400;font-size:10px;color:var(--t4)">(체크하면 피드백에 평가 칸이 생겨요)</span></label><div id="fETaskChks" class="task-chks"></div></div>
         </div>
       </div>
@@ -5122,6 +5122,7 @@ function openAddModal() {
   fillCourseSelect('fELv', 'eng', '');
   renderTaskChks(null); _editOrigTasks = { eng: taskChkState('eng'), kor: taskChkState('kor') };
   const _ex = document.getElementById('fEExtra'); if (_ex) _ex.value = '';
+  const _ex2 = document.getElementById('fEExtra2'); if (_ex2) _ex2.value = '';
   fillCourseSelect('fKLv', 'kor', '');
   fillCourseSelect('fKLv2', 'kor', '', '선택 안 함');
   // 수강료 블록 초기 숨기기
@@ -5178,12 +5179,13 @@ function openEditModal(id) {
   document.getElementById('chipE').classList.toggle('sel', !!s.eng);
   document.getElementById('chipK').classList.toggle('sel', !!s.kor);
   _editOrig = { eLv: s.eLv || '', eSub: s.eSub || '', kLv: s.kLv || '', kLv2: s.kLv2 || '', kSub: s.kSub || '',
-                eSpec: s.eSpec || '', kSpec: s.kSpec || '', eExtraBook: s.eExtraBook || '' };
+                eSpec: s.eSpec || '', kSpec: s.kSpec || '', eExtraBook: s.eExtraBook || '', eExtraBook2: s.eExtraBook2 || '' };
   _editOrigTasks = { eng: taskChkState('eng'), kor: taskChkState('kor') };
   fillCourseSelect('fELv', 'eng', s.eLv);
   document.getElementById('fESub').value   = s.eSub || '';
   document.getElementById('fESpec').value  = s.eSpec || '';
   document.getElementById('fEExtra').value = s.eExtraBook || '';
+  if (document.getElementById('fEExtra2')) document.getElementById('fEExtra2').value = s.eExtraBook2 || '';
   renderTaskChks(s);
   document.getElementById('fENote').value  = s.eNote || '';
   fillCourseSelect('fKLv', 'kor', s.kLv);
@@ -5345,6 +5347,7 @@ function saveStudent() {
     eLv:document.getElementById('fELv').value, eSub:document.getElementById('fESub').value.trim(),
     eSpec:document.getElementById('fESpec').value.trim(), eNote:document.getElementById('fENote').value.trim(),
     eExtraBook:document.getElementById('fEExtra')?.value.trim() || '',
+    eExtraBook2:document.getElementById('fEExtra2')?.value.trim() || '',
     kLv:document.getElementById('fKLv').value, kLv2:document.getElementById('fKLv2')?.value || '', kSub:document.getElementById('fKSub').value.trim(),
     kSpec:document.getElementById('fKSpec').value.trim(), kNote:document.getElementById('fKNote').value.trim(),
     pN:document.getElementById('fPN').value.trim(), pT,
@@ -7155,6 +7158,7 @@ function nbTypes(kind, acad) {
 /* 이름 찾기 — 지금 안 쓰거나 지운 항목도 예전 기록이 보이게 */
 function nbTypeOf(kind, k, acad) {
   const a = acad || _nbAcad;
+  if (kind === 'task' && k === 'extra2') { const [, n, ic] = nbTypeOf(kind, 'extra', a); return ['extra2', n, ic, false]; }
   const t = nbItems(a, kind).find(x => x.id === k) || nbDefaultItems(a, kind).find(x => x.id === k);
   return t ? [t.id, t.name, t.icon, !!t.custom] : [k, k, '📝'];
 }
@@ -7167,11 +7171,23 @@ function nbFixedIds(kind, acad) { return nbItems(acad || _nbAcad, kind).filter(t
 function nbPickable(kind, acad) { const a = acad || _nbAcad; return nbItems(a, kind).filter(t => (t.mode === 'on' || t.mode === 'off') && !nbBookTask(kind, a, t.id)); }
 /* 이 아이에게 보이는 종류 (모든 아이 + 이 아이에게 켠 것) */
 /* 영어 '추가 과제'는 기본 정보에 추가 교재를 적은 아이에게만 (교재 이름이 곧 켜고 끄는 스위치) */
-const nbBookTask = (kind, a, id) => kind === 'task' && a === 'eng' && id === 'extra';
+const nbBookTask = (kind, a, id) => kind === 'task' && a === 'eng' && (id === 'extra' || id === 'extra2');
+const NB_BOOK_FIELD = { extra: 'eExtraBook', extra2: 'eExtraBook2' };   // 추가 교재는 2개까지
+const NB_BOOK_HW = { extra: 'eExtraHw', extra2: 'eExtraHw2' };          // 그 교재로 과제 체크할지 (안 정했으면 체크함)
+function nbExtraBook(s, k) { return String((s && s[NB_BOOK_FIELD[k]]) || '').trim(); }
+function nbExtraOn(s, k) { return !!nbExtraBook(s, k) && !(s && s[NB_BOOK_HW[k]] === false); }
+/* 과제 줄·문자에 쓰는 이름 — 추가 교재 과제는 교재 이름 그대로 */
+function nbTaskLabel(k, book) { return (k === 'extra' || k === 'extra2') && String(book || '').trim() ? String(book).trim() : nbTypeOf('task', k)[1]; }
 function nbShown(s, kind, acad) {
   const a = acad || _nbAcad, on = nbOn(s, kind, a);
-  return nbItems(a, kind).filter(t => nbBookTask(kind, a, t.id) ? t.mode !== 'none' && !!String((s && s.eExtraBook) || '').trim()
+  const out = nbItems(a, kind).filter(t => nbBookTask(kind, a, t.id) ? t.mode !== 'none' && nbExtraOn(s, 'extra')
     : t.mode === 'all' || ((t.mode === 'on' || t.mode === 'off') && on[t.id])).map(t => t.id);
+  // 둘째 추가 교재 → 첫째 바로 뒤에 '추가 과제' 한 줄 더
+  const ex = nbItems(a, kind).find(t => t.id === 'extra');
+  if (kind === 'task' && a === 'eng' && ex && ex.mode !== 'none' && nbExtraOn(s, 'extra2')) {
+    const i = out.indexOf('extra'); out.splice(i >= 0 ? i + 1 : out.length, 0, 'extra2');
+  }
+  return out;
 }
 function nbTasksOf(s) { return nbShown(s, 'task'); }
 let _nbPicker = null;   // 'task' | 'test' — '+ 추가' 목록이 열려 있는지
@@ -7210,7 +7226,7 @@ function nbKindHtml(s, d, kind) {
   const K = nbK(kind), fixed = nbFixedIds(kind), shown = nbShown(s, kind);
   const rows = shown.map(k => {
     const book = nbBookTask(kind, _nbAcad, k);
-    const [, lab0] = nbTypeOf(kind, k), lab = book ? `${lab0} (${String(s.eExtraBook || '').trim()})` : lab0;
+    const [, lab0] = nbTypeOf(kind, k), lab = book ? nbTaskLabel(k, nbExtraBook(s, k)) : lab0;
     const hide = fixed.includes(k) || book ? '' : `<button type="button" class="nb-hide" onclick="nbShowType('${kind}','${k}',false)" title="이 아이에게서 숨기기" aria-label="${nbEsc(lab)} 숨기기">✕</button>`;
     const label = `<span>${nbEsc(lab)}${hide}</span>`;
     if (kind === 'task') {
@@ -7287,7 +7303,7 @@ function nbLoadDraft(sid, acad) {
     tags: [...(r.tags || [])], comment: r.comment || '', journal: r.journal || '',
     good: [...(r.good || [])], home: [...(r.home || [])], goodFree: '', homeFree: '',
     images: imgs, dirty: false,
-    testList: r.testList || null, extraBook: h.extraBook || '', ts: r.ts || h.ts || ''
+    testList: r.testList || null, extraBook: h.extraBook || '', extraBook2: h.extraBook2 || '', ts: r.ts || h.ts || ''
   };
 }
 function nbDraft(sid, acad) {
@@ -7513,7 +7529,8 @@ function nbRenderEditor() {
         ${isEng ? '' : `<label>두 번째 과정 <span class="nb-hint">함께 할 때만</span><select class="nb-field" onchange="nbSetInfo('kLv2', this.value, true)">${courseOptionsHtml('kor', s.kLv2, '선택 안 함')}</select></label>`}
         <label>과제 교재<input class="nb-field" value="${nbEsc(nbBook(s, _nbAcad))}" placeholder="교재 이름" oninput="nbSetInfo('${isEng ? 'eSub' : 'kSub'}', this.value)"></label>
         <label>특강 교재<input class="nb-field" value="${nbEsc((isEng ? s.eSpec : s.kSpec) || '')}" placeholder="있을 때만" oninput="nbSetInfo('${isEng ? 'eSpec' : 'kSpec'}', this.value)"></label>
-        ${isEng && nbItems('eng', 'task').some(t => t.id === 'extra' && t.mode !== 'none') ? `<label>추가 교재 <span class="nb-hint">적으면 아래 과제에 '추가 과제' 평가 칸이 생겨요</span><input class="nb-field" value="${nbEsc(s.eExtraBook || '')}" placeholder="있을 때만 (예: Grammar Inside 2)" oninput="nbSetInfo('eExtraBook', this.value.trim())" onchange="nbRenderEditor()"></label>` : ''}
+        ${isEng && nbItems('eng', 'task').some(t => t.id === 'extra' && t.mode !== 'none') ? ['extra', 'extra2'].map((k, i) => `<label>추가 교재 ${i + 1} <span class="nb-hint">${i ? '두 번째가 있을 때만' : '있을 때만 · 2개까지'}</span><input class="nb-field" value="${nbEsc(s[NB_BOOK_FIELD[k]] || '')}" placeholder="${i ? '있을 때만' : '예: Grammar Inside 2'}" oninput="nbSetInfo('${NB_BOOK_FIELD[k]}', this.value.trim())" onchange="nbRenderEditor()">
+          ${nbExtraBook(s, k) ? `<span class="nb-chk" style="margin-top:6px"><input type="checkbox" ${nbExtraOn(s, k) ? 'checked' : ''} onchange="nbSetInfo('${NB_BOOK_HW[k]}', this.checked, true); nbRenderEditor()"> 이 교재 과제 체크하기</span>` : ''}</label>`).join('') : ''}
         ${nbPickable('task').length ? `<div class="nb-chks"><span class="nb-hint">이 아이가 하는 과제 — 체크하면 평가 칸이 생겨요</span>${nbPickable('task').map(t => `<label class="nb-chk"><input type="checkbox" ${nbShown(s, 'task').includes(t.id) ? 'checked' : ''} onchange="nbShowType('task','${t.id}',this.checked)"> ${nbEsc(t.name)}</label>`).join('')}</div>` : ''}
       </div>
     </details>
@@ -7713,9 +7730,9 @@ function nbMessage(s, d, acad) {
       if (!v || v === 'none') return;
       if (k === 'write') { const w = (d.writeText || '').trim(); L.push(`✍️ 오늘은 글쓰기 수업도 함께 했어요.${w ? ` (${w})` : ''}`); return; }
       realTasks.push(v);
-      const [, lab, ico] = nbTypeOf('task', k);
-      const ebk = (d._hist ? d.extraBook : s.eExtraBook) || '';
-      const bk = k === 'extra' && ebk.trim() ? ` (${ebk.trim()})` : '';
+      const [, , ico] = nbTypeOf('task', k);
+      const ebk = (d._hist ? (k === 'extra2' ? d.extraBook2 : d.extraBook) : nbExtraBook(s, k)) || '';
+      const lab = nbTaskLabel(k, ebk), bk = '';
       L.push(`${ico} ${E(lab)}${bk}: ${(EN ? NB_EVAL_MSG_EN : NB_EVAL_MSG)[v]}`);
     });
     if (+d.stars > 0) L.push(EN ? '⭐ Stickers × ' + d.stars : '⭐ 칭찬 스티커 ' + d.stars + '개');
@@ -7770,10 +7787,10 @@ function nbSave(silent) {
       day[sid][acad] = { comp: level ? level !== 'none' : anyTask, level: level || '', stars: +d.stars || 0, note: d.note.trim(),
         tasks: taskVals,
         taskList: Object.keys(taskVals).filter(k => k !== 'write' && taskVals[k] !== 'none').map(k => {
-          const lab = nbTypeOf('task', k)[1], bk = k === 'extra' ? (s.eExtraBook || '').trim() : '';
-          return [lab + (bk ? ` (${bk})` : ''), taskVals[k]];
+          return [nbTaskLabel(k, (k === 'extra' || k === 'extra2') ? nbExtraBook(s, k) : ''), taskVals[k]];
         }),
-        extraBook: acad === 'eng' && taskVals.extra ? (s.eExtraBook || '').trim() : '',
+        extraBook: acad === 'eng' && taskVals.extra ? nbExtraBook(s, 'extra') : '',
+        extraBook2: acad === 'eng' && taskVals.extra2 ? nbExtraBook(s, 'extra2') : '',
         writeText: taskVals.write ? (d.writeText || '').trim() : '', ts: now };
     } else if (day[sid]) {
       delete day[sid][acad];
@@ -8411,7 +8428,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   let tasks = [];
   if (Array.isArray(h.taskList)) tasks = h.taskList;
   else if (h.tasks) tasks = Object.entries(h.tasks).filter(([k, v]) => k !== 'write' && v !== 'none')
-    .map(([k, v]) => [nbAt(date, acad, () => nbTypeOf('task', k)[1]) + (k === 'extra' && h.extraBook ? ` (${h.extraBook})` : ''), v]);
+    .map(([k, v]) => [(k === 'extra' || k === 'extra2') && (k === 'extra2' ? h.extraBook2 : h.extraBook) ? (k === 'extra2' ? h.extraBook2 : h.extraBook) : nbAt(date, acad, () => nbTypeOf('task', k)[1]), v]);
   else if (h.level) tasks = [['과제', ({ high: 'done', mid: 'part', low: 'part', none: 'miss' })[h.level]]];
   if (r.read) parts.push(`<div class="p-fb-line"><span>📚 읽은 책</span><b>${nbEsc(r.read)}</b></div>`);
   const EN = acad === 'eng', E = EN ? enLab : (x => x);
@@ -8884,9 +8901,13 @@ function pCalMove(n) {
   _pCalMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   pRenderGrowth(_pStudent);
 }
+function pGrowAcad(a) { _pAcadSel = a; _pTestSel = null; pRenderGrowth(_pStudent); }
 function pRenderGrowth(s) {
   const box = document.getElementById('pReviewBody'); if (!box) return;
-  const series = pTestSeries(s);
+  const acads = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean); if (!acads.length) acads.push('eng');
+  const ac = acads.includes(_pAcadSel) ? _pAcadSel : acads[0], acName = ac === 'eng' ? '영어' : '국어';
+  const acSeg = acads.length > 1 ? `<div class="ph-seg">${acads.map(a => `<button class="${a === ac ? 'on' : ''}" onclick="pGrowAcad('${a}')">${a === 'eng' ? '영어' : '국어'}</button>`).join('')}</div>` : '';
+  const series = pTestSeries(s).filter(t => t.acad === ac);   // 그 과목 테스트만
   const nameCnt = {}; series.forEach(t => nameCnt[t.name] = (nameCnt[t.name] || 0) + 1);
   series.forEach(t => { if (nameCnt[t.name] > 1) t.name += t.acad === 'eng' ? ' (영어)' : ' (국어)'; });
   // B. 테스트 카드 — 한눈에
@@ -8920,7 +8941,7 @@ function pRenderGrowth(s) {
   for (let d = 1; d <= days; d++) {
     const date = `${ym}-${String(d).padStart(2, '0')}`;
     let dayStars = 0;
-    const lv = ['eng', 'kor'].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) dayStars += +h.stars || 0; return h && h.level; }).filter(Boolean);
+    const lv = [ac].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) dayStars += +h.stars || 0; return h && h.level; }).filter(Boolean);
     stars += dayStars;
     let c = '';
     if (lv.length) { rec++; c = lv.includes('none') ? 'm' : lv.every(x => x === 'high') ? 'd' : 'p'; if (c === 'd') done++; else if (c === 'p') part++; else miss++; }
@@ -8929,17 +8950,17 @@ function pRenderGrowth(s) {
   // 요약: '0일 모두 완료'처럼 0이 크게 보이지 않게 — 기록한 날 중 완료·일부·미제출 비율로
   const seg = (n, cls) => n ? `<i class="${cls}" style="flex:${n}"></i>` : '';
   const sum = rec
-    ? `<div class="ph-calsum2"><div class="t"><b>과제 ${rec}일</b> 중<span class="star">★${stars} 스티커</span></div>
+    ? `<div class="ph-calsum2"><div class="t"><b>과제 ${rec}일</b> 중${stars ? `<span class="star">★${stars} 스티커</span>` : ''}</div>
         <div class="n">${done ? `<span><i class="d"></i>완료 ${done}</span>` : ''}${part ? `<span><i class="p"></i>일부 ${part}</span>` : ''}${miss ? `<span><i class="m"></i>미제출 ${miss}</span>` : ''}</div>
         <div class="bar">${seg(done, 'd')}${seg(part, 'p')}${seg(miss, 'm')}</div></div>`
     : `<div class="ph-calsum2"><div class="t"><span class="none">아직 이번 달 과제 기록이 없어요</span>${stars ? `<span class="star">★${stars} 스티커</span>` : ''}</div></div>`;
-  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="이전 달">‹</button><h3>${M}월 과제</h3><button onclick="pCalMove(1)" aria-label="다음 달">›</button></div>
+  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="이전 달">‹</button><h3>${M}월 ${acads.length > 1 ? acName + ' ' : ''}과제</h3><button onclick="pCalMove(1)" aria-label="다음 달">›</button></div>
     ${sum}
     <div class="ph-cal">${['월','화','수','목','금','토','일'].map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
     <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span><span><em class="star">★</em> 칭찬 스티커</span></div></div>`;
-  box.innerHTML = pSubHead('성장 기록') + (series.length
+  box.innerHTML = pSubHead('성장 기록') + acSeg + (series.length
     ? `<div class="ph-card"><h3>최근 테스트 <small>누르면 흐름을 볼 수 있어요</small></h3><div class="ph-tgrid">${cards}</div></div>${bars}`
-    : `<div class="ph-card"><div class="ph-empty big">아직 테스트 기록이 없어요</div></div>`) + cal;
+    : `<div class="ph-card"><div class="ph-empty big">아직 ${acads.length > 1 ? acName + ' ' : ''}테스트 기록이 없어요</div></div>`) + cal;
 }
 function pRenderHistory(s) {
   const box = document.getElementById('pReviewBody'); if (!box) return;
@@ -9726,7 +9747,7 @@ function pvLink(t) {
 }
 function pvClean(o) { return JSON.parse(JSON.stringify(o, (k, v) => v === undefined ? null : v)); }
 function pvPubStudent(s) {
-  const keep = ['id','name','grade','eng','kor','eLv','eSub','eSpec','kLv','kLv2','kSub','kSpec','teacherWord','birth','status','eTasks','kTasks','eExtraBook','schedule'];
+  const keep = ['id','name','grade','eng','kor','eLv','eSub','eSpec','kLv','kLv2','kSub','kSpec','teacherWord','birth','status','eTasks','kTasks','eExtraBook','eExtraBook2','eExtraHw','eExtraHw2','schedule'];
   const o = {}; keep.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; });
   return pvClean(o);
 }
