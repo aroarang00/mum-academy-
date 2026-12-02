@@ -2429,7 +2429,7 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .msg-panel-ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9990;
   opacity:0;pointer-events:none;transition:opacity .25s}
 .msg-panel-ov.show{opacity:1;pointer-events:auto}
-.msg-alert-popup{position:fixed;top:0;right:0;width:380px;max-width:100vw;height:100vh;
+.msg-alert-popup{position:fixed;top:0;right:0;width:380px;max-width:100vw;height:100vh;height:100dvh;
   background:var(--bg);z-index:9991;display:flex;flex-direction:column;
   transform:translateX(100%);transition:transform .25s ease;
   box-shadow:-8px 0 32px rgba(0,0,0,.15)}
@@ -2445,7 +2445,7 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .msg-panel-x{background:none;border:none;font-size:24px;color:var(--t4);
   cursor:pointer;line-height:1;padding:0 4px}
 .msg-panel-body{flex:1;overflow-y:auto;padding:16px}
-.msg-panel-foot{flex-shrink:0;display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--bd)}
+.msg-panel-foot{flex-shrink:0;display:flex;gap:8px;padding:12px 16px;padding-bottom:max(12px, env(safe-area-inset-bottom));border-top:1px solid var(--bd)}
 .msg-panel-foot button{flex:1;padding:9px;border-radius:8px;border:1px solid var(--bd);
   background:#fff;font-size:12px;cursor:pointer;font-family:inherit;color:var(--t2)}
 .msg-sec-lbl{font-size:11px;font-weight:800;color:var(--t4);letter-spacing:.05em;
@@ -3453,7 +3453,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <aside class="nb-preview">
             <div class="nb-card nb-pv-card">
               <h3>완성 문자</h3>
-              <div class="nb-chat"><div class="nb-bubble dim" id="nbBubble">왼쪽에서 아이를 선택하면 문자가 여기에 만들어져요.</div></div>
+              <div class="nb-chat"><div class="nb-bubble dim" id="nbBubble">아이를 선택하면 문자가 여기에 만들어져요.</div></div>
               <div class="nb-acts">
                 <button class="nb-btn soft" onclick="nbSave()">저장</button>
                 <button class="nb-btn pen" onclick="nbSaveCopy()">저장하고 복사</button>
@@ -7970,7 +7970,7 @@ function nbMessage(s, d, acad) {
 function nbRenderPreview() {
   const b = document.getElementById('nbBubble'); if (!b) return;
   const c = nbCur();
-  if (!c) { b.className = 'nb-bubble dim'; b.textContent = '왼쪽에서 아이를 선택하면 문자가 여기에 만들어져요.'; return; }
+  if (!c) { b.className = 'nb-bubble dim'; b.textContent = '아이를 선택하면 문자가 여기에 만들어져요.'; return; }
   b.className = 'nb-bubble'; b.textContent = nbMessage(c.s, c.d, _nbAcad);
 }
 
