@@ -1607,7 +1607,20 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-calsum small{font-size:15px;color:var(--t3)}
 .ph-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
 .ph-cal b{font-size:13px;color:var(--t4);font-weight:700}
-.ph-cal span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;background:#F1EEE8;color:var(--t4);font-weight:700;font-size:14px}
+.ph-cal span{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#F1EEE8;color:var(--t4);font-weight:700;font-size:14px;line-height:1.1}
+.ph-cal span i{font-style:normal}
+.ph-cal span em{font-style:normal;font-size:11px;font-weight:800;color:#C98A00;margin-top:1px}
+.ph-cal span.d em{color:#FFE27A}.ph-cal span.p em{color:#7A5200}.ph-cal span.m em{color:#7A1F1C}
+.ph-calsum2{margin:8px 0 12px}
+.ph-calsum2 .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;color:var(--t3)}
+.ph-calsum2 .t b{font-size:22px;font-weight:900;color:var(--t1);letter-spacing:-.02em}
+.ph-calsum2 .t .star{margin-left:auto;font-size:16px;font-weight:800}
+.ph-calsum2 .t .none{font-size:15px;color:var(--t4)}
+.ph-calsum2 .n{display:flex;gap:12px;flex-wrap:wrap;font-size:15px;font-weight:700;color:var(--t2);margin-top:6px}
+.ph-calsum2 .n i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:0}
+.ph-calsum2 .n i.d,.ph-calsum2 .bar i.d{background:#3D7A4A}.ph-calsum2 .n i.p,.ph-calsum2 .bar i.p{background:#F4C84A}.ph-calsum2 .n i.m,.ph-calsum2 .bar i.m{background:#E7A3A0}
+.ph-calsum2 .bar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin-top:8px;background:#F1EEE8}
+.ph-legend em.star{font-style:normal;font-weight:800}
 .ph-cal span.d{background:#3D7A4A;color:#fff}.ph-cal span.p{background:#F4C84A;color:#3A2B00}.ph-cal span.m{background:#E7A3A0;color:#5A1210}
 .ph-cal span.x{background:none}.ph-cal span.today{outline:2px solid #3D2B1F;outline-offset:1px}
 .ph-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--t3);margin-top:12px}
@@ -8900,18 +8913,27 @@ function pRenderGrowth(s) {
   const ym = _pCalMonth || todayISO().slice(0, 7);
   const [Y, M] = ym.split('-').map(Number);
   const days = new Date(Y, M, 0).getDate(), first = (new Date(Y, M - 1, 1).getDay() + 6) % 7;
-  let done = 0, rec = 0, stars = 0, cells = '';
+  let done = 0, part = 0, miss = 0, rec = 0, stars = 0, cells = '';
   for (let d = 1; d <= days; d++) {
     const date = `${ym}-${String(d).padStart(2, '0')}`;
-    const lv = ['eng', 'kor'].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) stars += +h.stars || 0; return h && h.level; }).filter(Boolean);
+    let dayStars = 0;
+    const lv = ['eng', 'kor'].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) dayStars += +h.stars || 0; return h && h.level; }).filter(Boolean);
+    stars += dayStars;
     let c = '';
-    if (lv.length) { rec++; c = lv.includes('none') ? 'm' : lv.every(x => x === 'high') ? 'd' : 'p'; if (c === 'd') done++; }
-    cells += `<span class="${c}${date === todayISO() ? ' today' : ''}">${d}</span>`;
+    if (lv.length) { rec++; c = lv.includes('none') ? 'm' : lv.every(x => x === 'high') ? 'd' : 'p'; if (c === 'd') done++; else if (c === 'p') part++; else miss++; }
+    cells += `<span class="${c}${date === todayISO() ? ' today' : ''}"><i>${d}</i>${dayStars ? `<em>★${dayStars > 1 ? dayStars : ''}</em>` : ''}</span>`;
   }
+  // 요약: '0일 모두 완료'처럼 0이 크게 보이지 않게 — 기록한 날 중 완료·일부·미제출 비율로
+  const seg = (n, cls) => n ? `<i class="${cls}" style="flex:${n}"></i>` : '';
+  const sum = rec
+    ? `<div class="ph-calsum2"><div class="t"><b>과제 ${rec}일</b> 중<span class="star">★${stars} 스티커</span></div>
+        <div class="n">${done ? `<span><i class="d"></i>완료 ${done}</span>` : ''}${part ? `<span><i class="p"></i>일부 ${part}</span>` : ''}${miss ? `<span><i class="m"></i>미제출 ${miss}</span>` : ''}</div>
+        <div class="bar">${seg(done, 'd')}${seg(part, 'p')}${seg(miss, 'm')}</div></div>`
+    : `<div class="ph-calsum2"><div class="t"><span class="none">아직 이번 달 과제 기록이 없어요</span>${stars ? `<span class="star">★${stars} 스티커</span>` : ''}</div></div>`;
   const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="이전 달">‹</button><h3>${M}월 과제</h3><button onclick="pCalMove(1)" aria-label="다음 달">›</button></div>
-    <div class="ph-calsum"><div><strong>${done}</strong><small>일 모두 완료 · 과제 ${rec}일</small></div><div><strong class="star">★${stars}</strong><small> 스티커</small></div></div>
+    ${sum}
     <div class="ph-cal">${['월','화','수','목','금','토','일'].map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
-    <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span></div></div>`;
+    <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span><span><em class="star">★</em> 칭찬 스티커</span></div></div>`;
   box.innerHTML = pSubHead('성장 기록') + (series.length
     ? `<div class="ph-card"><h3>최근 테스트 <small>누르면 흐름을 볼 수 있어요</small></h3><div class="ph-tgrid">${cards}</div></div>${bars}`
     : `<div class="ph-card"><div class="ph-empty big">아직 테스트 기록이 없어요</div></div>`) + cal;
