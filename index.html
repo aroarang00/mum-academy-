@@ -7275,7 +7275,7 @@ function nbSaved(sid, acad) {
   const r = nbRVRec(sid, acad);
   const rvDone = !!(r && (r.comment || (r.score !== undefined && r.score !== null) || (r.tags || []).length || (r.good || []).length || (r.home || []).length || Object.values(r.tests || {}).some(Boolean)));
   const h = nbHWRec(sid, acad);
-  return rvDone || !!(h && h.level) || !!(r && r.read);
+  return rvDone || !!(h && (h.level || +h.stars > 0)) || !!(r && r.read);
 }
 function nbStatus(sid, acad) {
   const d = _nbDrafts[nbKey(sid, acad)];
@@ -7536,16 +7536,17 @@ function nbCur() {
    '저장'을 누르면 임시본은 지움. 다른 기기와는 공유 안 함(이 기기에만). 7일 지난 임시본은 버림 */
 const NB_LOCAL_KEY = 'muem_nb_drafts_v1';
 let _nbLocalT = null;
-function nbLocalSave() {
+function nbLocalSave(now) {   // now=true: 바로 (저장 직후 앱을 닫아도 임시본이 남아 '작성 중'으로 되살아나지 않게)
   clearTimeout(_nbLocalT);
-  _nbLocalT = setTimeout(() => {
+  const run = () => {
     const out = {};
     Object.entries(_nbDrafts).forEach(([k, d]) => { if (d && d.dirty) out[k] = { d, at: d._at || Date.now() }; });
     const write = o => { if (Object.keys(o).length) localStorage.setItem(NB_LOCAL_KEY, JSON.stringify(o)); else localStorage.removeItem(NB_LOCAL_KEY); };
     try { write(out); }
     catch (e) { try { Object.values(out).forEach(x => x.d = { ...x.d, images: [] }); write(out); } catch (e2) {} }   // 공간이 모자라면 사진 빼고
     nbDraftNoteSync();
-  }, 300);
+  };
+  if (now) run(); else _nbLocalT = setTimeout(run, 300);
 }
 function nbLocalLoad() {
   try {
@@ -7616,6 +7617,9 @@ document.addEventListener('input', ev => {
   if (!ed || !ed.contains(ev.target)) return;
   const k = ev.target.dataset.k; if (!k) return;
   const c = nbCur(); if (!c) return;
+  // 글자가 그대로면 고친 게 아님 — 저장은 앞뒤 빈칸·줄바꿈을 잘라 두는데, 아이폰 한글 키보드가 '저장'을 누른 뒤
+  // 마지막 글자를 한 번 더 보내면 '화면 글 ≠ 저장 글'로 보여 '작성 중'으로 되돌아가던 문제
+  if (String(c.d[k] ?? '').trim() === ev.target.value.trim()) return;
   c.d[k] = ev.target.value;
   if (k === 'comment') { const n = document.getElementById('nbCnt'); if (n) n.textContent = ev.target.value.length + ' / 500자'; }
   nbTouch(c);
@@ -7714,16 +7718,17 @@ function nbSave(silent) {
   const taskVals = {}, evalVals = [];
   nbTasksOf(s).forEach(k => { const v = d['t_' + k]; if (v) { taskVals[k] = v; if (v !== 'none' && k !== 'write') evalVals.push(v); } });
   const level = nbDeriveLevel(evalVals);
-  if (+d.stars > 0 && !level) { showToast('스티커를 주려면 과제 평가도 해 주세요'); return false; }
+  const anyTask = Object.keys(taskVals).length > 0;   // '없음'(오늘 과제 없음)도 고른 것
+  // 칭찬 스티커는 과제와 상관없이 줄 수 있음 — 과제 기록 칸에 같이 저장되므로 스티커만 있어도 기록을 만듦
   // 과제 (과목별로 따로 저장 — 학부모 페이지가 eng/kor 둘 다 읽음)
   {
     const day = hwDB[date] || (hwDB[date] = {});
     const old = day[sid];
     // 구버전(과목 구분 없는) 기록은 새 구조로 옮기기
     if (acad === 'eng' && old && old.comp !== undefined && !old.eng && !old.kor) day[sid] = {};
-    if (level || taskVals.write) {
+    if (level || anyTask || +d.stars > 0) {
       day[sid] = day[sid] || {};
-      day[sid][acad] = { comp: level ? level !== 'none' : true, level: level || '', stars: +d.stars || 0, note: d.note.trim(),
+      day[sid][acad] = { comp: level ? level !== 'none' : anyTask, level: level || '', stars: +d.stars || 0, note: d.note.trim(),
         tasks: taskVals,
         taskList: Object.keys(taskVals).filter(k => k !== 'write' && taskVals[k] !== 'none').map(k => {
           const lab = nbTypeOf('task', k)[1], bk = k === 'extra' ? (s.eExtraBook || '').trim() : '';
@@ -7779,7 +7784,7 @@ function nbSave(silent) {
   pushRV();
   pvSyncDay(sid, date);
   d.dirty = false;
-  nbLocalSave();
+  nbLocalSave(true);
   nbRenderList();
   if (!silent) showToast('저장했어요. 학부모 페이지에 바로 보여요');
   return true;
@@ -8775,7 +8780,7 @@ function pTodayCardHtml(s, today, acads) {
   const { h, r } = pDayParts(today, s.id, ac);
   const ts = r.ts || h.ts;
   const time = ts ? new Date(ts).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : '';
-  const lv = P_LEVEL[h.level];
+  const lv = P_LEVEL[h.level] || (!h.level && h.tasks && Object.keys(h.tasks).some(k => k !== 'write') && Object.entries(h.tasks).every(([k, v]) => k === 'write' || v === 'none') ? ['없음', ''] : null);
   const t0 = (r.testList || [])[0];
   const score = t0 ? [t0[0].replace(/\s*\d+회$/, ''), t0[1]] : (r.score !== undefined && r.score !== null ? ['테스트', `${r.score}/${r.total || 100}`] : null);
   const memo = (r.comment || '').trim() || (r.good || [])[0] || '';
