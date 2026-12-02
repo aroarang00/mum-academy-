@@ -3104,7 +3104,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
             <button class="btn btn-ghost" id="gradeUndoBtn" style="display:none" onclick="gradeUndo()">학년 되돌리기</button>
             <button class="btn btn-ghost" onclick="togglePLinks()">학부모 링크</button>
-            <button class="btn btn-ghost" onclick="gradeUpAll()">전체 학년 올리기</button>
+            <button class="btn btn-ghost" id="gradeUpBtn" style="display:none" onclick="gradeUpAll()">전체 학년 올리기</button>
             <button class="btn btn-br" onclick="openAddModal()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               학생 추가
@@ -5076,8 +5076,11 @@ function writeGrades(map, onDone) {
   updateStats(); renderStudents(); syncGradeUndo();
   (db.students || []).forEach(x => { if (map[x.id] !== undefined) pvSyncStudent(x); });
 }
+/* 새 학년도(1~3월)에만 '전체 학년 올리기' — 다른 달엔 실수로 누르지 않게 숨김 */
+function gradeUpSeason() { const m = new Date().getMonth() + 1; return m >= 1 && m <= 3; }
 function gradeUpAll() {
   if (_mumTeacher) return;
+  if (!gradeUpSeason()) { showToast('전체 학년 올리기는 1~3월에만 할 수 있어요'); return; }
   const list = (db.students || []).filter(x => x.status !== 'out');
   const up = list.filter(x => nextGrade(x.grade));
   const stay = list.filter(x => x.grade === '중3');
@@ -5113,6 +5116,8 @@ function syncGradeUndo() {
   const g = appSettings.gradeUp;
   const ok = g && g.prev && !g.undone && (Date.now() - new Date(g.at + 'T00:00:00')) < 14 * 86400000;
   b.style.display = ok && !_mumTeacher ? '' : 'none';
+  const u = document.getElementById('gradeUpBtn');
+  if (u) u.style.display = gradeUpSeason() && !_mumTeacher ? '' : 'none';
 }
 
 /* 통계 */
