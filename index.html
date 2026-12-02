@@ -5578,6 +5578,7 @@ function adminMark(sid, type, e) {
   }
   saveAtt();
   renderAttList();
+  try { renderTodaySchedule(); } catch(e) {}
 }
 
 /* ═══════════════════════════════════
@@ -9719,12 +9720,14 @@ function renderTodaySchedule() {
   // ── 오늘 등원 예정 (미등원 학생만) ──
   const attRecs = attDB[todayKey] || {};
   const isToday = todayKey === attDate;
-  const notArrived = scheduled.filter(s => !(attRecs[s.id] && attRecs[s.id].inTime));
+  // 등원했거나 결석 처리한 아이는 '등원 예정'에서 뺌
+  const notArrived = scheduled.filter(s => !(attRecs[s.id] && (attRecs[s.id].inTime || attRecs[s.id].absent)));
+  const absN = scheduled.filter(s => attRecs[s.id] && attRecs[s.id].absent && !attRecs[s.id].inTime).length;
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
 
   if (countEl) {
     countEl.textContent = scheduled.length
-      ? (notArrived.length ? `${notArrived.length}명 미등원` : '전원 등원 완료')
+      ? (notArrived.length ? `${notArrived.length}명 미등원` : (absN ? `등원 완료 · 결석 ${absN}명` : '전원 등원 완료'))
       : '';
   }
 
@@ -9732,7 +9735,7 @@ function renderTodaySchedule() {
     listEl.innerHTML = '<div class="sched-empty">오늘 스케줄에 등록된 학생이 없습니다</div>';
     if (schedBox) schedBox.classList.add('collapsed');
   } else if (!notArrived.length) {
-    listEl.innerHTML = '<div class="sched-done">✅ 오늘 등원 완료!</div>';
+    listEl.innerHTML = `<div class="sched-done">✅ 오늘 등원 완료!${absN ? ` (결석 ${absN}명)` : ''}</div>`;
     if (schedBox) schedBox.classList.add('collapsed');
   } else {
     if (schedBox) schedBox.classList.remove('collapsed');
