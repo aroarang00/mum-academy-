@@ -7396,9 +7396,11 @@ function nbIsMakeup(sid, date) { return !!((_nbMakeup[date || _nbDate] || {})[si
 /* 오늘 목록에 들어가는 이유 — '' 이면 오늘 아님 */
 function nbTodayWhy(s, date) {
   date = date || _nbDate;
+  const a = ((typeof attDB !== 'undefined' && attDB[date]) || {})[s.id];
+  // 출석부에서 결석 처리한 아이는 오늘 목록에서 뺌 — 이미 피드백을 써 둔 경우만 남김(이름 검색으로는 언제나 찾을 수 있음)
+  if (a && a.absent && !a.inTime && !nbIsMakeup(s.id, date)) return nbAt(date, _nbAcad, () => nbSaved(s.id, _nbAcad)) ? 'saved' : '';
   if (nbSchedTime(s, date)) return 'sched';
   if (nbIsMakeup(s.id, date)) return 'makeup';
-  const a = ((typeof attDB !== 'undefined' && attDB[date]) || {})[s.id];
   if (a && a.inTime && !a.absent && !nbOtherAcadDay(s, date)) return 'att';
   if (nbAt(date, _nbAcad, () => nbSaved(s.id, _nbAcad))) return 'saved';
   return '';
@@ -7452,7 +7454,7 @@ function nbRenderList() {
     const a = att[s.id];
     const attTxt = nbOtherAcadDay(s, _nbDate) ? '' : a?.absent ? '결석' : a?.inTime ? '출석' : '';
     const t = nbSchedTime(s, _nbDate);
-    const extra = why[s.id] === 'makeup' ? '보강' : (useSched && !why[s.id] ? '오늘 수업 아님' : '');
+    const extra = why[s.id] === 'makeup' ? '보강' : (useSched && !why[s.id] && !(a && a.absent) ? '오늘 수업 아님' : '');
     const sub = [t, extra, nbStage(s, _nbAcad) || '교재 정보 없음', attTxt].filter(Boolean).join(' · ');
     return `<li><button data-id="${nbEsc(s.id)}" aria-current="${s.id == _nbSid}" onclick="nbPick(this.dataset.id)"><b>${nbEsc(s.name)}</b><small>${nbEsc(sub)}</small><span class="nb-tag ${cls}">${lbl}</span></button></li>`;
   }).join('') : `<li class="nb-note" style="padding:12px">${!all.length ? '이 과목 명단에 아이가 없어요. 학생 명단에서 먼저 추가해 주세요.'
