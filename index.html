@@ -7175,7 +7175,7 @@ const NB_GOOD = {
 };
 const NB_HOME = {
   eng: ['과제를 미리 해 두도록 한 번만 챙겨 주세요.','소리 내어 읽는 걸 한 번만 들어 주세요.','다음 테스트 전에 단어를 한 번만 같이 봐 주세요.','과제 노트를 가방에 넣었는지 확인 부탁드려요.','지금처럼 꾸준히만 지켜봐 주시면 충분해요.'],
-  kor: ['과제를 미리 해 두도록 한 번만 챙겨 주세요.','읽은 책 이야기를 한 번 나눠 주세요.','다 쓴 글을 같이 읽어 보고 칭찬 한마디 해 주세요.','어휘숙제를 한 번만 같이 확인해 주세요.','지금처럼 꾸준히만 지켜봐 주시면 충분해요.']
+  kor: ['과제를 미리 해 두도록 한 번만 챙겨 주세요.','읽은 책 이야기를 한 번 나눠 주세요.','다 쓴 글을 같이 읽어 보고 칭찬 한마디 해 주세요.','교재 과제를 한 번만 같이 확인해 주세요.','지금처럼 꾸준히만 지켜봐 주시면 충분해요.']
 };
 /* ── 학원 정보 (문자 머리말·지점 이름·전화) — 설정이 없으면 대치캠퍼스 값 ── */
 const AC_DEFAULT = { fullName: '뮤엠영어 · 폴리오국어논술', campus: '대치캠퍼스', phone: '02-555-0904', brandEng: '뮤엠영어대치', brandKor: '폴리오국어논술대치', short: '뮤엠대치' };
@@ -7314,9 +7314,9 @@ const NB_KINDS = {
             opt: [['word','단어 테스트','📝'],['speech','Speech Test','🎤']],
             setKey: 'nbTestTypes', stuKey: 'eTests', def: { word: true }, noun: '테스트', ex: 'Listening Test' }
   },
-  /* 국어: 과제만 고정. 어휘숙제(처음엔 켜짐)·글쓰기 수업은 아이마다 넣고 뺌 / 어휘 테스트(처음엔 켜짐)·한국사 테스트도 아이마다 */
+  /* 국어: 과제만 고정. 교재 과제(예전 '어휘숙제', 처음엔 켜짐 — 줄 이름은 학생 정보 '과제 교재' 이름)·글쓰기 수업은 아이마다 넣고 뺌 / 어휘 테스트(처음엔 켜짐)·한국사 테스트도 아이마다 */
   kor: {
-    task: { fixed: [['task','과제','📝']], opt: [['vocab','어휘숙제','📖'],['write','글쓰기 수업','✍️']],
+    task: { fixed: [['task','과제','📝']], opt: [['vocab','교재 과제','📖'],['write','글쓰기 수업','✍️']],
             setKey: 'nbTaskTypesKor', stuKey: 'kTasks', def: { vocab: true }, noun: '과제', ex: '독서록' },
     test: { fixed: [], opt: [['vocabT','어휘 테스트','📝'],['hist','한국사 테스트','📝']],
             setKey: 'nbTestTypesKor', stuKey: 'kTests', def: { vocabT: true }, noun: '테스트', ex: '맞춤법 테스트' }
@@ -7356,7 +7356,7 @@ function nbItems(acad, kind) {
   if (!list) return nbDefaultItems(acad, kind);
   const seen = new Set();
   return ok.filter(t => !seen.has(t.id) && seen.add(t.id)).map(t => ({
-    id: String(t.id), name: String(t.name).trim(), icon: t.icon || (kind === 'task' ? '✏️' : '📝'),
+    id: String(t.id), name: (acad === 'kor' && kind === 'task' && t.id === 'vocab' && String(t.name).trim() === '어휘숙제') ? '교재 과제' : String(t.name).trim(), icon: t.icon || (kind === 'task' ? '✏️' : '📝'),
     mode: ['all', 'on', 'off', 'none'].includes(t.mode) ? t.mode : 'off', custom: !!t.custom
   }));
 }
@@ -7386,12 +7386,13 @@ function nbPickable(kind, acad) { const a = acad || _nbAcad; return nbItems(a, k
 /* 이 아이에게 보이는 종류 (모든 아이 + 이 아이에게 켠 것) */
 /* 영어 '추가 과제'는 기본 정보에 추가 교재를 적은 아이에게만 (교재 이름이 곧 켜고 끄는 스위치) */
 const nbBookTask = (kind, a, id) => kind === 'task' && a === 'eng' && (id === 'extra' || id === 'extra2');
-const NB_BOOK_FIELD = { extra: 'eExtraBook', extra2: 'eExtraBook2' };   // 추가 교재는 2개까지
+const NB_BOOK_FIELD = { extra: 'eExtraBook', extra2: 'eExtraBook2', vocab: 'kSub' };   // 영어 추가 교재 2개까지 + 국어 과제 교재
 const NB_BOOK_HW = { extra: 'eExtraHw', extra2: 'eExtraHw2' };          // 그 교재로 과제 체크할지 (안 정했으면 체크함)
 function nbExtraBook(s, k) { return String((s && s[NB_BOOK_FIELD[k]]) || '').trim(); }
 function nbExtraOn(s, k) { return !!nbExtraBook(s, k) && !(s && s[NB_BOOK_HW[k]] === false); }
 /* 과제 줄·문자에 쓰는 이름 — 추가 교재 과제는 교재 이름 그대로 */
-function nbTaskLabel(k, book) { return (k === 'extra' || k === 'extra2') && String(book || '').trim() ? String(book).trim() : nbTypeOf('task', k)[1]; }
+function nbTaskLabel(k, book, acad) { return (k === 'extra' || k === 'extra2' || k === 'vocab') && String(book || '').trim() ? String(book).trim() : nbTypeOf('task', k, acad)[1]; }
+const nbHasBook = k => k === 'extra' || k === 'extra2' || k === 'vocab';
 function nbShown(s, kind, acad) {
   const a = acad || _nbAcad, on = nbOn(s, kind, a);
   const out = nbItems(a, kind).filter(t => nbBookTask(kind, a, t.id) ? t.mode !== 'none' && nbExtraOn(s, 'extra')
@@ -7440,7 +7441,7 @@ function nbKindHtml(s, d, kind) {
   const K = nbK(kind), fixed = nbFixedIds(kind), shown = nbShown(s, kind);
   const rows = shown.map(k => {
     const book = nbBookTask(kind, _nbAcad, k);
-    const [, lab0] = nbTypeOf(kind, k), lab = book ? nbTaskLabel(k, nbExtraBook(s, k)) : lab0;
+    const [, lab0] = nbTypeOf(kind, k), lab = (book || (kind === 'task' && nbHasBook(k))) ? nbTaskLabel(k, nbExtraBook(s, k)) : lab0;
     const hide = fixed.includes(k) || book ? '' : `<button type="button" class="nb-hide" onclick="nbShowType('${kind}','${k}',false)" title="이 아이에게서 숨기기" aria-label="${nbEsc(lab)} 숨기기">✕</button>`;
     const label = `<span>${nbEsc(lab)}${hide}</span>`;
     if (kind === 'task') {
@@ -7517,7 +7518,7 @@ function nbLoadDraft(sid, acad) {
     tags: [...(r.tags || [])], comment: r.comment || '', journal: r.journal || '', notice: r.notice || '',
     good: [...(r.good || [])], home: [...(r.home || [])], goodFree: '', homeFree: '',
     images: imgs, dirty: false,
-    testList: r.testList || null, extraBook: h.extraBook || '', extraBook2: h.extraBook2 || '', ts: r.ts || h.ts || ''
+    testList: r.testList || null, extraBook: h.extraBook || '', extraBook2: h.extraBook2 || '', vocabBook: h.vocabBook || '', ts: r.ts || h.ts || ''
   };
 }
 function nbDraft(sid, acad) {
@@ -7961,7 +7962,7 @@ function nbMessage(s, d, acad) {
       if (k === 'write') { const w = (d.writeText || '').trim(); L.push(`✍️ 오늘은 글쓰기 수업도 함께 했어요.${w ? ` (${w})` : ''}`); return; }
       realTasks.push(v);
       const [, , ico] = nbTypeOf('task', k);
-      const ebk = (d._hist ? (k === 'extra2' ? d.extraBook2 : d.extraBook) : nbExtraBook(s, k)) || '';
+      const ebk = (d._hist ? (k === 'extra2' ? d.extraBook2 : k === 'vocab' ? d.vocabBook : d.extraBook) : nbExtraBook(s, k)) || '';
       const lab = nbTaskLabel(k, ebk), bk = '';
       L.push(`${ico} ${E(lab)}${bk}: ${(EN ? NB_EVAL_MSG_EN : NB_EVAL_MSG)[v]}`);
     });
@@ -8018,10 +8019,11 @@ function nbSave(silent) {
       day[sid][acad] = { comp: level ? level !== 'none' : anyTask, level: level || '', stars: +d.stars || 0, note: d.note.trim(),
         tasks: taskVals,
         taskList: Object.keys(taskVals).filter(k => k !== 'write' && taskVals[k] !== 'none').map(k => {
-          return [nbTaskLabel(k, (k === 'extra' || k === 'extra2') ? nbExtraBook(s, k) : ''), taskVals[k]];
+          return [nbTaskLabel(k, nbHasBook(k) ? nbExtraBook(s, k) : '', acad), taskVals[k]];
         }),
         extraBook: acad === 'eng' && taskVals.extra ? nbExtraBook(s, 'extra') : '',
         extraBook2: acad === 'eng' && taskVals.extra2 ? nbExtraBook(s, 'extra2') : '',
+        vocabBook: acad === 'kor' && taskVals.vocab ? nbExtraBook(s, 'vocab') : '',
         writeText: taskVals.write ? (d.writeText || '').trim() : '', ts: now };
     } else if (day[sid]) {
       delete day[sid][acad];
@@ -8685,7 +8687,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   let tasks = [];
   if (Array.isArray(h.taskList)) tasks = h.taskList;
   else if (h.tasks) tasks = Object.entries(h.tasks).filter(([k, v]) => k !== 'write' && v !== 'none')
-    .map(([k, v]) => [(k === 'extra' || k === 'extra2') && (k === 'extra2' ? h.extraBook2 : h.extraBook) ? (k === 'extra2' ? h.extraBook2 : h.extraBook) : nbAt(date, acad, () => nbTypeOf('task', k)[1]), v]);
+    .map(([k, v]) => { const bk = k === 'extra2' ? h.extraBook2 : k === 'extra' ? h.extraBook : k === 'vocab' ? h.vocabBook : ''; return [bk || nbAt(date, acad, () => nbTypeOf('task', k, acad)[1]), v]; });
   else if (h.level) tasks = [['과제', ({ high: 'done', mid: 'part', low: 'part', none: 'miss' })[h.level]]];
   if (r.read) parts.push(`<div class="p-fb-line"><span>📚 읽은 책</span><b>${nbEsc(r.read)}</b></div>`);
   const EN = acad === 'eng', E = EN ? enLab : (x => x);
