@@ -4450,6 +4450,7 @@ function settingsFromServer(val) {
     appSettings = { ...val };
   }
   try { localStorage.setItem(APPSET_KEY, JSON.stringify(appSettings)); } catch(e) {}
+  try { nbPurgeRemovedItems(); } catch(e) {}
   syncJournalSetting();
   try { applyAcademyInfo(); } catch(e) {}
   // 피드백 화면이 열려 있으면 바뀐 목록으로 다시 그림 (쓰던 글은 초안에 있어서 안 사라짐)
@@ -7177,10 +7178,22 @@ function nbDefaultItems(acad, kind) {
     // 지금 새로 만드는 항목은 appSettings.items(서버 공유)에 들어감
   ];
 }
+const NB_REMOVED_ITEMS = ['알파벳 대소문자 익혀오기'];   // 원장님이 없애 달라고 한 항목 (기기에 남아 있어도 안 보이게)
+function nbPurgeRemovedItems() {
+  const it = appSettings && appSettings.items; if (!it) return;
+  let changed = false;
+  Object.keys(it).forEach(k => {
+    const list = Array.isArray(it[k]) ? it[k] : (it[k] && typeof it[k] === 'object' ? Object.values(it[k]) : null);
+    if (!list) return;
+    const keep = list.filter(t => !(t && NB_REMOVED_ITEMS.includes(String(t.name || '').trim())));
+    if (keep.length !== list.length) { it[k] = keep; changed = true; }
+  });
+  if (changed) { try { saveAppSettings(); } catch(e) {} }
+}
 function nbItems(acad, kind) {
   const saved = ((appSettings.items || {})[acad + '.' + kind]);
   const list = Array.isArray(saved) ? saved : (saved && typeof saved === 'object' ? Object.values(saved) : null);   // Firebase가 배열을 객체로 돌려줄 때도
-  const ok = (list || []).filter(t => t && t.id && String(t.name || '').trim());
+  const ok = (list || []).filter(t => t && t.id && String(t.name || '').trim() && !NB_REMOVED_ITEMS.includes(String(t.name).trim()));
   if (!list) return nbDefaultItems(acad, kind);
   const seen = new Set();
   return ok.filter(t => !seen.has(t.id) && seen.add(t.id)).map(t => ({
@@ -7595,8 +7608,9 @@ function nbRenderEditor() {
       ${nbKindHtml(s, d, 'task')}
       <div class="nb-item"><span>칭찬 스티커</span>${nbSeg('stars', d.stars, [[0,'없음'],[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개']])}</div>
       <div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>
-      <div class="nb-item nb-notice"><span>📒 알림장<small class="nb-hint" style="display:block;font-weight:400">학부모님 첫 화면 맨 위 · 다음 수업까지 보여요</small></span>
-        <div><textarea class="nb-field" data-k="notice" rows="2" maxlength="300" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea><div id="nbNoticeAck" class="nb-hint" style="margin-top:4px"></div></div></div>
+      <div class="nb-item nb-notice"><span>📒 알림장</span>
+        <div><textarea class="nb-field" data-k="notice" rows="2" maxlength="300" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
+          <div class="nb-hint" style="margin-top:4px">학부모님 첫 화면 맨 위에 다음 수업까지 보여요 · 카톡 문자에도 들어가요</div><div id="nbNoticeAck" class="nb-hint" style="margin-top:2px"></div></div></div>
     </div>`}
     <div class="nb-sec"><h3>테스트 <span class="nb-hint">본 것만 적어요 · 안 본 칸은 비워 두세요</span></h3>
       <div class="nb-scoreguide">📊 점수는 <b>만점까지 같이</b> 적어 주세요 — 학부모 '성장 기록' 그래프가 100점 기준으로 바꿔 그려요<br>
