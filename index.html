@@ -3517,7 +3517,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="f-col"><label>메모</label><input id="fENote" placeholder="참고사항"></div>
         </div>
         <div class="f-row">
-          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(추가 과제용 · 선생님 화면과 같은 칸)</span></label><input id="fEExtra" placeholder="교재 이름"></div>
+          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(적으면 피드백에 '추가 과제' 칸이 생겨요)</span></label><input id="fEExtra" placeholder="교재 이름"></div>
           <div class="f-col"><label>하는 과제 <span style="font-weight:400;font-size:10px;color:var(--t4)">(체크하면 피드백에 평가 칸이 생겨요)</span></label><div id="fETaskChks" class="task-chks"></div></div>
         </div>
       </div>
@@ -7164,11 +7164,14 @@ function nbOn(s, kind, acad) {
   return { ...def, ...((s && s[nbK(kind, a).stuKey]) || {}) };
 }
 function nbFixedIds(kind, acad) { return nbItems(acad || _nbAcad, kind).filter(t => t.mode === 'all').map(t => t.id); }
-function nbPickable(kind, acad) { return nbItems(acad || _nbAcad, kind).filter(t => t.mode === 'on' || t.mode === 'off'); }
+function nbPickable(kind, acad) { const a = acad || _nbAcad; return nbItems(a, kind).filter(t => (t.mode === 'on' || t.mode === 'off') && !nbBookTask(kind, a, t.id)); }
 /* 이 아이에게 보이는 종류 (모든 아이 + 이 아이에게 켠 것) */
+/* 영어 '추가 과제'는 기본 정보에 추가 교재를 적은 아이에게만 (교재 이름이 곧 켜고 끄는 스위치) */
+const nbBookTask = (kind, a, id) => kind === 'task' && a === 'eng' && id === 'extra';
 function nbShown(s, kind, acad) {
   const a = acad || _nbAcad, on = nbOn(s, kind, a);
-  return nbItems(a, kind).filter(t => t.mode === 'all' || ((t.mode === 'on' || t.mode === 'off') && on[t.id])).map(t => t.id);
+  return nbItems(a, kind).filter(t => nbBookTask(kind, a, t.id) ? t.mode !== 'none' && !!String((s && s.eExtraBook) || '').trim()
+    : t.mode === 'all' || ((t.mode === 'on' || t.mode === 'off') && on[t.id])).map(t => t.id);
 }
 function nbTasksOf(s) { return nbShown(s, 'task'); }
 let _nbPicker = null;   // 'task' | 'test' — '+ 추가' 목록이 열려 있는지
@@ -7206,21 +7209,20 @@ function nbDelType(kind, k) {
 function nbKindHtml(s, d, kind) {
   const K = nbK(kind), fixed = nbFixedIds(kind), shown = nbShown(s, kind);
   const rows = shown.map(k => {
-    const [, lab] = nbTypeOf(kind, k);
-    const hide = fixed.includes(k) ? '' : `<button type="button" class="nb-hide" onclick="nbShowType('${kind}','${k}',false)" title="이 아이에게서 숨기기" aria-label="${nbEsc(lab)} 숨기기">✕</button>`;
+    const book = nbBookTask(kind, _nbAcad, k);
+    const [, lab0] = nbTypeOf(kind, k), lab = book ? `${lab0} (${String(s.eExtraBook || '').trim()})` : lab0;
+    const hide = fixed.includes(k) || book ? '' : `<button type="button" class="nb-hide" onclick="nbShowType('${kind}','${k}',false)" title="이 아이에게서 숨기기" aria-label="${nbEsc(lab)} 숨기기">✕</button>`;
     const label = `<span>${nbEsc(lab)}${hide}</span>`;
     if (kind === 'task') {
-      let extra = '';
-      if (k === 'extra') extra = `<div class="nb-item nb-persist"><span>추가 교재</span><div><input class="nb-field" value="${nbEsc(s.eExtraBook || '')}" placeholder="✏️ 눌러서 추가 교재 이름 입력" oninput="nbSetInfo('eExtraBook', this.value)"><div class="nb-persist-hint">✏️ 고치면 이 아이 정보에 저장돼요 · 다음에도 그대로 나와요</div></div></div>`;
       if (k === 'write') return `<div class="nb-item">${label}<div class="nb-cu">${nbSeg('t_write', d.t_write || '', [['y','오늘 했어요']])}<input class="nb-field" data-k="writeText" value="${nbEsc(d.writeText || '')}" placeholder="무엇을 썼는지 (선택) — 예: 주장하는 글"></div></div>`;
-      return extra + `<div class="nb-item">${label}${nbSeg('t_' + k, d['t_' + k] || '', NB_EVAL)}</div>`;
+      return `<div class="nb-item">${label}${nbSeg('t_' + k, d['t_' + k] || '', NB_EVAL)}</div>`;
     }
     if (k === 'cu') return `<div class="nb-item">${label}<div class="nb-cu">${nbSeg('x_cuN', d.x_cuN || '', [['1','1회'],['2','2회'],['3','3회'],['4','4회']])}<input class="nb-field" data-k="x_cu" value="${nbEsc(d.x_cu || '')}" placeholder="결과 (예: 18/25, 92점, 92%)"></div></div>`;
     if (k === 'word') return `<div class="nb-item">${label}<div class="nb-score"><input class="nb-field" data-k="x_word" value="${nbEsc(d.x_word || '')}" placeholder="예: 18/25, 92점, 92%" style="max-width:220px"></div></div>`;
     const ph = ({ speech: '예: 발음이 또렷했어요', vocabT: '예: 18/20, 90점, 90%', hist: '예: 17/20, 85점, 85%' })[k] || '예: 18/20, 85점, 85%';
     return `<div class="nb-item">${label}<input class="nb-field" data-k="x_${k}" value="${nbEsc(d['x_' + k] || '')}" placeholder="${ph}"></div>`;
   }).join('');
-  const hidden = nbTypes(kind).filter(t => !shown.includes(t[0]));
+  const hidden = nbTypes(kind).filter(t => !shown.includes(t[0]) && !nbBookTask(kind, _nbAcad, t[0]));
   const picker = _nbPicker !== kind ? '' : `<div class="nb-picker">
       <div class="nb-lbl" style="margin-top:0">이 아이에게 추가할 ${K.noun}</div>
       <div class="nb-phr">${hidden.length ? hidden.map(t => `<span class="nb-pw"><button type="button" onclick="nbShowType('${kind}','${t[0]}',true)">+ ${nbEsc(t[1])}</button>${t[3] ? `<button type="button" class="nb-x" onclick="nbDelType('${kind}','${t[0]}')" aria-label="${nbEsc(t[1])} 목록에서 지우기">✕</button>` : ''}</span>`).join('') : `<span class="nb-note">모두 추가돼 있어요</span>`}</div>
@@ -7511,6 +7513,7 @@ function nbRenderEditor() {
         ${isEng ? '' : `<label>두 번째 과정 <span class="nb-hint">함께 할 때만</span><select class="nb-field" onchange="nbSetInfo('kLv2', this.value, true)">${courseOptionsHtml('kor', s.kLv2, '선택 안 함')}</select></label>`}
         <label>과제 교재<input class="nb-field" value="${nbEsc(nbBook(s, _nbAcad))}" placeholder="교재 이름" oninput="nbSetInfo('${isEng ? 'eSub' : 'kSub'}', this.value)"></label>
         <label>특강 교재<input class="nb-field" value="${nbEsc((isEng ? s.eSpec : s.kSpec) || '')}" placeholder="있을 때만" oninput="nbSetInfo('${isEng ? 'eSpec' : 'kSpec'}', this.value)"></label>
+        ${isEng && nbItems('eng', 'task').some(t => t.id === 'extra' && t.mode !== 'none') ? `<label>추가 교재 <span class="nb-hint">적으면 아래 과제에 '추가 과제' 평가 칸이 생겨요</span><input class="nb-field" value="${nbEsc(s.eExtraBook || '')}" placeholder="있을 때만 (예: Grammar Inside 2)" oninput="nbSetInfo('eExtraBook', this.value.trim())" onchange="nbRenderEditor()"></label>` : ''}
         ${nbPickable('task').length ? `<div class="nb-chks"><span class="nb-hint">이 아이가 하는 과제 — 체크하면 평가 칸이 생겨요</span>${nbPickable('task').map(t => `<label class="nb-chk"><input type="checkbox" ${nbShown(s, 'task').includes(t.id) ? 'checked' : ''} onchange="nbShowType('task','${t.id}',this.checked)"> ${nbEsc(t.name)}</label>`).join('')}</div>` : ''}
       </div>
     </details>
