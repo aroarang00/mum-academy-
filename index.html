@@ -10101,8 +10101,16 @@ async function pvMakeLink(sid, renew) {
   if (old) _fdb.ref('pv/' + old).remove().catch(() => {});
   return t;
 }
+/* 부르는 이름 — 황지현 → 지현이, 김하나 → 하나 (한글 3자 이상이면 성 빼고, 받침 있으면 '이') */
+function callName(name) {
+  const n = String(name || '').trim();
+  if (!/^[가-힣]+$/.test(n)) return n;
+  const g = n.length >= 3 ? n.slice(1) : n;
+  const c = g.charCodeAt(g.length - 1) - 0xAC00;
+  return g + (c >= 0 && c % 28 ? '이' : '');
+}
 function pvShareText(s) {
-  return `[${acInfo().short}] ${s.name} 학부모님, 아래 링크를 누르면 ${s.name}의 수업 피드백을 보실 수 있어요.\n${pvLink(s.pvToken)}\n(가족끼리만 보시고 다른 분께는 보내지 마세요)`;
+  return `[${acInfo().short}] ${s.name} 학부모님, 아래 링크를 누르면 ${callName(s.name)}의 수업 피드백을 보실 수 있어요.\n${pvLink(s.pvToken)}\n(가족끼리만 보시고 다른 분께는 보내지 마세요)`;
 }
 function pvCopy(sid) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s || !s.pvToken) return;
