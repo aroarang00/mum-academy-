@@ -4423,9 +4423,28 @@ async function _loadFirebase() {
     }
   });
   fbWatch('templates', val => { if (val) replyTemplates = val; });
-  fbWatch('settings', val => {
-    if (val) { appSettings = Object.assign(appSettings, val); syncJournalSetting(); try { applyAcademyInfo(); } catch(e) {} }
-  });
+  fbWatch('settings', settingsFromServer);
+}
+/* ── 학원 설정(과제·테스트 종류, 예시 멘트, 과정, 일지 사용 등) — 서버가 기준 ──
+   예전: 받을 때 '덧붙이기'만 해서 다른 기기에서 지운 게 안 지워지고, 저장은 통째로 덮어써서 기기마다 목록이 달라졌음
+   이제: 처음 한 번만 이 기기에만 있던 칸을 서버에 올리고(작업 안 잃게), 그 뒤로는 서버 값으로 바꿈 */
+let _setFirstSync = true;
+function settingsFromServer(val) {
+  val = val || {};
+  if (_setFirstSync) {
+    _setFirstSync = false;
+    const missing = {};
+    Object.keys(appSettings || {}).forEach(k => { if (val[k] === undefined && appSettings[k] !== undefined && appSettings[k] !== null) missing[k] = appSettings[k]; });
+    if (Object.keys(missing).length && _fdb) _fdb.ref('settings').update(pvClean(missing)).catch(e => console.warn('설정 올리기 오류:', e));
+    appSettings = { ...appSettings, ...val };
+  } else {
+    appSettings = { ...val };
+  }
+  try { localStorage.setItem(APPSET_KEY, JSON.stringify(appSettings)); } catch(e) {}
+  syncJournalSetting();
+  try { applyAcademyInfo(); } catch(e) {}
+  // 피드백 화면이 열려 있으면 바뀐 목록으로 다시 그림 (쓰던 글은 초안에 있어서 안 사라짐)
+  try { if (document.getElementById('nb')?.classList.contains('active') && !document.activeElement?.closest?.('#nbEditor')) nbRenderEditor(); } catch(e) {}
 }
 
 /* 수업 일지 설정 토글 */
