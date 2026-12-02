@@ -4688,7 +4688,7 @@ function renderFeeAlert() {
   box.innerHTML = `<div class="fee-card">
     <div class="fee-head"><b>원비 알림</b><span>${badges}<button class="pl-x" onclick="toggleFee(false)">접기 ▴</button></span></div>
     ${rows.map(({ s, f }) => `<div class="fee-row ${f.state}">
-      <b>${esc(s.name)}</b><span class="fee-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>
+      <b>${esc(stuName(s))}</b><span class="fee-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>
       <span class="fee-when">${f.state === 'over' ? (f.manual ? '미납으로 표시됨' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 지남`) : (f.days === 0 ? '오늘 납부일' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 남음`)}</span>
       <span class="fee-amt">${won(f.amount)}</span>
       <button onclick="feeMarkPaid('${esc(s.id)}','${f.acad}')">오늘 납부 처리</button>
@@ -5144,7 +5144,7 @@ function updateStats() {
   document.getElementById('stEng').textContent    = s.filter(x=>x.eng).length;
   document.getElementById('stKor').textContent    = s.filter(x=>x.kor).length;
   document.getElementById('stUnpaid').textContent = up.length;
-  document.getElementById('stUnpaidSub').textContent = up.length ? up.map(x=>x.name).join(', ') : '';
+  document.getElementById('stUnpaidSub').textContent = up.length ? up.map(stuName).join(', ') : '';
   try { renderFeeAlert(); } catch(e) { console.warn('원비 알림:', e); }
   try { syncGradeUndo(); } catch(e) {}
 }
@@ -6166,7 +6166,7 @@ function kShowDone(s, type, time) {
        </svg>`;
 
   // 이름
-  document.getElementById('kDoneName').textContent = s.name + ' 학생';
+  document.getElementById('kDoneName').textContent = stuName(s) + ' 학생';
 
   // 상태 라벨
   const label = document.getElementById('kDoneLabel');
@@ -6290,7 +6290,7 @@ function showKakaoPopup(sid, e) {
   const timeStr = _kType === 'out'
     ? (rec.outTime ? ` (${rec.outTime})` : '')
     : (rec.inTime  ? ` (${rec.inTime})`  : '');
-  document.getElementById('kpTitle').textContent     = (_kType==='out' ? '하원' : '등원') + ' 알림 — ' + s.name;
+  document.getElementById('kpTitle').textContent     = (_kType==='out' ? '하원' : '등원') + ' 알림 — ' + stuName(s);
   document.getElementById('kpRecipient').textContent = (s.pN || '학부모') + timeStr;
   document.getElementById('kpPhone').textContent     = s.pT || '연락처 미등록';
   document.getElementById('kpMsg').textContent       = _kMsg;
@@ -7725,7 +7725,7 @@ function nbRenderList() {
     const t = nbSchedTime(s, _nbDate);
     const extra = why[s.id] === 'makeup' ? '보강' : (useSched && !why[s.id] && !(a && a.absent) ? '오늘 수업 아님' : '');
     const sub = [t, extra, nbStage(s, _nbAcad) || '교재 정보 없음', attTxt].filter(Boolean).join(' · ');
-    return `<li><button data-id="${nbEsc(s.id)}" aria-current="${s.id == _nbSid}" onclick="nbPick(this.dataset.id)"><b>${nbEsc(s.name)}</b><small>${nbEsc(sub)}</small><span class="nb-tag ${cls}">${lbl}</span></button></li>`;
+    return `<li><button data-id="${nbEsc(s.id)}" aria-current="${s.id == _nbSid}" onclick="nbPick(this.dataset.id)"><b>${nbEsc(stuName(s))}</b><small>${nbEsc(sub)}</small><span class="nb-tag ${cls}">${lbl}</span></button></li>`;
   }).join('') : `<li class="nb-note" style="padding:12px">${!all.length ? '이 과목 명단에 아이가 없어요. 학생 명단에서 먼저 추가해 주세요.'
       : q ? '그 이름의 아이가 없어요.'
       : _nbFilter === 'todo' ? '오늘 아이들 피드백을 모두 저장했어요 👏'
@@ -7769,7 +7769,7 @@ function nbRenderEditor() {
   const isEng = _nbAcad === 'eng';
   const imgs = d.images.map((im, i) => `<div class="th"><button type="button" data-viewimg="${i}" aria-label="사진 크게 보기" style="border:0;padding:0;background:none;display:block"><img src="${im.data}" alt="테스트지 ${i+1}"></button><button type="button" data-rmimg="${i}" aria-label="사진 빼기">✕</button></div>`).join('');
   ed.innerHTML = `
-    <h2>${nbEsc(s.name)}</h2>
+    <h2>${nbEsc(stuName(s))}</h2>
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
     ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
       : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 ${_nbAcad === 'eng' ? '영어' : '국어'} 수업이 없는 날이에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
@@ -7790,7 +7790,7 @@ function nbRenderEditor() {
       ${isEng ? '' : `<div class="nb-item"><span>읽은 책</span><input class="nb-field" data-k="read" value="${nbEsc(d.read || '')}" placeholder="필요할 때만 (예: 마당을 나온 암탉)"></div>`}
       ${nbKindHtml(s, d, 'task')}
       <div class="nb-item"><span>칭찬 스티커</span>${nbSeg('stars', d.stars, [[0,'없음'],[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개']])}</div>
-      <div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>
+      ${(d.note || '').trim() ? `<div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>` : ''}
       <div class="nb-item nb-notice"><span>📒 알림장</span>
         <div><textarea class="nb-field" data-k="notice" rows="2" maxlength="300" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
           <div class="nb-hint" style="margin-top:4px">학부모님 첫 화면 맨 위에 다음 수업까지 보여요 · 카톡 문자에도 들어가요</div><div id="nbNoticeAck" class="nb-hint" style="margin-top:2px"></div></div></div>
@@ -8191,7 +8191,7 @@ function renderFH() {
   if (_fhPer === 'today') from = todayISO();
   else if (_fhPer !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+_fhPer - 1)); from = localISO(d); }
   let list = nbHistEntries({ from, acad: _fhAcad === 'all' ? null : _fhAcad });
-  const name = sid => ((db.students || []).find(x => String(x.id) === String(sid)) || {}).name || '(지워진 학생)';
+  const name = sid => stuNameById(sid, '(지워진 학생)');
   if (q) list = list.filter(e => name(e.sid).includes(q));
   const cnt = document.getElementById('fhCount');
   if (cnt) cnt.textContent = `피드백 ${list.length}개`;
@@ -8243,7 +8243,7 @@ function nbRemoveRec(date, sid, acad) {
 }
 function nbDeleteRecord(date, sid, acad) {
   if (_mumTeacher) return;
-  const nm = ((db.students || []).find(x => String(x.id) === String(sid)) || {}).name || '이 학생';
+  const nm = stuNameById(sid, '이 학생');
   if (!confirm(`${nm} · ${nbDateLbl(date)} ${acad === 'eng' ? '영어' : '국어'} 피드백을 지울까요?\n학부모 페이지에서도 사라지고, 되돌릴 수 없어요.`)) return;
   nbRemoveRec(date, sid, acad);
   saveHW(); pushRV();
@@ -8435,7 +8435,7 @@ function jrEntries() {
 function renderJR() {
   const box = document.getElementById('jrList'); if (!box) return;
   const q = (document.getElementById('jrQ')?.value || '').trim();
-  const name = sid => ((db.students || []).find(x => String(x.id) === String(sid)) || {}).name || '(지워진 학생)';
+  const name = sid => stuNameById(sid, '(지워진 학생)');
   let list = jrEntries().filter(e => _jrAcad === 'all' || e.acad === _jrAcad);
   if (q) list = list.filter(e => name(e.sid).includes(q) || e.text.includes(q));
   const notOk = list.filter(e => e.need).length;
@@ -8882,7 +8882,7 @@ function snUpdateDot() {
 }
 function snKids() { return (db.students || []).filter(isEnrolled).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')); }
 function snFillSelects() {
-  const kids = snKids().map(k => `<option value="${nbEsc(k.id)}">${nbEsc(k.name)}</option>`).join('');
+  const kids = snKids().map(k => `<option value="${nbEsc(k.id)}">${nbEsc(stuName(k))}</option>`).join('');
   const a = document.getElementById('snSid'), f = document.getElementById('snFilter');
   if (a) { const v = a.value; a.innerHTML = `<option value="">전체 (아이 상관없는 이야기)</option>${kids}`; a.value = v; }
   if (f) { const v = f.value; f.innerHTML = `<option value="">모든 아이</option>${kids}`; f.value = v; }
@@ -8969,7 +8969,7 @@ function pruneOldSN() {
 }
 function snCanDel(uid) { return uid === snUid() || !_mumTeacher; }   // 내 글이거나 원장님
 function snItemHtml(n) {
-  const kid = n.sid ? ((db.students || []).find(x => String(x.id) === String(n.sid))?.name || n.sname || '아이') : '';
+  const kid = n.sid ? stuNameById(n.sid, n.sname || '아이') : '';
   const cmts = Object.entries(n.comments || {}).map(([cid, c]) => ({ cid, ...c })).sort((a, b) => a.ts - b.ts);
   return `<div class="sn-item">
     <div class="sn-top">${kid ? `<span class="sn-kid">📌 ${nbEsc(kid)}</span>` : '<span class="sn-kid all">전체</span>'}
@@ -8991,7 +8991,7 @@ function renderSN() {
   const per = document.getElementById('snPer')?.value || '';
   const day = per === 'date' ? (document.getElementById('snDate')?.value || '') : '';
   const fromTs = per === '0' ? new Date(todayISO() + 'T00:00:00').getTime() : (per === '7' || per === '30') ? Date.now() - (+per) * 86400000 : 0;
-  const kidName = n => n.sid ? ((db.students || []).find(x => String(x.id) === String(n.sid))?.name || n.sname || '') : '';
+  const kidName = n => n.sid ? stuNameById(n.sid, n.sname || '') : '';
   const all = snList().filter(n => {
     if (f && String(n.sid) !== f) return false;
     const cmts = Object.values(n.comments || {}).filter(Boolean);
@@ -9088,7 +9088,7 @@ let _snPopT = null;
 function snPopup(list) {
   if (!list.length || document.getElementById('snr')?.classList.contains('active')) return;
   const n = list[0];
-  const kid = n.sid ? ((db.students || []).find(x => String(x.id) === String(n.sid))?.name || '') : '';
+  const kid = n.sid ? stuNameById(n.sid, '') : '';
   let el = document.getElementById('snPop');
   if (!el) {
     el = document.createElement('button'); el.id = 'snPop'; el.type = 'button'; el.className = 'sn-pop';
@@ -10124,6 +10124,27 @@ async function pvMakeLink(sid, renew) {
   if (old) _fdb.ref('pv/' + old).remove().catch(() => {});
   return t;
 }
+/* 직원 화면용 이름 — 같은 이름 학생이 둘 이상이면(퇴원생 포함) 학년을 붙임: 김하나 초4 */
+let _dupNameCache = { key: null, set: new Set() };
+function stuDupNames() {
+  const list = (db && db.students) || [];
+  const key = list.map(x => x.name).join('|');
+  if (key !== _dupNameCache.key) {
+    const c = {}; list.forEach(x => { const n = String(x.name || '').trim(); if (n) c[n] = (c[n] || 0) + 1; });
+    _dupNameCache = { key, set: new Set(Object.keys(c).filter(n => c[n] > 1)) };
+  }
+  return _dupNameCache.set;
+}
+function stuName(s) {
+  if (!s) return '';
+  const n = String(s.name || '').trim();
+  return stuDupNames().has(n) && s.grade ? `${n} ${s.grade}` : n;
+}
+function msgFrom(m) { return m && m.sid != null ? stuNameById(m.sid, m.from || '') : ((m && m.from) || ''); }
+function stuNameById(sid, fallback) {
+  const s = ((db && db.students) || []).find(x => String(x.id) === String(sid));
+  return s ? stuName(s) : (fallback || '');
+}
 /* 부르는 이름 — 황지현 → 지현이, 김하나 → 하나 (한글 3자 이상이면 성 빼고, 받침 있으면 '이') */
 function callName(name) {
   const n = String(name || '').trim();
@@ -10322,7 +10343,7 @@ function renderTodaySchedule() {
       const [th, tm] = s.todayTime.split(':').map(Number);
       const late = isToday && (nowMin - (th*60+tm) >= 30);
       return `<div class="sched-chip${late ? ' late' : ''}">
-        ${late ? '⚠️ ' : ''}<span class="sched-chip-time">${s.todayTime}</span>${s.name}${dots}
+        ${late ? '⚠️ ' : ''}<span class="sched-chip-time">${s.todayTime}</span>${stuName(s)}${dots}
       </div>`;
     }).join('');
   }
@@ -10401,7 +10422,7 @@ function renderAttMsgBanner() {
   if (!unread.length) { banner.style.display = 'none'; return; }
   const m = unread[0];
   const more = unread.length > 1 ? ` <span style="opacity:.7">외 ${unread.length-1}건</span>` : '';
-  banner.innerHTML = `📨 <strong>${m.from} 어머니</strong>: ${m.msg}${more}`;
+  banner.innerHTML = `📨 <strong>${nbEsc(msgFrom(m))} 어머니</strong>: ${m.msg}${more}`;
   banner.style.display = 'flex';
 }
 
@@ -11032,7 +11053,7 @@ function openMsgAlert() {
       html += unread.map(([key, m]) => `
         <div class="msg-new-card">
           <div class="msg-new-top">
-            <span class="msg-new-name">${esc(m.from)} 학부모</span>
+            <span class="msg-new-name">${esc(msgFrom(m))} 학부모</span>
             <span class="msg-new-time">${fmtT(m.ts)}</span>
           </div>
           <div class="msg-new-text">${esc(m.msg)}</div>
@@ -11055,7 +11076,7 @@ function openMsgAlert() {
         html += `
         <div class="msg-old-item" onclick="this.classList.toggle('expanded')">
           <div class="msg-old-top">
-            <span class="msg-old-name">${esc(m.from)}</span>
+            <span class="msg-old-name">${esc(msgFrom(m))}</span>
             <span class="msg-old-time">${fmtT(m.ts)}</span>
             ${replyChk}
           </div>
@@ -11114,7 +11135,7 @@ function openReplyPicker(key) {
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:18px;padding:20px;width:360px;max-width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
       <div style="font-size:15px;font-weight:800;color:var(--t1);margin-bottom:3px">빠른 답장</div>
-      <div style="font-size:11.5px;color:var(--t4);margin-bottom:14px">${esc(m.from)} 학부모님께 · "${esc(m.msg).slice(0,40)}${m.msg.length>40?'…':''}"</div>
+      <div style="font-size:11.5px;color:var(--t4);margin-bottom:14px">${esc(msgFrom(m))} 학부모님께 · "${esc(m.msg).slice(0,40)}${m.msg.length>40?'…':''}"</div>
       <div id="rtplList">${tplRows}</div>
       <button class="rtpl-add" onclick="addTemplate('${key}')">+ 템플릿 추가</button>
       <div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:12px">
