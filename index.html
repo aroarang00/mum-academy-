@@ -2789,6 +2789,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
 </head>
 <body>
 
@@ -9223,7 +9224,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
 
     <!-- 설정 -->
     <div class="ph-card ph-set">
-      <div class="ph-row"><span>알림</span><b>새 피드백·답장 알림</b><button class="ph-sbtn" onclick="requestPushPermission()" id="pPushBtn"><span id="pPushBtnTxt">알림 설정</span></button></div>
+      <div class="ph-row"><span>알림</span><b>피드백·알림장·답장 알림</b><button class="ph-sbtn" onclick="requestPushPermission()" id="pPushBtn"><span id="pPushBtnTxt">알림 켜기</span></button></div>
       ${(typeof _pToken !== 'undefined' && _pToken) ? '' : `<div class="ph-row"><span>로그인</span><b>${s.parentPin ? '직접 정한 PIN 사용 중' : '휴대폰 뒷 4자리 사용 중'}</b><button class="ph-sbtn" onclick="openPPinModal()">PIN 변경</button></div>`}
     </div>
   `;
@@ -10381,45 +10382,78 @@ function pSwitchTab(acad) {
 
 
 
-async function requestPushPermission() {
-  if (!('Notification' in window)) {
-    showToast('이 브라우저는 알림을 지원하지 않아요');
-    return;
-  }
-  // 이미 허용된 상태면 안내만 표시
-  if (Notification.permission === 'granted') {
-    showToast('✅ 알림이 이미 설정되어 있어요');
-    const btnTxt = document.getElementById('pPushBtnTxt');
-    if (btnTxt) btnTxt.textContent = '✅ 알림 설정 완료';
-    const btnEl = document.getElementById('pPushBtn');
-    if (btnEl) btnEl.classList.add('done');
-    return;
-  }
-  const perm = await Notification.requestPermission();
-  const btn = document.getElementById('pPushBtnTxt');
-  if (perm === 'granted') {
-    showToast('✅ 알림이 설정됐어요! 등하원 시 알림을 받을 수 있어요');
-    if (btn) btn.textContent = '✅ 알림 설정 완료';
-    const btnEl = document.getElementById('pPushBtn');
-    if (btnEl) btnEl.classList.add('done');
-    // 알림 설정 완료 정보를 localStorage에 저장 (브라우저 권한과 동기화)
-    try { localStorage.setItem('mum_push_granted', '1'); } catch(e) {}
-  } else {
-    showToast('알림 권한이 거부됐어요. 브라우저 설정에서 허용해주세요');
-  }
+/* ══ 학부모 푸시 알림 (FCM) ══
+ * 켜기 → 이 폰의 알림 주소(토큰)를 pv/{열쇠}/fcm/{id} 에 저장 → 서버 함수가 새 피드백·알림장·답장 때 보냄
+ * 아이폰은 '홈 화면에 추가'한 아이콘으로 열었을 때만 가능 (iOS 16.4+)
+ */
+const PUSH_ID_KEY = 'muem_fcm_id_';
+function pushIsIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function pushIsStandalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function pushSupported() { return 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window && typeof firebase !== 'undefined' && firebase.messaging && firebase.messaging.isSupported && firebase.messaging.isSupported(); }
+function pushMyId() { try { return _pToken ? localStorage.getItem(PUSH_ID_KEY + _pToken) : null; } catch(e) { return null; } }
+async function pushTokId(tok) {
+  try { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok)); return [...new Uint8Array(h)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join(''); }
+  catch(e) { let x = 0; for (let i = 0; i < tok.length; i++) x = (x * 31 + tok.charCodeAt(i)) >>> 0; return 'h' + x.toString(16) + tok.length; }
+}
+let _pushReg = null, _pushFgOn = false;
+async function pushGetToken() {
+  if (!_pushReg) _pushReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+  const m = firebase.messaging();
+  if (!_pushFgOn) { _pushFgOn = true; m.onMessage(p => { const n = (p && p.notification) || {}; showToast((n.title ? n.title + ' · ' : '') + (n.body || '새 소식이 있어요')); }); }
+  return m.getToken({ serviceWorkerRegistration: _pushReg });
+}
+async function pushSaveToken(tok) {
+  const id = await pushTokId(tok);
+  await _fdb.ref('pv/' + _pToken + '/fcm/' + id).set({ tok, ts: Date.now(), ios: pushIsIOS() });
+  try { localStorage.setItem(PUSH_ID_KEY + _pToken, id); } catch(e) {}
+  return id;
 }
 
-/* 페이지 로드 시 알림 권한 상태를 확인하고 버튼 텍스트 업데이트 */
+async function requestPushPermission() {
+  if (typeof _pToken === 'undefined' || !_pToken || !_fdb) { showToast('학원에서 받은 링크로 들어오시면 알림을 켤 수 있어요'); return; }
+  // 이미 켜져 있으면 → 끄기
+  if (pushMyId() && 'Notification' in window && Notification.permission === 'granted') {
+    if (!confirm('이 폰의 알림을 끌까요?')) return;
+    const id = pushMyId();
+    try { await _fdb.ref('pv/' + _pToken + '/fcm/' + id).remove(); } catch(e) {}
+    try { localStorage.removeItem(PUSH_ID_KEY + _pToken); } catch(e) {}
+    try { await firebase.messaging().deleteToken(); } catch(e) {}
+    showToast('알림을 껐어요');
+    syncPushBtnState();
+    return;
+  }
+  if (pushIsIOS() && !pushIsStandalone()) {
+    alert('아이폰은 이렇게 켜 주세요\n\n① 아래쪽 공유 버튼(□↑) → "홈 화면에 추가"\n② 홈 화면에 생긴 뮤엠 아이콘으로 열기\n③ 거기서 [알림 켜기] 누르기\n\n(iOS 16.4 이상)');
+    return;
+  }
+  if (!pushSupported()) { showToast('이 브라우저는 알림을 받을 수 없어요. 크롬이나 삼성 인터넷으로 열어 주세요'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { showToast('알림이 허용되지 않았어요. 폰 설정에서 이 사이트 알림을 허용해 주세요'); syncPushBtnState(); return; }
+  const btn = document.getElementById('pPushBtnTxt'); if (btn) btn.textContent = '켜는 중…';
+  try {
+    const tok = await pushGetToken();
+    if (!tok) throw new Error('no token');
+    await pushSaveToken(tok);
+    _pushChecked = true;
+    showToast('✅ 알림을 켰어요! 새 피드백·알림장·답장이 오면 알려 드려요');
+  } catch(e) {
+    console.warn('알림 켜기 실패:', e);
+    showToast('알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요');
+  }
+  syncPushBtnState();
+}
+
+/* 버튼 글씨 맞추기 + (켜 둔 폰이면) 알림 주소가 바뀌었는지 조용히 확인 */
+let _pushChecked = false;
 function syncPushBtnState() {
-  if (!('Notification' in window)) return;
   const btnTxt = document.getElementById('pPushBtnTxt');
   const btnEl = document.getElementById('pPushBtn');
-  if (Notification.permission === 'granted') {
-    if (btnTxt) btnTxt.textContent = '✅ 알림 설정 완료';
-    if (btnEl) btnEl.classList.add('done');
-  } else {
-    if (btnTxt) btnTxt.textContent = '알림 설정';
-    if (btnEl) btnEl.classList.remove('done');
+  const on = !!pushMyId() && 'Notification' in window && Notification.permission === 'granted';
+  if (btnTxt) btnTxt.textContent = on ? '✅ 켜짐' : '알림 켜기';
+  if (btnEl) btnEl.classList.toggle('done', on);
+  if (on && !_pushChecked && pushSupported() && _fdb) {
+    _pushChecked = true;
+    pushGetToken().then(tok => { if (tok) return pushSaveToken(tok); }).catch(e => console.warn('알림 주소 확인 실패:', e));
   }
 }
 
@@ -10552,7 +10586,6 @@ async function sendPMsg() {
 
 
 /* ══ FCM 앱 푸시 알림 ══ */
-const VAPID_KEY = ''; // Firebase 콘솔에서 발급받은 VAPID 키 입력 필요
 
 async function initFCM() {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
@@ -10562,10 +10595,7 @@ async function initFCM() {
   try {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') { console.log('알림 권한 거부'); return; }
-    // Service Worker 등록
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    console.log('✅ SW 등록:', reg.scope);
-    showToast('📳 푸시 알림이 설정됐어요!');
+    // (출석 기기 화면 알림용 권한만 — 학부모 푸시는 requestPushPermission)
   } catch(e) {
     console.warn('FCM 초기화 실패:', e);
   }
