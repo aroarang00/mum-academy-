@@ -3510,14 +3510,14 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="f-col"><label>과정 *</label>
             <select id="fELv"><option value="">선택</option></select>
           </div>
-          <div class="f-col"><label>과제 교재</label><input id="fESub" placeholder="교재 이름"></div>
+          <div class="f-col" style="display:none"><label>과제 교재</label><input id="fESub" placeholder="교재 이름"></div>
+          <div class="f-col"><label>특강교재</label><input id="fESpec" placeholder="특강 교재명"></div>
         </div>
         <div class="f-row">
-          <div class="f-col"><label>특강교재</label><input id="fESpec" placeholder="특강 교재명"></div>
           <div class="f-col"><label>메모</label><input id="fENote" placeholder="참고사항"></div>
         </div>
         <div class="f-row">
-          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(적으면 피드백에 '추가 과제' 칸이 생겨요)</span></label><input id="fEExtra" placeholder="교재 이름"><input id="fEExtra2" placeholder="두 번째 교재 (있을 때만)" style="margin-top:6px"></div>
+          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(2개까지 · 적으면 피드백에 그 교재 과제 체크 칸이 생겨요)</span></label><input id="fEExtra" placeholder="교재 이름"><input id="fEExtra2" placeholder="두 번째 교재 (있을 때만)" style="margin-top:6px"></div>
           <div class="f-col"><label>하는 과제 <span style="font-weight:400;font-size:10px;color:var(--t4)">(체크하면 피드백에 평가 칸이 생겨요)</span></label><div id="fETaskChks" class="task-chks"></div></div>
         </div>
       </div>
@@ -6166,7 +6166,7 @@ function switchHWModalTab(acad) {
   const dayRec = (hwDB[_hwDate] || {})[_hwSid] || {};
   const rec = dayRec[acad] ?? (dayRec.comp !== undefined && !dayRec.eng && !dayRec.kor ? dayRec : {});
   const books = acad === 'eng'
-    ? [s.eLv, s.eSub, s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean)
+    ? [s.eLv, ...nbEngBooks(s), s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean)
     : [s.kLv, s.kSub, s.kSpec ? '특강: '+s.kSpec : ''].filter(Boolean);
   const acadLabel = acad === 'eng' ? '영어' : '국어';
   document.getElementById('hwMSub').textContent = acadLabel + ' · ' + (books.join(' · ') || '교재 정보 없음');
@@ -6206,7 +6206,7 @@ function switchRVModalTab(acad) {
   const dayRec = (rvDB[_rvDate] || {})[_rvSid] || {};
   const rec = dayRec[acad] ?? (dayRec.eng === undefined ? dayRec : {});
   const stage = acad === 'eng'
-    ? [s.eLv, s.eSub, s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean).join(' · ')
+    ? [s.eLv, ...nbEngBooks(s), s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean).join(' · ')
     : [s.kLv, s.kSub, s.kSpec ? '특강: '+s.kSpec : ''].filter(Boolean).join(' · ');
   const acadLabel = acad === 'eng' ? '영어' : '국어';
   document.getElementById('rvMSub').textContent = acadLabel + ' · ' + (stage || '교재 정보 없음');
@@ -6361,7 +6361,7 @@ function openHWModal(sid, acad, e) {
   const s = db.students.find(x => x.id === sid); if (!s) return;
   const dayRec = (hwDB[_hwDate] || {})[sid] || {};
   const rec = dayRec['eng'] ?? (dayRec.comp !== undefined && !dayRec.eng && !dayRec.kor ? dayRec : {});
-  const books = [s.eLv, s.eSub, s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean);
+  const books = [s.eLv, ...nbEngBooks(s), s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean);
   document.getElementById('hwMTitle').textContent = s.name + ' 학생 영어 과제 체크';
   document.getElementById('hwMSub').textContent   = books.join(' · ') || '교재 정보 없음';
   document.getElementById('hwNoteInp').value      = rec.note || '';
@@ -6568,7 +6568,7 @@ function getPrevScore(sid, acad) {
 function buildRVCard(s, rec, acad) {
   const done  = !!(rec?.comment || rec?.score !== undefined);
   const stage = acad === 'eng'
-    ? [s.eLv, s.eSub].filter(Boolean).join(' · ')
+    ? [s.eLv, ...nbEngBooks(s)].filter(Boolean).join(' · ')
     : [s.kLv, s.kSub].filter(Boolean).join(' · ');
   const isEng = acad === 'eng';
   const acadLabel = isEng ? '영어 리뷰' : '국어 리뷰';
@@ -6692,7 +6692,7 @@ function openRVModal(sid, acad, e) {
   const dayRec = (rvDB[_rvDate] || {})[sid] || {};
   const rec = dayRec[acad] ?? (dayRec.eng === undefined ? dayRec : {});
   const stage = acad === 'eng'
-    ? [s.eLv, s.eSub, s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean).join(' · ')
+    ? [s.eLv, ...nbEngBooks(s), s.eSpec ? '특강: '+s.eSpec : ''].filter(Boolean).join(' · ')
     : [s.kLv, s.kSub, s.kSpec ? '특강: '+s.kSpec : ''].filter(Boolean).join(' · ');
   const acadLabel = acad === 'eng' ? '영어' : '국어';
   document.getElementById('rvMSub').textContent    = acadLabel + ' · ' + (stage || '교재 정보 없음');
@@ -7065,7 +7065,9 @@ function nbRVRec(sid, acad) {
 function nbCourse(s, acad) {
   return acad === 'eng' ? (s.eLv || '') : [s.kLv, s.kLv2].filter(Boolean).join(' · ');
 }
-function nbBook(s, acad) { return (acad === 'eng' ? s.eSub : s.kSub) || ''; }
+/* 영어 교재 = 추가 교재 1·2 (예전 '과제 교재' eSub는 추가 교재로 옮겼고 더 안 씀) */
+function nbEngBooks(s) { return [s && s.eExtraBook, s && s.eExtraBook2].map(x => String(x || '').trim()).filter(Boolean); }
+function nbBook(s, acad) { return acad === 'eng' ? nbEngBooks(s).join(' · ') : (s.kSub || ''); }
 function nbStage(s, acad) {
   return [nbCourse(s, acad) || '과정 미정', nbBook(s, acad)].filter(Boolean).join(' · ');
 }
@@ -7527,7 +7529,7 @@ function nbRenderEditor() {
       <div class="nb-info-grid">
         <label>현재 과정<select class="nb-field" onchange="nbSetInfo('${isEng ? 'eLv' : 'kLv'}', this.value, true)">${courseOptionsHtml(_nbAcad, isEng ? s.eLv : s.kLv)}</select></label>
         ${isEng ? '' : `<label>두 번째 과정 <span class="nb-hint">함께 할 때만</span><select class="nb-field" onchange="nbSetInfo('kLv2', this.value, true)">${courseOptionsHtml('kor', s.kLv2, '선택 안 함')}</select></label>`}
-        <label>과제 교재<input class="nb-field" value="${nbEsc(nbBook(s, _nbAcad))}" placeholder="교재 이름" oninput="nbSetInfo('${isEng ? 'eSub' : 'kSub'}', this.value)"></label>
+        ${isEng ? '' : `<label>과제 교재<input class="nb-field" value="${nbEsc(nbBook(s, _nbAcad))}" placeholder="교재 이름" oninput="nbSetInfo('kSub', this.value)"></label>`}
         <label>특강 교재<input class="nb-field" value="${nbEsc((isEng ? s.eSpec : s.kSpec) || '')}" placeholder="있을 때만" oninput="nbSetInfo('${isEng ? 'eSpec' : 'kSpec'}', this.value)"></label>
         ${isEng && nbItems('eng', 'task').some(t => t.id === 'extra' && t.mode !== 'none') ? ['extra', 'extra2'].map((k, i) => `<label>추가 교재 ${i + 1} <span class="nb-hint">${i ? '두 번째가 있을 때만' : '있을 때만 · 2개까지'}</span><input class="nb-field" value="${nbEsc(s[NB_BOOK_FIELD[k]] || '')}" placeholder="${i ? '있을 때만' : '예: Grammar Inside 2'}" oninput="nbSetInfo('${NB_BOOK_FIELD[k]}', this.value.trim())" onchange="nbRenderEditor()">
           ${nbExtraBook(s, k) ? `<span class="nb-chk" style="margin-top:6px"><input type="checkbox" ${nbExtraOn(s, k) ? 'checked' : ''} onchange="nbSetInfo('${NB_BOOK_HW[k]}', this.checked, true); nbRenderEditor()"> 이 교재 과제 체크하기</span>` : ''}</label>`).join('') : ''}
@@ -7702,7 +7704,7 @@ function nbPhrList(d, k) {
 }
 /* ── 영어 피드백은 이름·결과를 영어로 — 저장된 기록은 그대로 두고 보여 줄 때만 바꿈(지난 기록도 같이) ──
    원장님이 학원 설정에서 이름을 바꾼 항목은 그 이름 그대로 */
-const EN_LAB = [['IBT 과제', 'IBT Homework'], ['리딩앤 미션', '리딩앤 Mission'], ['추가 과제', 'Extra Homework'], ['단어 테스트', 'Word Test'], ['Check up', 'Check-up Test'], ['과제', 'Homework']];
+const EN_LAB = [['IBT 과제', 'IBT Homework'], ['리딩앤 미션', '리딩앤 Mission'], ['추가 과제', 'Extra Homework'], ['단어 테스트', 'Vocabulary Test'], ['Check up', 'Check-up Test'], ['과제', 'Homework']];
 function enLab(lab) {
   let t = String(lab || '');
   for (const [ko, en] of EN_LAB) { if (t === ko || t.startsWith(ko + ' ')) { t = en + t.slice(ko.length); break; } }
