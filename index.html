@@ -2581,7 +2581,8 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sn-pop-t small{font-weight:600;color:var(--t4)}
 .sn-pop-b{font-size:14.5px;color:var(--t2);line-height:1.5;overflow-wrap:anywhere}
 .sn-pop-go{font-size:12.5px;color:#3D4F7C;font-weight:700}
-.jr-ok{margin-top:8px;font-size:12.5px;color:var(--t4);display:flex;align-items:center;gap:8px}
+.jr-ok{margin-top:8px;font-size:12.5px;color:var(--t4);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jr-ok .go{margin-left:auto}
 .jr-ok .on{color:#3E7B4F;font-weight:700}
 .jr-ok button{border:0;background:none;color:var(--t4);font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .jr-ok button.go{background:#EAF4EC;color:#3E7B4F;font-weight:800;text-decoration:none;border-radius:999px;padding:4px 12px;font-size:13px}
@@ -3331,7 +3332,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="nb-head" style="--pen:#3D4F7C">
           <div>
             <div class="nb-title">수업 일지</div>
-            <div class="nb-sub">선생님만 보는 기록이에요 · 학부모에게는 안 보여요</div>
+            <div class="nb-sub">선생님만 보는 기록이에요 · 학부모에게는 안 보여요 · 쓴 사람 말고 다른 선생님이 읽고 확인 ✓</div>
           </div>
           <div class="nb-head-r">
             <button class="nb-btn soft sm" onclick="openNB(_nbAcad)">← 수업 피드백으로</button>
@@ -3349,7 +3350,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <button class="nb-chip jr-per" data-p="30" aria-pressed="true" onclick="jrSet('per','30')">최근 30일</button>
             <button class="nb-chip jr-per" data-p="all" aria-pressed="false" onclick="jrSet('per','all')">전체</button>
           </div>
-          <div class="nb-filters"><button class="nb-chip jr-new" aria-pressed="false" onclick="_jrOnlyNew = !_jrOnlyNew; renderJR()">원장님 확인 전만</button></div>
+          <div class="nb-filters"><button class="nb-chip jr-new" aria-pressed="false" onclick="_jrOnlyNew = !_jrOnlyNew; renderJR()">내가 확인 안 한 것만</button></div>
         </div>
         <div class="nb-count" id="jrCount" style="margin:4px 2px 10px"></div>
         <div id="jrList"></div>
@@ -3510,14 +3511,19 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="f-col"><label>과정 *</label>
             <select id="fELv"><option value="">선택</option></select>
           </div>
-          <div class="f-col" style="display:none"><label>과제 교재</label><input id="fESub" placeholder="교재 이름"></div>
           <div class="f-col"><label>특강교재</label><input id="fESpec" placeholder="특강 교재명"></div>
+        </div>
+        <input id="fESub" type="hidden">
+        <div class="f-row">
+          <div class="f-col"><label>추가 교재 1 <span style="font-weight:400;color:var(--t4)">(있을 때만)</span></label><input id="fEExtra" placeholder="교재 이름">
+            <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:500;color:var(--t2);cursor:pointer"><input type="checkbox" id="fEExtraHw" checked style="width:auto;margin:0"> 이 교재 과제 체크하기</label></div>
+          <div class="f-col"><label>추가 교재 2 <span style="font-weight:400;color:var(--t4)">(두 번째가 있을 때만)</span></label><input id="fEExtra2" placeholder="교재 이름">
+            <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:500;color:var(--t2);cursor:pointer"><input type="checkbox" id="fEExtraHw2" checked style="width:auto;margin:0"> 이 교재 과제 체크하기</label></div>
         </div>
         <div class="f-row">
           <div class="f-col"><label>메모</label><input id="fENote" placeholder="참고사항"></div>
         </div>
         <div class="f-row">
-          <div class="f-col"><label>추가 교재 <span style="font-weight:400;font-size:10px;color:var(--t4)">(2개까지 · 적으면 피드백에 그 교재 과제 체크 칸이 생겨요)</span></label><input id="fEExtra" placeholder="교재 이름"><input id="fEExtra2" placeholder="두 번째 교재 (있을 때만)" style="margin-top:6px"></div>
           <div class="f-col"><label>하는 과제 <span style="font-weight:400;font-size:10px;color:var(--t4)">(체크하면 피드백에 평가 칸이 생겨요)</span></label><div id="fETaskChks" class="task-chks"></div></div>
         </div>
       </div>
@@ -5123,6 +5129,7 @@ function openAddModal() {
   renderTaskChks(null); _editOrigTasks = { eng: taskChkState('eng'), kor: taskChkState('kor') };
   const _ex = document.getElementById('fEExtra'); if (_ex) _ex.value = '';
   const _ex2 = document.getElementById('fEExtra2'); if (_ex2) _ex2.value = '';
+  ['fEExtraHw', 'fEExtraHw2'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = true; });
   fillCourseSelect('fKLv', 'kor', '');
   fillCourseSelect('fKLv2', 'kor', '', '선택 안 함');
   // 수강료 블록 초기 숨기기
@@ -5186,6 +5193,8 @@ function openEditModal(id) {
   document.getElementById('fESpec').value  = s.eSpec || '';
   document.getElementById('fEExtra').value = s.eExtraBook || '';
   if (document.getElementById('fEExtra2')) document.getElementById('fEExtra2').value = s.eExtraBook2 || '';
+  [['fEExtraHw', 'eExtraHw'], ['fEExtraHw2', 'eExtraHw2']].forEach(([id, f]) => { const c = document.getElementById(id); if (c) c.checked = s[f] !== false; });
+  window._editHw = { eExtraHw: s.eExtraHw !== false, eExtraHw2: s.eExtraHw2 !== false };
   renderTaskChks(s);
   document.getElementById('fENote').value  = s.eNote || '';
   fillCourseSelect('fKLv', 'kor', s.kLv);
@@ -5348,6 +5357,8 @@ function saveStudent() {
     eSpec:document.getElementById('fESpec').value.trim(), eNote:document.getElementById('fENote').value.trim(),
     eExtraBook:document.getElementById('fEExtra')?.value.trim() || '',
     eExtraBook2:document.getElementById('fEExtra2')?.value.trim() || '',
+    eExtraHw: document.getElementById('fEExtraHw') ? document.getElementById('fEExtraHw').checked : true,
+    eExtraHw2: document.getElementById('fEExtraHw2') ? document.getElementById('fEExtraHw2').checked : true,
     kLv:document.getElementById('fKLv').value, kLv2:document.getElementById('fKLv2')?.value || '', kSub:document.getElementById('fKSub').value.trim(),
     kSpec:document.getElementById('fKSpec').value.trim(), kNote:document.getElementById('fKNote').value.trim(),
     pN:document.getElementById('fPN').value.trim(), pT,
@@ -5379,6 +5390,7 @@ function saveStudent() {
     Object.keys(_editOrig).forEach(f => { if ((obj[f] || '') === _editOrig[f]) obj[f] = s[f] || ''; });
     // 하는 과제: 원장님이 이 창에서 바꾼 체크만 반영
     mergeTaskChks(s, obj);
+    [['eExtraHw'], ['eExtraHw2']].forEach(([f]) => { if (obj[f] === (window._editHw || {})[f]) delete obj[f]; });
     // 재원 상태 (휴원/퇴원)
     obj.status     = _stuStatus || '';
     obj.statusDate = _stuStatus ? (document.getElementById('fStatusDate').value || todayISO()) : '';
@@ -7830,6 +7842,10 @@ function nbSave(silent) {
       tags: [...d.tags], comment: d.comment.trim(), journal: d.journal.trim(),
       // 원장 확인 — 일지 글이 안 바뀌었으면 유지, 고쳤으면 다시 '확인 전'
       journalOk: (_jOld && _jOld.journalOk && (_jOld.journal || '').trim() === d.journal.trim()) ? _jOld.journalOk : null,
+      // 수업 일지 확인 (선생님 방처럼) — journalBy=쓴 사람 uid, journalSeen/{uid}=확인한 시각. 글을 고치면 고친 사람이 쓴 사람, 확인은 처음부터
+      ...(() => { const same = _jOld && (_jOld.journal || '').trim() === d.journal.trim();
+        if (!d.journal.trim()) return { journalBy: null, journalSeen: null };
+        return same ? { journalBy: _jOld.journalBy || null, journalSeen: _jOld.journalSeen || null } : { journalBy: snUid() || null, journalSeen: null }; })(),
       good: goods, home: homes,
       images: d.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' })),
       imgData: d.images[0]?.data || null, imgName: d.images[0]?.name || '',
@@ -8119,26 +8135,36 @@ function jrSet(k, v) {
   else { _jrPer = v; document.querySelectorAll('.jr-per').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === v)); }
   renderJR();
 }
-/* ── 수업 일지 원장 확인 ── rv/{날짜}/{학생}/{과목}/journalOk = 확인한 시각 (원장님만) */
+/* ── 수업 일지 확인 (선생님 방처럼) ── 쓴 사람 말고 다른 직원이 [확인 ✓]
+   rv/{날짜}/{학생}/{과목}/journalSeen/{uid} = 확인한 시각 · journalBy = 쓴 사람 uid · (예전) journalOk = 원장님 확인 */
 let _jrOnlyNew = false;
-async function jrConfirm(date, sid, acad, on) {
-  if (_mumTeacher) return;
+/* 내가 확인해야 하는 일지인지 — 내가 안 썼고, 아직 내가 확인 안 함 */
+function jrNeedsMe(r) {
+  const me = snUid();
+  if (!r || !(r.journal || '').trim() || !me) return false;
+  if (r.journalBy && r.journalBy === me) return false;
+  if ((r.journalSeen || {})[me]) return false;
+  if (!r.journalBy && r.journalOk && !_mumTeacher) return false;   // 예전에 원장님이 확인한 일지
+  return true;
+}
+async function jrConfirm(date, sid, acad) {
+  const me = snUid(); if (!me) { showToast('로그인한 직원만 확인할 수 있어요'); return; }
   const r = ((rvDB[date] || {})[sid] || {})[acad];
   if (!r) return;
-  const v = on ? Date.now() : null;
-  r.journalOk = v;
+  const now = Date.now();
+  r.journalSeen = { ...(r.journalSeen || {}), [me]: now };
   try { localStorage.setItem(RV_KEY, JSON.stringify(rvDB)); } catch(e) {}
   renderJR(); jrUpdateBadge();
-  if (_fdb) { try { await _fdb.ref(`rv/${date}/${sid}/${acad}/journalOk`).set(v); } catch (e) { showToast('확인 표시를 못 했어요: ' + e.message); } }
+  if (_fdb) { try { await _fdb.ref(`rv/${date}/${sid}/${acad}/journalSeen/${me}`).set(now); } catch (e) { showToast('확인 표시를 못 했어요: ' + e.message); } }
 }
-/* 메뉴 숫자 — 최근 30일 일지 중 원장님 확인 전 (원장님 화면에서만) */
+/* 메뉴 숫자 — 최근 30일 일지 중 내가 확인할 것 */
 function jrUpdateBadge() {
   const nav = document.getElementById('nl-jr'); if (!nav) return;
   let b = nav.querySelector('.jr-badge');
   let n = 0;
-  if (!_mumTeacher) {
+  {
     const d = new Date(); d.setDate(d.getDate() - 29); const from = localISO(d);
-    Object.keys(rvDB || {}).forEach(date => { if (date < from) return; Object.values(rvDB[date] || {}).forEach(sd => { ['eng', 'kor'].forEach(ac => { const r = sd && sd[ac]; if (r && (r.journal || '').trim() && !r.journalOk) n++; }); }); });
+    Object.keys(rvDB || {}).forEach(date => { if (date < from) return; Object.values(rvDB[date] || {}).forEach(sd => { ['eng', 'kor'].forEach(ac => { if (jrNeedsMe(sd && sd[ac])) n++; }); }); });
   }
   if (!n) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('span'); b.className = 'jr-badge'; nav.appendChild(b); }
@@ -8158,7 +8184,7 @@ function jrEntries() {
       ['eng', 'kor'].forEach(ac => {
         const r = flat ? (ac === 'eng' ? sd : null) : sd[ac];
         const j = (r && r.journal || '').trim();
-        if (j) out.push({ date, sid, acad: ac, text: j, ok: (r && r.journalOk) || 0 });
+        if (j) out.push({ date, sid, acad: ac, text: j, ok: (r && r.journalOk) || 0, by: (r && r.journalBy) || '', seen: (r && r.journalSeen) || {}, need: jrNeedsMe(r) });
       });
     });
   });
@@ -8170,10 +8196,10 @@ function renderJR() {
   const name = sid => ((db.students || []).find(x => String(x.id) === String(sid)) || {}).name || '(지워진 학생)';
   let list = jrEntries().filter(e => _jrAcad === 'all' || e.acad === _jrAcad);
   if (q) list = list.filter(e => name(e.sid).includes(q) || e.text.includes(q));
-  const notOk = list.filter(e => !e.ok).length;
-  if (_jrOnlyNew) list = list.filter(e => !e.ok);
+  const notOk = list.filter(e => e.need).length;
+  if (_jrOnlyNew) list = list.filter(e => e.need);
   const cnt = document.getElementById('jrCount');
-  if (cnt) cnt.textContent = `일지 ${list.length}개` + (!_jrOnlyNew && notOk ? ` · 원장님 확인 전 ${notOk}개` : '');
+  if (cnt) cnt.textContent = `일지 ${list.length}개` + (!_jrOnlyNew && notOk ? ` · 내가 확인할 것 ${notOk}개` : '');
   document.querySelectorAll('.jr-new').forEach(b => b.setAttribute('aria-pressed', String(_jrOnlyNew)));
   if (!list.length) {
     box.innerHTML = `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p>수업 피드백 화면 맨 아래 '수업 일지' 칸에 적으면 여기에 모여요.${_jrPer !== 'all' ? '<br>기간을 \'전체\'로 바꿔 보세요.' : ''}</p></div>`;
@@ -8195,11 +8221,20 @@ function renderJR() {
         <small>${e.acad === 'eng' ? '영어' : '국어'}${course ? ' · ' + nbEsc(course) : ''}</small>
         <button class="nb-btn soft sm" style="margin-left:auto" onclick="jrOpen('${e.date}','${nbEsc(e.sid)}','${e.acad}')">피드백 열기</button></div>
       <div class="jr-text">${nbEsc(e.text)}</div>
-      <div class="jr-ok">${e.ok ? `<span class="on">✓ 원장님 확인 · ${snTime(e.ok)}</span>${_mumTeacher ? '' : ` <button onclick="jrConfirm('${e.date}','${nbEsc(e.sid)}','${e.acad}',false)">확인 취소</button>`}`
-        : _mumTeacher ? '<span>원장님 확인 전</span>' : `<button class="go" onclick="jrConfirm('${e.date}','${nbEsc(e.sid)}','${e.acad}',true)">확인 ✓</button>`}</div>
+      <div class="jr-ok">${jrOkHtml(e)}</div>
     </div>`;
   });
   box.innerHTML = html + '</div>';
+}
+/* 일지 아래 줄: 쓴 사람 · 확인한 사람 · [확인 ✓] */
+function jrOkHtml(e) {
+  const me = snUid();
+  const who = Object.keys(e.seen || {}).filter(u => u !== e.by).map(u => nbEsc(snName(u)));
+  if (!e.by && e.ok) who.unshift('원장님');   // 예전 원장 확인
+  const writer = e.by ? `<span>✍️ ${e.by === me ? '내가 씀' : nbEsc(snName(e.by))}</span>` : '';
+  const seenTxt = who.length ? `<span class="on">✓ 확인: ${who.join(', ')}</span>` : (e.by === me ? '<span>아직 아무도 확인 안 했어요</span>' : '');
+  const btn = e.need ? `<button class="go" onclick="jrConfirm('${e.date}','${nbEsc(e.sid)}','${e.acad}')">확인 ✓</button>` : '';
+  return writer + seenTxt + btn;
 }
 /* 그 날짜·그 아이의 수업 피드백 화면으로 */
 function jrOpen(date, sid, acad) {
@@ -9753,7 +9788,7 @@ function pvPubStudent(s) {
   const o = {}; keep.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; });
   return pvClean(o);
 }
-function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
+function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; delete r.journalBy; delete r.journalSeen; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
 function pvDay(src, date, sid) {
   const d = (src[date] || {})[sid]; if (!d) return null;
   if (d.eng === undefined && d.kor === undefined) return { eng: pvOne(d) };     // 예전 형식 = 영어
