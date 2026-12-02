@@ -8834,11 +8834,15 @@ function pRenderMyMsgs(msgs) {
 function pHideMsg(key) {
   if (!_fdb || !key) return;
   if (!confirm('이 메시지를 지울까요?\n내 화면에서만 사라지고, 학원 기록은 그대로 남아요.')) return;
-  const up = { ['messages/' + key + '/parentHidden']: true };
-  if (_pToken) up['pv/' + _pToken + '/msgs/' + key + '/parentHidden'] = true;
-  _fdb.ref().update(up)
-    .then(() => showToast('지웠어요'))
-    .catch(() => showToast('지우지 못했어요. 다시 시도해 주세요.'));
+  // 학부모 칸 먼저 (학원이 이미 지운 메시지면 학원 쪽 표시는 규칙에 막히므로 따로, 실패해도 괜찮음)
+  const mine = _pToken ? _fdb.ref('pv/' + _pToken + '/msgs/' + key + '/parentHidden').set(true) : Promise.reject(new Error('no token'));
+  mine.then(() => {
+    showToast('지웠어요');
+    _fdb.ref('messages/' + key + '/parentHidden').set(true).catch(() => {});
+  }).catch(() => {
+    // 예전 PIN 학부모(링크 없음)는 학원 쪽만
+    _fdb.ref('messages/' + key + '/parentHidden').set(true).then(() => showToast('지웠어요')).catch(() => showToast('지우지 못했어요. 다시 시도해 주세요.'));
+  });
 }
 /* 선생님이 오늘 피드백을 저장하면 학부모 화면도 바로 다시 그림 (그 아이 오늘 기록이 바뀐 경우만) */
 let _pTodaySig = '';
@@ -11195,9 +11199,8 @@ function deleteTemplate(idx, key) {
 /* 개별 메시지 삭제 */
 async function deleteSingleMsg(key) {
   if (!_fdb || !_msgData[key]) return;
-  // 학부모 칸(pv)에 있는 사본도 같이 지움 — 예전엔 학원 쪽만 지워져서 학부모 화면엔 남아 있었음
+  // 학원 메시지함에서만 지움 — 학부모 화면(pv)의 메시지·답장은 그대로 (12-02 원장님: 따로여야 함)
   const up = { [`messages/${key}`]: null };
-  if (_msgData[key].pv) up[`pv/${_msgData[key].pv}/msgs/${key}`] = null;
   delete _msgData[key];
   await _fdb.ref().update(up);
   updateMsgBadge();
@@ -11211,7 +11214,7 @@ async function deleteReadMsgs() {
   const readKeys = Object.keys(_msgData).filter(k => _msgData[k].read);
   if (!readKeys.length) { showToast('삭제할 읽은 메시지가 없어요'); return; }
   const updates = {};
-  readKeys.forEach(k => { updates[`messages/${k}`] = null; if (_msgData[k].pv) updates[`pv/${_msgData[k].pv}/msgs/${k}`] = null; delete _msgData[k]; });
+  readKeys.forEach(k => { updates[`messages/${k}`] = null; delete _msgData[k]; });   // 학부모 화면 사본은 그대로
   await _fdb.ref().update(updates);
   updateMsgBadge();
   openMsgAlert();
