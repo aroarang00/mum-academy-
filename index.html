@@ -1519,7 +1519,29 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-memo i{font-style:normal;font-weight:800;display:block;font-size:14px;margin-bottom:2px;color:#7A5C00}
 .ph-more{margin-top:10px}
 .ph-more summary{cursor:pointer;font-size:15px;font-weight:700;color:#3D4F7C;padding:6px 0;list-style:none}
+.ph-more summary::-webkit-details-marker{display:none}
 .ph-more summary::before{content:'▸ '}.ph-more[open] summary::before{content:'▾ '}
+.ph-more.ph-detail summary{display:flex;align-items:center;justify-content:center;gap:6px;background:#3D4F7C;color:#fff;border-radius:14px;padding:13px;font-size:16px;font-weight:800;margin-top:2px}
+.ph-more.ph-detail summary::before{content:none}
+.ph-more.ph-detail summary::after{content:'';width:8px;height:8px;border-right:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg);margin:-4px 0 0 4px}
+.ph-more.ph-detail[open] summary{background:#EEF0F6;color:#3D4F7C}
+.ph-more.ph-detail[open] summary::after{border-color:#3D4F7C;transform:rotate(-135deg);margin:4px 0 0 4px}
+.ph-more.ph-detail[open]>:not(summary){margin-top:12px}
+.p-photos{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--bd);margin-top:9px}
+.p-photos b{width:100%;font-size:14px;color:var(--t3)}
+.p-photos button{border:1px solid var(--bd);padding:0;background:#F7F5F0;cursor:zoom-in;border-radius:12px;overflow:hidden;width:96px;height:96px}
+.p-photos img{width:100%;height:100%;object-fit:cover;display:block}
+.p-photos small{width:100%;font-size:12.5px;color:var(--t4)}
+.nb-imgs .th img{cursor:zoom-in}
+#imgViewer{position:fixed;inset:0;z-index:100050;background:rgba(0,0,0,.94);display:none;flex-direction:column}
+#imgViewer.show{display:flex}
+#imgViewer .iv-sc{flex:1;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+#imgViewer .iv-sc img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+#imgViewer.zoom .iv-sc img{max-width:none;max-height:none;width:220%;cursor:zoom-out}
+#imgViewer .iv-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#111;font-size:22px;font-weight:700;z-index:2}
+#imgViewer .iv-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:30px;z-index:2}
+#imgViewer .iv-prev{left:8px}#imgViewer .iv-next{right:8px}
+#imgViewer .iv-bar{color:#fff;text-align:center;font-size:14px;padding:10px 0 calc(12px + env(safe-area-inset-bottom));opacity:.85}
 .ph-btn{display:block;width:100%;border:0;border-radius:14px;background:#FFD600;color:#1A1A1A;font:inherit;font-weight:800;font-size:17px;padding:14px;margin-top:10px;cursor:pointer}
 .ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .ph-tiles button{border:0;background:var(--sf);border-radius:20px;padding:18px 16px;text-align:left;font:inherit;font-weight:800;font-size:18px;color:var(--t1);box-shadow:var(--ph-shadow);cursor:pointer}
@@ -7071,7 +7093,7 @@ function nbLoadDraft(sid, acad) {
   const h = nbHWRec(sid, acad) || {};
   const r = nbRVRec(sid, acad) || {};
   let imgs = [];
-  if (Array.isArray(r.images) && r.images.length) imgs = r.images.map(i => ({ data: i.data, name: i.name || '' }));
+  if (Array.isArray(r.images) && r.images.length) imgs = r.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' }));   // 사진은 하루 1장
   else if (r.imgData) imgs = [{ data: r.imgData, name: r.imgName || '' }];
   const tk = h.tasks || {}, ts = r.tests || {};
   // 예전 기록(이행도만 있음)은 IBT 과제 평가로 보여줌
@@ -7299,7 +7321,7 @@ function nbRenderEditor() {
   const d = nbDraft(s.id, _nbAcad);
   const prev = nbPrevScore(s.id, _nbAcad);
   const isEng = _nbAcad === 'eng';
-  const imgs = d.images.map((im, i) => `<div class="th"><img src="${im.data}" alt="테스트지 ${i+1}"><button type="button" data-rmimg="${i}" aria-label="사진 빼기">✕</button></div>`).join('');
+  const imgs = d.images.map((im, i) => `<div class="th"><button type="button" data-viewimg="${i}" aria-label="사진 크게 보기" style="border:0;padding:0;background:none;display:block"><img src="${im.data}" alt="테스트지 ${i+1}"></button><button type="button" data-rmimg="${i}" aria-label="사진 빼기">✕</button></div>`).join('');
   ed.innerHTML = `
     <h2>${nbEsc(s.name)}</h2>
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
@@ -7326,8 +7348,8 @@ function nbRenderEditor() {
       <div class="nb-scoreguide">📊 점수는 <b>만점까지 같이</b> 적어 주세요 — 학부모 '성장 기록' 그래프가 100점 기준으로 바꿔 그려요<br>
         <span>✅ <b>18/20</b> · <b>18개/20개</b> · <b>92점</b> · <b>92%</b></span><span>❌ <b>18</b>만 적으면 100점 만점에 18점으로 보여요</span></div>
       ${nbKindHtml(s, d, 'test')}
-      <div class="nb-item"><span>테스트지 사진<small class="nb-hint" style="display:block;font-weight:400">${retention().photo ? `${retention().photo}개월 뒤 사진만 자동 삭제` : ''}</small></span><div class="nb-imgs">${imgs}
-        <label class="nb-up">+ 사진<input type="file" accept="image/*" multiple style="display:none" onchange="nbAddImgs(event)"></label></div></div>
+      <div class="nb-item"><span>테스트지 사진<small class="nb-hint" style="display:block;font-weight:400">${retention().photo ? `1장 · ${retention().photo}개월 뒤 사진만 자동 삭제` : '1장'}</small></span><div class="nb-imgs">${imgs}
+        ${d.images.length ? '' : `<label class="nb-up">+ 사진<input type="file" accept="image/*" style="display:none" onchange="nbAddImgs(event)"></label>`}</div></div>
     </div>
     <div class="nb-sec"><h3>한마디 <span class="nb-hint">필요할 때만 · 여러 개 골라도 돼요</span></h3>
       <div class="nb-lbl">👍 잘한 점</div>${nbPhr('good', d)}
@@ -7404,6 +7426,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const c = nbCur(); if (!c) return;
   if (b.dataset.rmimg !== undefined) { c.d.images.splice(+b.dataset.rmimg, 1); nbTouch(c); nbRenderEditor(); return; }
+  if (b.dataset.viewimg !== undefined) { imgView(c.d.images.map(i => i.data), +b.dataset.viewimg); return; }
   if (b.dataset.ph) {
     const k = b.dataset.ph, p = b.dataset.p, i = c.d[k].indexOf(p);
     if (i >= 0) c.d[k].splice(i, 1); else c.d[k].push(p);
@@ -7447,8 +7470,8 @@ document.addEventListener('input', ev => {
 });
 async function nbAddImgs(e) {
   const c = nbCur(); if (!c) return;
-  const files = Array.from(e.target.files || []).slice(0, 5 - c.d.images.length);
-  if (!files.length) { showToast('사진은 5장까지 넣을 수 있어요'); return; }
+  const files = Array.from(e.target.files || []).slice(0, 1 - c.d.images.length);   // 하루 1장
+  if (!files.length) { showToast('사진은 1장만 넣을 수 있어요. ✕로 빼고 다시 넣어 주세요'); return; }
   showToast('사진 줄이는 중…', 1200);
   for (const f of files) c.d.images.push({ data: await compressImage(f, 600, 0.55), name: f.name });
   nbTouch(c); nbRenderEditor();
@@ -7593,7 +7616,7 @@ function nbSave(silent) {
       // 원장 확인 — 일지 글이 안 바뀌었으면 유지, 고쳤으면 다시 '확인 전'
       journalOk: (_jOld && _jOld.journalOk && (_jOld.journal || '').trim() === d.journal.trim()) ? _jOld.journalOk : null,
       good: goods, home: homes,
-      images: d.images.map(i => ({ data: i.data, name: i.name || '' })),
+      images: d.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' })),
       imgData: d.images[0]?.data || null, imgName: d.images[0]?.name || '',
       ts: now
     };
@@ -8204,8 +8227,59 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 잘한 점</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 가정에서</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const cmt = r.comment ? `<div class="p-rv-comment">${nbEsc(r.comment)}</div>` : '';
-  return top + tags + good + home + cmt;
+  return top + tags + good + home + cmt + (o.noImg ? '' : pPhotosHtml(r));
 }
+/* 테스트지 사진 — 누르면 크게 */
+function rvImgList(r) {
+  if (!r) return [];
+  if (Array.isArray(r.images) && r.images.length) return r.images.map(i => i && i.data).filter(Boolean);
+  return r.imgData ? [r.imgData] : [];
+}
+let _pPhotoSets = [];
+function pPhotosHtml(r) {
+  const imgs = rvImgList(r);
+  if (!imgs.length) return '';
+  const k = _pPhotoSets.push(imgs) - 1;
+  return `<div class="p-photos"><b>📷 테스트지 사진</b>${imgs.map((src, i) => `<button type="button" onclick="imgView(_pPhotoSets[${k}],${i})" aria-label="사진 크게 보기"><img src="${src}" alt="테스트지 ${i + 1}"></button>`).join('')}<small>사진을 누르면 크게 볼 수 있어요</small></div>`;
+}
+/* 사진 크게 보기 — 선생님·학부모 같이 씀. 사진을 누르면 확대, 두 손가락 확대도 됨 */
+let _ivList = [], _ivIdx = 0;
+function imgView(list, idx) {
+  _ivList = (list || []).filter(Boolean); _ivIdx = idx || 0;
+  if (!_ivList.length) return;
+  let v = document.getElementById('imgViewer');
+  if (!v) {
+    v = document.createElement('div'); v.id = 'imgViewer';
+    v.innerHTML = `<button type="button" class="iv-x" aria-label="닫기" onclick="imgViewClose()">✕</button>
+      <button type="button" class="iv-nav iv-prev" aria-label="이전 사진" onclick="imgViewGo(-1)">‹</button>
+      <button type="button" class="iv-nav iv-next" aria-label="다음 사진" onclick="imgViewGo(1)">›</button>
+      <div class="iv-sc"><img alt="사진"></div><div class="iv-bar"></div>`;
+    v.querySelector('img').onclick = () => v.classList.toggle('zoom');
+    v.querySelector('.iv-sc').addEventListener('click', e => { if (e.target.classList.contains('iv-sc')) imgViewClose(); });
+    document.body.appendChild(v);
+  }
+  imgViewGo(0);
+  v.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function imgViewGo(d) {
+  const v = document.getElementById('imgViewer'); if (!v) return;
+  _ivIdx = (_ivIdx + d + _ivList.length) % _ivList.length;
+  v.classList.remove('zoom');
+  v.querySelector('img').src = _ivList[_ivIdx];
+  const many = _ivList.length > 1;
+  v.querySelectorAll('.iv-nav').forEach(b => b.style.display = many ? '' : 'none');
+  v.querySelector('.iv-bar').textContent = (many ? `${_ivIdx + 1} / ${_ivList.length} · ` : '') + '사진을 누르면 확대돼요';
+}
+function imgViewClose() {
+  const v = document.getElementById('imgViewer'); if (!v) return;
+  v.classList.remove('show', 'zoom'); v.querySelector('img').src = '';
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('imgViewer')?.classList.contains('show')) return;
+  if (e.key === 'Escape') imgViewClose(); else if (e.key === 'ArrowLeft') imgViewGo(-1); else if (e.key === 'ArrowRight') imgViewGo(1);
+});
 /* 오늘 탭 '오늘 수업 피드백' — 과목마다 한 장 */
 function pTodayFeedbackHtml(s, today) {
   const acads = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean);
@@ -8559,7 +8633,7 @@ function pTodayCardHtml(s, today, acads) {
       <div><em>스티커</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
     </div>
     ${memo ? `<div class="ph-memo"><i>선생님 한마디</i>${nbEsc(memo)}</div>` : ''}
-    <details class="ph-more"><summary>자세히 보기</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
+    <details class="ph-more ph-detail"><summary>${rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기'}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
 }
 function pSelAcad(a) {
   _pAcadSel = a;
@@ -8894,8 +8968,8 @@ function buildPRvCard(r, sid) {
   else if (Array.isArray(localRec.images) && localRec.images.length) { firstImg = localRec.images[0].data; }
   else if (r.imgData) { firstImg = r.imgData; }
   const imgHtml = firstImg ? `<div style="margin-top:10px">
-    <img src="${firstImg}" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#FAFAFA" onclick="openParentRvImg(this.src)">
-    <div style="text-align:center;font-size:10.5px;color:var(--t4);margin-top:4px">사진을 클릭하면 크게 볼 수 있습니다</div>
+    <img src="${firstImg}" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#FAFAFA" onclick="event.stopPropagation();imgView([this.src],0)">
+    <div style="text-align:center;font-size:12.5px;color:var(--t4);margin-top:4px">사진을 누르면 크게 볼 수 있어요</div>
   </div>` : '';
   const fbBtns = [
     {k:'like',lbl:'좋아요',ico:'👍'},
@@ -8915,7 +8989,7 @@ function buildPRvCard(r, sid) {
       <svg class="p-rv-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </div>
     <div class="p-rv-body">
-      ${pFeedbackHtml(r.date, sid, acad, { noScore: true })}
+      ${pFeedbackHtml(r.date, sid, acad, { noScore: true, noImg: true })}
       ${imgHtml}
       <div class="p-fb-row">${fbBtns}</div>
     </div>
