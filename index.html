@@ -3548,9 +3548,9 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <input id="fESub" type="hidden">
         <div class="f-row">
-          <div class="f-col"><label>추가 교재 1 <span style="font-weight:400;color:var(--t4)">(있을 때만)</span></label><input id="fEExtra" placeholder="교재 이름">
+          <div class="f-col"><label>추가 교재 1 <span style="font-weight:400;color:var(--t4)">(있을 때만)</span></label><input id="fEExtra" placeholder="교재 이름" oninput="fExtraSync()">
             <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:500;color:var(--t2);cursor:pointer"><input type="checkbox" id="fEExtraHw" checked style="width:auto;margin:0"> 이 교재 과제 체크하기</label></div>
-          <div class="f-col"><label>추가 교재 2 <span style="font-weight:400;color:var(--t4)">(두 번째가 있을 때만)</span></label><input id="fEExtra2" placeholder="교재 이름">
+          <div class="f-col"><label>추가 교재 2 <span style="font-weight:400;color:var(--t4)">(두 번째가 있을 때만)</span></label><input id="fEExtra2" placeholder="교재 이름" oninput="fExtraSync()">
             <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:500;color:var(--t2);cursor:pointer"><input type="checkbox" id="fEExtraHw2" checked style="width:auto;margin:0"> 이 교재 과제 체크하기</label></div>
         </div>
         <div class="f-row">
@@ -3584,7 +3584,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="f-blbl"><span class="f-blbl-dot" style="background:var(--t4)"></span>연락처</div>
         <div class="f-row">
           <div class="f-col"><label>학부모 성함</label><input id="fPN" placeholder="홍OO 어머니"></div>
-          <div class="f-col"><label>학부모 연락처 <span style="font-weight:400;font-size:10px;color:var(--t4)">(학부모 로그인에 필요)</span></label><input id="fPT" placeholder="01012345678" maxlength="13" oninput="autoHyphen(this)"></div>
+          <div class="f-col"><label>학부모 연락처</label><input id="fPT" placeholder="01012345678" maxlength="13" oninput="autoHyphen(this)"></div>
         </div>
         <div class="f-col"><label>학생 연락처</label><input id="fST" placeholder="010-0000-0000 (선택)"></div>
       </div>
@@ -5298,7 +5298,8 @@ function openAddModal() {
   renderTaskChks(null); _editOrigTasks = { eng: taskChkState('eng'), kor: taskChkState('kor') };
   const _ex = document.getElementById('fEExtra'); if (_ex) _ex.value = '';
   const _ex2 = document.getElementById('fEExtra2'); if (_ex2) _ex2.value = '';
-  ['fEExtraHw', 'fEExtraHw2'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = true; });
+  ['fEExtraHw', 'fEExtraHw2'].forEach(id => { const c = document.getElementById(id); if (c) { c.checked = true; c.dataset.want = '1'; } });
+  setTimeout(fExtraSync, 0);
   fillCourseSelect('fKLv', 'kor', '');
   fillCourseSelect('fKLv2', 'kor', '', '선택 안 함');
   // 수강료 블록 초기 숨기기
@@ -5362,7 +5363,8 @@ function openEditModal(id) {
   document.getElementById('fESpec').value  = s.eSpec || '';
   document.getElementById('fEExtra').value = s.eExtraBook || '';
   if (document.getElementById('fEExtra2')) document.getElementById('fEExtra2').value = s.eExtraBook2 || '';
-  [['fEExtraHw', 'eExtraHw'], ['fEExtraHw2', 'eExtraHw2']].forEach(([id, f]) => { const c = document.getElementById(id); if (c) c.checked = s[f] !== false; });
+  [['fEExtraHw', 'eExtraHw'], ['fEExtraHw2', 'eExtraHw2']].forEach(([id, f]) => { const c = document.getElementById(id); if (c) { c.checked = s[f] !== false; c.dataset.want = c.checked ? '1' : '0'; } });
+  fExtraSync();
   window._editHw = { eExtraHw: s.eExtraHw !== false, eExtraHw2: s.eExtraHw2 !== false };
   renderTaskChks(s);
   document.getElementById('fENote').value  = s.eNote || '';
@@ -5384,7 +5386,7 @@ function openEditModal(id) {
   if (korFeeEl) korFeeEl.style.display = s.kor ? '' : 'none';
   // 학부모 PIN 초기화 블록 표시 (수정 모드)
   const pinBlk = document.getElementById('fBlockParentPin');
-  if (pinBlk) pinBlk.style.display = '';
+  if (pinBlk) pinBlk.style.display = 'none';   // 학부모는 아이별 링크로 들어옴 — PIN 안 씀
   // 재원 상태 블록 (수정 모드)
   const stBlk = document.getElementById('fBlockStatus');
   if (stBlk) stBlk.style.display = '';
@@ -5526,8 +5528,8 @@ function saveStudent() {
     eSpec:document.getElementById('fESpec').value.trim(), eNote:document.getElementById('fENote').value.trim(),
     eExtraBook:document.getElementById('fEExtra')?.value.trim() || '',
     eExtraBook2:document.getElementById('fEExtra2')?.value.trim() || '',
-    eExtraHw: document.getElementById('fEExtraHw') ? document.getElementById('fEExtraHw').checked : true,
-    eExtraHw2: document.getElementById('fEExtraHw2') ? document.getElementById('fEExtraHw2').checked : true,
+    eExtraHw: fExtraHwVal('fEExtraHw'),
+    eExtraHw2: fExtraHwVal('fEExtraHw2'),
     kLv:document.getElementById('fKLv').value, kLv2:document.getElementById('fKLv2')?.value || '', kSub:document.getElementById('fKSub').value.trim(),
     kSpec:document.getElementById('fKSpec').value.trim(), kNote:document.getElementById('fKNote').value.trim(),
     pN:document.getElementById('fPN').value.trim(), pT,
@@ -5635,6 +5637,23 @@ let _stuStatus = '';
 var _editOrig = {};   // 학생 정보 창을 열 때의 과정·교재 값
 var _editOrigTasks = { eng: {}, kor: {} };   // 그때의 '하는 과제' 체크
 /* 학생 정보 창: 이 학원의 '아이마다' 과제를 체크칸으로 */
+/* 추가 교재 이름이 비면 그 교재 과제 체크는 끄고 못 누르게 (이름을 적으면 다시 켜짐) */
+function fExtraSync() {
+  [['fEExtra', 'fEExtraHw'], ['fEExtra2', 'fEExtraHw2']].forEach(([bid, cid]) => {
+    const b = document.getElementById(bid), c = document.getElementById(cid); if (!b || !c) return;
+    const has = !!b.value.trim();
+    if (!c.dataset.bound) { c.dataset.bound = '1'; c.addEventListener('change', () => { if (!c.disabled) c.dataset.want = c.checked ? '1' : '0'; }); }
+    if (c.dataset.want === undefined) c.dataset.want = c.checked ? '1' : '0';
+    c.disabled = !has;
+    c.checked = has ? c.dataset.want !== '0' : false;
+    const lab = c.closest('label');
+    if (lab) { lab.style.opacity = has ? '' : '.45'; lab.style.cursor = has ? 'pointer' : 'not-allowed'; lab.title = has ? '' : '교재 이름을 먼저 적어 주세요'; }
+  });
+}
+function fExtraHwVal(cid) {
+  const c = document.getElementById(cid); if (!c) return true;
+  return c.disabled ? c.dataset.want !== '0' : c.checked;
+}
 function renderTaskChks(s) {
   [['eng', 'fETaskChks'], ['kor', 'fKTaskChks']].forEach(([a, id]) => {
     const box = document.getElementById(id); if (!box) return;
