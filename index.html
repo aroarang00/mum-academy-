@@ -10105,7 +10105,8 @@ async function pvMakeLink(sid, renew) {
 function callName(name) {
   const n = String(name || '').trim();
   if (!/^[가-힣]+$/.test(n)) return n;
-  const g = n.length >= 3 ? n.slice(1) : n;
+  const two = n.length >= 4 && /^(남궁|황보|제갈|선우|독고|사공|서문|동방|어금|망절)/.test(n);   // 두 글자 성
+  const g = two ? n.slice(2) : n.length >= 3 ? n.slice(1) : n;
   const c = g.charCodeAt(g.length - 1) - 0xAC00;
   return g + (c >= 0 && c % 28 ? '이' : '');
 }
