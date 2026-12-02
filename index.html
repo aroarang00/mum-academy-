@@ -2569,6 +2569,8 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .nb-meta{font-size:13px;color:var(--t4);margin-bottom:6px}
 .nb-empty{text-align:center;padding:56px 16px;color:var(--t4)}
 .nb-empty h2{margin-bottom:8px}
+.nb-empty p{word-break:keep-all;line-height:1.7}
+.nb-empty p>span{display:block}
 .nb-sec{border-top:1px solid var(--bd);padding-top:14px;margin-top:8px}
 .nb-sec h3{font-size:14px;color:var(--t3);font-weight:700;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nb-hint{font-size:12px;color:var(--t4);font-weight:500}
@@ -7716,7 +7718,7 @@ function nbRenderEditor() {
   if (!ed) return;
   const s = (db.students || []).find(x => x.id == _nbSid);
   if (!s) {
-    ed.innerHTML = `<div class="nb-empty"><h2>아이를 선택해 주세요</h2><p>왼쪽 목록에서 이름을 누르면 그 아이 피드백 카드가 열려요.</p></div>`;
+    ed.innerHTML = `<div class="nb-empty"><h2>아이를 선택해 주세요</h2><p><span>목록에서 이름을 누르면</span><span>그 아이 피드백 카드가 열려요.</span></p></div>`;
     nbRenderPreview(); return;
   }
   const d = nbDraft(s.id, _nbAcad);
@@ -8398,7 +8400,10 @@ function renderJR() {
   if (cnt) cnt.textContent = `일지 ${list.length}개` + (!_jrOnlyNew && notOk ? ` · 내가 확인할 것 ${notOk}개` : '');
   document.querySelectorAll('.jr-new').forEach(b => b.setAttribute('aria-pressed', String(_jrOnlyNew)));
   if (!list.length) {
-    box.innerHTML = `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p>수업 피드백 화면 맨 아래 '수업 일지' 칸에 적으면 여기에 모여요.${_jrPer !== 'all' ? '<br>기간을 \'전체\'로 바꿔 보세요.' : ''}</p></div>`;
+    const perHint = _jrPer !== 'all' ? '<span>기간을 \'전체\'로 바꿔 보세요.</span>' : '';
+    box.innerHTML = _jrOnlyNew && !q
+      ? `<div class="nb-card nb-empty"><h2>확인할 일지가 없어요</h2><p><span>다른 선생님이 쓴 일지를</span><span>모두 확인했어요.</span></p></div>`
+      : `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p><span>수업 피드백 화면 맨 아래</span><span>'수업 일지' 칸에 적으면 여기에 모여요.</span>${perHint}</p></div>`;
     return;
   }
   const dow = ['일','월','화','수','목','금','토'];
