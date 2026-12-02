@@ -32,6 +32,7 @@
       ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
       "$t": {
         ".read": "$t.length >= 20",
+        "ack": { "$k": { ".write": "$t.length >= 20", ".validate": "newData.isNumber()" } },
         "msgs": { "$k": {
           ".write": "!data.exists()",
           ".validate": "newData.hasChildren(['msg','ts']) && newData.child('msg').isString() && newData.child('msg').val().length <= 1000",

@@ -1543,6 +1543,15 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-memo{background:#FFF8CC;border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.6;color:var(--t1);white-space:pre-wrap}
 .ph-memo i{font-style:normal;font-weight:800;display:block;font-size:14px;margin-bottom:2px;color:#7A5C00}
 .ph-more{margin-top:10px}
+.ph-note{background:#FFF6C2 !important;border:2px solid #F4D23A}
+.ph-note h3{margin-bottom:8px}
+.ph-note-one+.ph-note-one{margin-top:12px;padding-top:12px;border-top:1px dashed #E4C84A}
+.ph-note-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ph-note-h small{font-size:14px;font-weight:700;color:#7A5C00}
+.ph-note-t{font-size:17px;line-height:1.7;color:var(--t1);font-weight:600}
+.ph-note-btn{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;background:#3D4F7C;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:12px;cursor:pointer}
+.ph-note-ok{margin-top:10px;text-align:center;font-weight:800;color:#3E7B4F;font-size:15px}
+.nb-notice{background:#FFFBE0}
 .ph-more summary{cursor:pointer;font-size:15px;font-weight:700;color:#3D4F7C;padding:6px 0;list-style:none}
 .ph-more summary::-webkit-details-marker{display:none}
 .ph-more summary::before{content:'▸ '}.ph-more[open] summary::before{content:'▾ '}
@@ -7163,9 +7172,9 @@ function nbDefaultItems(acad, kind) {
   const icon = kind === 'task' ? '✏️' : '📝';
   return [
     ...K.fixed.map(([id, name, ic]) => ({ id, name, icon: ic || icon, mode: 'all' })),
-    ...K.opt.map(([id, name, ic]) => ({ id, name, icon: ic || icon, mode: K.def[id] ? 'on' : 'off' })),
-    // 예전에 '새로 만들기'로 만든 항목도 이어서
-    ...(appSettings[K.setKey] || []).filter(t => t && t.id && t.name).map(t => ({ id: String(t.id), name: String(t.name), icon, mode: 'off', custom: true }))
+    ...K.opt.map(([id, name, ic]) => ({ id, name, icon: ic || icon, mode: K.def[id] ? 'on' : 'off' }))
+    // 예전 '새로 만들기' 목록(appSettings[K.setKey])은 기기마다 따로 남아 지워도 다시 보였음(예: 알파벳 대소문자 익혀오기) → 더 안 읽음.
+    // 지금 새로 만드는 항목은 appSettings.items(서버 공유)에 들어감
   ];
 }
 function nbItems(acad, kind) {
@@ -7333,7 +7342,7 @@ function nbLoadDraft(sid, acad) {
     ...flat,
     score: (r.score !== undefined && r.score !== null) ? String(r.score) : '',
     total: String(r.total || 100),
-    tags: [...(r.tags || [])], comment: r.comment || '', journal: r.journal || '',
+    tags: [...(r.tags || [])], comment: r.comment || '', journal: r.journal || '', notice: r.notice || '',
     good: [...(r.good || [])], home: [...(r.home || [])], goodFree: '', homeFree: '',
     images: imgs, dirty: false,
     testList: r.testList || null, extraBook: h.extraBook || '', extraBook2: h.extraBook2 || '', ts: r.ts || h.ts || ''
@@ -7347,7 +7356,7 @@ function nbDraft(sid, acad) {
 }
 function nbSaved(sid, acad) {
   const r = nbRVRec(sid, acad);
-  const rvDone = !!(r && (r.comment || (r.score !== undefined && r.score !== null) || (r.tags || []).length || (r.good || []).length || (r.home || []).length || Object.values(r.tests || {}).some(Boolean)));
+  const rvDone = !!(r && (r.comment || r.notice || (r.score !== undefined && r.score !== null) || (r.tags || []).length || (r.good || []).length || (r.home || []).length || Object.values(r.tests || {}).some(Boolean)));
   const h = nbHWRec(sid, acad);
   return rvDone || !!(h && (h.level || +h.stars > 0)) || !!(r && r.read);
 }
@@ -7526,11 +7535,24 @@ function nbRenderList() {
       : _nbFilter === 'todo' ? '오늘 아이들 피드백을 모두 저장했어요 👏'
       : _nbFilter === 'today' ? '오늘 수업이 있는 아이가 없어요. 보강 온 아이는 위에서 이름을 찾아 주세요.' : '조건에 맞는 아이가 없어요.'}</li>`;
 }
+/* 알림장 학부모 확인 — pv/{열쇠}/ack/{날짜_과목} = 확인한 시각 (학부모가 누름) */
+function nbNoticeAckFill() {
+  const el = document.getElementById('nbNoticeAck'); if (!el) return;
+  const c = nbCur(); el.textContent = '';
+  if (!c || !String(c.d.notice || '').trim() || c.d.dirty) return;
+  if (!c.s.pvToken || !_fdb) { el.textContent = '학부모 링크가 없는 아이는 확인 표시가 안 와요'; return; }
+  const key = _nbDate + '_' + _nbAcad, sid = c.s.id;
+  _fdb.ref('pv/' + c.s.pvToken + '/ack/' + key).once('value').then(sn => {
+    const cur = nbCur(); if (!cur || cur.s.id !== sid) return;
+    const t = sn.val();
+    el.innerHTML = t ? `<b style="color:#3E7B4F">✓ 학부모 확인함 · ${nbEsc(snTime(t))}</b>` : '아직 학부모 확인 전';
+  }).catch(() => {});
+}
 function nbPick(id) {
   const s = (db.students || []).find(x => String(x.id) === String(id));
   if (!s) return;
   _nbSid = s.id; _nbPastN = 5;
-  nbRenderList(); nbRenderEditor();
+  nbRenderList(); nbRenderEditor(); nbNoticeAckFill();
   if (innerWidth <= 760) document.getElementById('nbEditor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -7573,6 +7595,8 @@ function nbRenderEditor() {
       ${nbKindHtml(s, d, 'task')}
       <div class="nb-item"><span>칭찬 스티커</span>${nbSeg('stars', d.stars, [[0,'없음'],[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개']])}</div>
       <div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>
+      <div class="nb-item nb-notice"><span>📒 알림장<small class="nb-hint" style="display:block;font-weight:400">학부모님 첫 화면 맨 위 · 다음 수업까지 보여요</small></span>
+        <div><textarea class="nb-field" data-k="notice" rows="2" maxlength="300" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea><div id="nbNoticeAck" class="nb-hint" style="margin-top:4px"></div></div></div>
     </div>`}
     <div class="nb-sec"><h3>테스트 <span class="nb-hint">본 것만 적어요 · 안 본 칸은 비워 두세요</span></h3>
       <div class="nb-scoreguide">📊 점수는 <b>만점까지 같이</b> 적어 주세요 — 학부모 '성장 기록' 그래프가 100점 기준으로 바꿔 그려요<br>
@@ -7786,6 +7810,7 @@ function nbMessage(s, d, acad) {
   if (plain) L.push(EN ? 'Well done! 오늘도 성실하게 잘 해 왔어요. 😊' : '오늘도 성실하게 잘 해 왔어요. 😊');
   block('👍', EN ? 'Good job' : '잘한 점', goods);
   block('🏠', EN ? 'At home' : '가정에서', homes);
+  { const nt = String(d.notice || '').trim(); if (nt) { L.push('', '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
   return L.join('\n');
@@ -7843,7 +7868,7 @@ function nbSave(silent) {
   const hasTests = !!tests && Object.keys(tests).length > 0;
   // 영어는 Check up(없으면 단어 테스트) 점수를 성장 그래프에 씀
   const parsed = acad === 'eng' ? (nbParseScore(tests.cu) || nbParseScore(tests.word)) : (nbParseScore(tests.vocabT) || nbParseScore(tests.hist));
-  const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || d.tags.length || d.images.length || d.journal.trim() || goods.length || homes.length;
+  const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || !!(d.notice || '').trim() || d.tags.length || d.images.length || d.journal.trim() || goods.length || homes.length;
   const rday = rvDB[date] || (rvDB[date] = {});
   const rold = rday[sid];
   const _jOld = rold && rold.eng === undefined && rold.kor === undefined ? (acad === 'eng' ? rold : null) : (rold || {})[acad];
@@ -7858,7 +7883,7 @@ function nbSave(silent) {
       ...(tests ? { tests, testList } : {}),
       ...(acad === 'kor' ? { read: (d.read || '').trim() } : {}),
       prevScore: prev !== undefined ? prev : null,
-      tags: [...d.tags], comment: d.comment.trim(), journal: d.journal.trim(),
+      tags: [...d.tags], comment: d.comment.trim(), journal: d.journal.trim(), notice: (d.notice || '').trim(),
       // 원장 확인 — 일지 글이 안 바뀌었으면 유지, 고쳤으면 다시 '확인 전'
       journalOk: (_jOld && _jOld.journalOk && (_jOld.journal || '').trim() === d.journal.trim()) ? _jOld.journalOk : null,
       // 수업 일지 확인 (선생님 방처럼) — journalBy=쓴 사람 uid, journalSeen/{uid}=확인한 시각. 글을 고치면 고친 사람이 쓴 사람, 확인은 처음부터
@@ -8499,7 +8524,8 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 ${EN ? 'Good job' : '잘한 점'}</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 ${EN ? 'At home' : '가정에서'}</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const cmt = r.comment ? `<div class="p-rv-comment">${nbEsc(r.comment)}</div>` : '';
-  return top + tags + good + home + cmt + (o.noImg ? '' : pPhotosHtml(r));
+  const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 알림장</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
+  return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r));
 }
 /* 테스트지 사진 — 누르면 크게 */
 function rvImgList(r) {
@@ -8918,6 +8944,51 @@ function pSelAcad(a) {
   const el = document.getElementById('pTodayCard');
   if (el) el.innerHTML = pTodayCardHtml(s, todayISO(), acads.length ? acads : ['eng']);
 }
+/* ── 알림장: 과목마다 가장 최근 것, 그다음 수업 날까지 ── */
+let _pAck = {};
+function pNextClass(s, acad, from) {
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(from + 'T00:00:00'); d.setDate(d.getDate() + i);
+    const iso = localISO(d);
+    try { if (nbSchedTime(s, iso, acad)) return iso; } catch(e) { return null; }   // 요일 스케줄에 그 과목 수업이 있는 날
+  }
+  return null;
+}
+function pNoteList(s, today) {
+  const acads = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean); if (!acads.length) acads.push('eng');
+  const cut = new Date(today + 'T00:00:00'); cut.setDate(cut.getDate() - 21); const cutS = localISO(cut);
+  const out = [];
+  acads.forEach(ac => {
+    const date = Object.keys(rvDB || {}).filter(d => d <= today && d >= cutS).sort().reverse()
+      .find(d => String((nbAt(d, ac, () => nbRVRec(s.id, ac)) || {}).notice || '').trim());
+    if (!date) return;
+    const text = String(nbAt(date, ac, () => nbRVRec(s.id, ac)).notice).trim();
+    const next = pNextClass(s, ac, date);
+    const old = new Date(today + 'T00:00:00') - new Date(date + 'T00:00:00') > 7 * 86400000;
+    if (next ? today > next : old) return;   // 다음 수업이 지났으면 내림
+    out.push({ ac, date, text, next, key: date + '_' + ac });
+  });
+  return out;
+}
+function pNoteHtml(s, today, acads) {
+  const list = pNoteList(s, today); if (!list.length) return '';
+  const dow = ['일','월','화','수','목','금','토'];
+  const due = n => { if (!n) return ''; if (n === today) return '오늘 수업까지'; const d = new Date(n + 'T00:00:00'); return `${dow[d.getDay()]}요일(${d.getMonth()+1}/${d.getDate()}) 수업까지`; };
+  return `<div class="ph-card ph-note"><h3>📒 알림장</h3>${list.map(n => {
+    const ack = _pAck[n.key];
+    return `<div class="ph-note-one">
+      <div class="ph-note-h">${list.length > 1 || (s.eng && s.kor) ? `<span class="pg-ac ${n.ac}">${n.ac === 'eng' ? '영어' : '국어'}</span>` : ''}<small>${due(n.next)}</small></div>
+      <div class="ph-note-t">${n.text.split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>
+      ${ack ? `<div class="ph-note-ok">✓ 확인했어요</div>` : _pToken ? `<button class="ph-note-btn" onclick="pAckNote('${n.key}')">✓ 확인했어요</button>` : ''}
+    </div>`; }).join('')}</div>`;
+}
+function pAckNote(key) {
+  if (!_pToken || !_fdb) return;
+  const t = Date.now();
+  _pAck = { ..._pAck, [key]: t };
+  const el = document.getElementById('pNoteCard'); if (el && _pStudent) el.innerHTML = pNoteHtml(_pStudent, todayISO());
+  _fdb.ref('pv/' + _pToken + '/ack/' + key).set(t).then(() => showToast('선생님께 확인했다고 알렸어요')).catch(e => showToast('확인 표시를 못 했어요. 잠시 뒤 다시 눌러 주세요'));
+}
 /* 따로 들어가는 화면 열기/닫기 */
 function pShowSub() {
   document.getElementById('pTabContentToday')?.classList.toggle('on', !_pSub);
@@ -9096,6 +9167,9 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
 
   document.getElementById('pTodayBody').innerHTML = `
     ${isBirthday(s) ? `<div class="p-birthday-card">🎂 오늘은 <strong>${nbEsc(s.name)}</strong>의 생일이에요!<div class="p-birthday-sub">생일 축하해요 🎉</div></div>` : ''}
+
+    <!-- 0. 알림장 (다음 수업까지) -->
+    <div id="pNoteCard">${pNoteHtml(s, today, acads)}</div>
 
     <!-- 1. 오늘 수업 -->
     <div class="ph-card" id="pTodayCard">${pTodayCardHtml(s, today, acads)}</div>
@@ -9783,6 +9857,7 @@ function applyPv(v) {
   hwDB = {}; Object.entries(v.hw || {}).forEach(([d, x]) => { if (x) hwDB[d] = { [st.id]: x }; });
   rvDB = {}; Object.entries(v.rv || {}).forEach(([d, x]) => { if (x) rvDB[d] = { [st.id]: x }; });
   _pMsgLast = v.msgs || null;
+  _pAck = v.ack || {};
   const pvEl = document.getElementById('parentView');
   if (!pvEl || !pvEl.classList.contains('active') || !_pStudent || String(_pStudent.id) !== String(st.id)) enterParentDash(st);
   else { _pStudent = st; renderParentDash(st); }
