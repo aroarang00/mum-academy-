@@ -1602,6 +1602,14 @@ body.parent-mode .tb-date{background:#F0EDD8}
 #imgViewer .iv-bar{color:#fff;text-align:center;font-size:14px;padding:10px 0 calc(12px + env(safe-area-inset-bottom));opacity:.85}
 .ph-btn{display:block;width:100%;border:0;border-radius:14px;background:#FFD600;color:#1A1A1A;font:inherit;font-weight:800;font-size:17px;padding:14px;margin-top:10px;cursor:pointer}
 .ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ph-fee+.ph-fee{margin-top:12px;padding-top:12px;border-top:1px dashed #E7E1D6}
+.ph-fee-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ph-fee-h b{font-size:17px;font-weight:800;color:var(--t1)}
+.ph-fee.soon .ph-fee-h b{color:#8A5A00}.ph-fee.over .ph-fee-h b{color:#9A3412}.ph-fee-h b.okt{color:#137A3B}
+.ph-fee-r{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;color:var(--t3)}
+.ph-fee-r strong{font-size:20px;font-weight:900;color:var(--t1);letter-spacing:-.02em;white-space:nowrap}
+.ph-fee small{display:block;margin-top:8px;font-size:13.5px;color:var(--t4)}
+.ph-pay{margin-top:10px;border-radius:12px;background:#F7F5F0;color:var(--t2);font-weight:700;font-size:14.5px;padding:10px 12px;line-height:1.5}
 .ph-tile{position:relative;border:0;border-radius:20px;padding:14px 14px 16px;text-align:left;font:inherit;color:var(--t1);box-shadow:var(--ph-shadow);cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .12s;-webkit-tap-highlight-color:transparent}
 .ph-tile:active{transform:scale(.96)}
 .ph-tile.grow{background:#E6EBF5}.ph-tile.hist{background:#F5ECDA}
@@ -2750,13 +2758,14 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .fee-head b{font-size:16px;color:var(--t1)}
 .fee-head em{font-style:normal;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:6px}
 .fee-over{background:#FDE8E8;color:#B42318}.fee-soon{background:#FFF3D6;color:#8A5A00}
-.fee-row{display:grid;grid-template-columns:minmax(70px,auto) auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #F3EEE4;font-size:14px}
+.fee-row{display:grid;grid-template-columns:minmax(70px,auto) auto minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #F3EEE4;font-size:14px}
 .fee-row b{font-size:15px;color:var(--t1)}
 .fee-ac{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.fee-ac.eng{background:#FFF8CC;color:#7A5C00}.fee-ac.kor{background:#E9ECF5;color:#3D4F7C}
 .fee-row.over .fee-when{color:#B42318;font-weight:700}.fee-row.soon .fee-when{color:#8A5A00;font-weight:700}
 .fee-amt{font-weight:700;color:var(--t2);white-space:nowrap}
 .fee-row button{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap}
-@media(max-width:640px){.fee-row{grid-template-columns:auto auto minmax(0,1fr);}.fee-when{grid-column:1/-1}.fee-amt{grid-column:1/3}.fee-row button{grid-column:3;justify-self:end}}
+.fee-row button.fee-copy{background:#F1EEE8;color:var(--t2)}
+@media(max-width:640px){.fee-row{grid-template-columns:auto auto minmax(0,1fr);}.fee-when{grid-column:1/-1}.fee-amt{grid-column:1/-1}.fee-row button.fee-copy{grid-column:1/3;justify-self:start}.fee-row button{grid-column:3;justify-self:end}}
 select#qsTime{width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:10px;font:inherit;font-size:14px;background:var(--sf);color:var(--t1)}
 tr.sched-off select,tr.sched-off input[type=number]{opacity:.35;background:#F4F2EE;cursor:not-allowed}
 tr.sched-off .sEndTd{opacity:.35}
@@ -4577,6 +4586,8 @@ async function _loadFirebase() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
     try { updateStats(); } catch(e) {}
     try { renderStudents(); } catch(e) {}
+    // 원장님 접속 때 한 번: 학부모 칸(pv/s)을 서버 명단으로 다시 맞춤 (원비 칸 같은 새 정보가 예전 링크에도 들어가게)
+    if (!_pvResynced && !_mumTeacher) { _pvResynced = true; (db.students || []).filter(x => x && x.pvToken && isEnrolled(x)).forEach(x => { try { pvSyncStudent(x); } catch(e) {} }); }
   });
   fbWatch('att', val => { if (!val) return; attDB = val; try { localStorage.setItem(ATT_KEY, JSON.stringify(attDB)); } catch(e) {} const s=document.getElementById('attendance'); if(s&&s.classList.contains('active')) renderAtt(); });
   fbWatch('hw',  val => {
@@ -4826,9 +4837,25 @@ function renderFeeAlert() {
       <b>${esc(stuName(s))}</b><span class="fee-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>
       <span class="fee-when">${f.state === 'over' ? (f.manual ? '미납으로 표시됨' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 지남`) : (f.days === 0 ? '오늘 납부일' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 남음`)}</span>
       <span class="fee-amt">${won(f.amount)}</span>
+      <button class="fee-copy" onclick="feeCopyMsg('${esc(s.id)}','${f.acad}')">안내 문구 복사</button>
       <button onclick="feeMarkPaid('${esc(s.id)}','${f.acad}')">오늘 납부 처리</button>
     </div>`).join('')}
   </div>`;
+}
+/* 원비 안내 문구 — 원장님이 확인하고 카톡으로 직접 보냄 (미납 자동 발송은 안 함: 납부 처리 누락 시 이미 낸 분께 가는 사고 방지) */
+function feeMsgText(s, f) {
+  const a = acInfo(), dow = ['일','월','화','수','목','금','토'], d = f.due;
+  const won = n => (n || 0).toLocaleString('ko-KR') + '원';
+  const ac = f.acad === 'eng' ? '영어' : '국어', M = d.getMonth() + 1;
+  const when = `${M}/${d.getDate()}(${dow[d.getDay()]})`;
+  const head = f.state === 'over' ? `${s.name} 학생 ${M}월 ${ac} 원비 안내드려요.` : `${s.name} 학생 ${M}월 ${ac} 원비 납부일이 다가와 안내드려요.`;
+  return `[${a.short}] 안녕하세요, ${a.fullName} ${a.campus}입니다.\n${head}\n· 금액: ${won(f.amount)}\n· 납부일: ${when}\n결제는 결제선생 카톡으로 보내 드린 청구서에서 하실 수 있어요.\n${f.state === 'over' ? '혹시 이미 납부하셨다면 이 메시지는 넘겨 주세요. ' : ''}감사합니다 🙏`;
+}
+function feeCopyMsg(sid, acad) {
+  const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s) return;
+  const t = feeMsgText(s, feeStateOf(s, acad));
+  const ok = () => showToast(`${s.name} 원비 안내 문구를 복사했어요. 확인하고 카톡에 붙여 넣어 주세요`);
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(ok).catch(() => { _fallbackCopy(t); ok(); }); else { _fallbackCopy(t); ok(); }
 }
 function toggleFee(open) { try { localStorage.setItem('muem_feeopen', open ? '1' : '0'); } catch(e) {} renderFeeAlert(); }
 /* 오늘 납부 처리 — 최근 납부일 = 오늘, 상태 = 납부 완료 (그 학생의 그 과목 칸만 서버에 저장) */
@@ -9509,6 +9536,29 @@ function pTodayCardHtml(s, today, acads) {
     ${memo ? `<div class="ph-memo"><i>선생님 한마디</i>${nbEsc(memo)}</div>` : ''}
     <details class="ph-more ph-detail"><summary>${rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기'}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
 }
+/* 학부모 원비 칸 — 미납이라는 말은 안 씀 (납부 처리 누락일 수도 있어서) */
+function pFeeHtml(s) {
+  const dow = ['일','월','화','수','목','금','토'], won = n => (n || 0).toLocaleString('ko-KR') + '원';
+  const two = !!(s.eng && s.kor);
+  const list = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean).map(ac => feeStateOf(s, ac)).filter(f => f.state !== 'none');
+  if (!list.length) return { html: '', urgent: false };
+  const md = d => `${d.getMonth() + 1}/${d.getDate()}(${dow[d.getDay()]})`;
+  const rows = list.map(f => {
+    const ac = two ? `<span class="pg-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>` : '';
+    const pay = '<div class="ph-pay">💳 결제선생 카톡 청구서에서 결제하실 수 있어요</div>';
+    const M = f.due ? f.due.getMonth() + 1 : 0;
+    if (f.state === 'over') return `<div class="ph-fee over"><div class="ph-fee-h">${ac}<b>${M}월 원비 납부일이 지났어요</b></div>
+      <div class="ph-fee-r"><span>납부일 ${md(f.due)}</span><strong>${won(f.amount)}</strong></div>${pay}
+      <small>이미 내셨다면 학원에서 확인하는 대로 바뀌어요</small></div>`;
+    if (f.state === 'soon') return `<div class="ph-fee soon"><div class="ph-fee-h">${ac}<b>${M}월 원비 납부일${f.days === 0 ? '은 오늘이에요' : '이 다가와요'}</b></div>
+      <div class="ph-fee-r"><span>납부일 ${md(f.due)}${f.days ? ` · ${f.days}일 남음` : ''}</span><strong>${won(f.amount)}</strong></div>${pay}</div>`;
+    const pd = f.t.payDate ? new Date(f.t.payDate + 'T00:00:00') : null;
+    const recent = pd && (new Date() - pd) < 40 * 86400000;
+    return `<div class="ph-fee ok"><div class="ph-fee-h">${ac}${recent ? `<b class="okt">✓ ${pd.getMonth() + 1}/${pd.getDate()} 납부 확인됐어요</b>` : `<b>${M}월 원비</b>`}</div>
+      <div class="ph-fee-r"><span>다음 납부일 ${md(f.due)}</span><strong>${won(f.amount)}</strong></div></div>`;
+  }).join('');
+  return { html: `<div class="ph-card" id="pFeeCard"><h3>원비</h3>${rows}</div>`, urgent: list.some(f => f.state === 'over' || f.state === 'soon') };
+}
 function pSelAcad(a) {
   _pAcadSel = a;
   const s = _pStudent; if (!s) return;
@@ -9785,11 +9835,13 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
   if (!_pAcadSel || !acads.includes(_pAcadSel)) _pAcadSel = acads.find(ac => nbAt(today, ac, () => nbSaved(s.id, ac))) || acads[0];
   const courseRows = acads.map(ac => { const c = nbCourse(s, ac), bk = nbBook(s, ac); return c ? `<div class="ph-row"><span>${ac === 'eng' ? '영어' : '국어'}</span><b>${nbEsc(c)}</b>${bk ? `<small>${nbEsc(bk)}</small>` : ''}</div>` : ''; }).join('');
 
+  const feeP = pFeeHtml(s);   // 납부일 다가오거나 지났으면 위로, 아니면 아래쪽에 조용히
   document.getElementById('pTodayBody').innerHTML = `
     ${isBirthday(s) ? `<div class="p-birthday-card">🎂 오늘은 <strong>${nbEsc(s.name)}</strong>의 생일이에요!<div class="p-birthday-sub">생일 축하해요 🎉</div></div>` : ''}
 
     <!-- 0. 알림장 (다음 수업까지) -->
     <div id="pNoteCard">${pNoteHtml(s, today, acads)}</div>
+    ${feeP.urgent ? feeP.html : ''}
 
     <!-- 1. 오늘 수업 -->
     <div class="ph-card" id="pTodayCard">${pTodayCardHtml(s, today, acads)}</div>
@@ -9807,6 +9859,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
     <!-- 공지 · 이달의 한마디 · 학습 과정 -->
     <div id="pNoticeWrap"></div>
     ${wordHtml}
+    ${feeP.urgent ? '' : feeP.html}
     ${courseRows ? `<div class="ph-card"><h3>지금 배우는 과정</h3>${courseRows}</div>` : ''}
 
     <!-- 오늘 등하원 — PARENT_SHOW_ATT가 false면 감춤 (지우지 않음) -->
@@ -10483,6 +10536,11 @@ function pvClean(o) { return JSON.parse(JSON.stringify(o, (k, v) => v === undefi
 function pvPubStudent(s) {
   const keep = ['id','name','grade','eng','kor','eLv','eSub','eSpec','kLv','kLv2','kSub','kSpec','teacherWord','birth','status','eTasks','kTasks','eExtraBook','eExtraBook2','eExtraHw','eExtraHw2','schedule'];
   const o = {}; keep.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; });
+  // 원비 — 학부모 원비 칸용 (금액·납부일·최근 납부일·상태만, 메모 등은 안 넣음)
+  const fee = t => t && +t.monthly ? { monthly: +t.monthly || 0, book: +t.book || 0, dueDay: +t.dueDay || 5, status: t.status || 'paid', payDate: t.payDate || '' } : null;
+  if (s.eng) o.tuitionEng = fee(s.tuitionEng || s.tuition);
+  if (s.kor) o.tuitionKor = fee(s.tuitionKor);
+  if (s.enr) o.enr = s.enr;
   return pvClean(o);
 }
 function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; delete r.journalBy; delete r.journalSeen; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
@@ -10497,6 +10555,7 @@ function pvSyncDay(sid, date) {
   if (!s || !s.pvToken || !_fdb || !_staffReady) return;
   _fdb.ref('pv/' + s.pvToken).update(pvClean({ ['hw/' + date]: pvDay(hwDB, date, s.id), ['rv/' + date]: pvDay(rvDB, date, s.id) })).catch(e => console.warn('학부모 칸 저장 오류:', e));
 }
+let _pvResynced = false;
 function pvSyncStudent(s) {
   if (!s || !s.pvToken || !_fdb || !_staffReady) return;
   _fdb.ref('pv/' + s.pvToken + '/s').set(pvPubStudent(s)).catch(e => console.warn('학부모 칸 저장 오류:', e));
