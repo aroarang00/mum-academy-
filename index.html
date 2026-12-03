@@ -1606,10 +1606,10 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-fee-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .ph-fee-h b{font-size:17px;font-weight:800;color:var(--t1)}
 .ph-fee.soon .ph-fee-h b{color:#8A5A00}.ph-fee.over .ph-fee-h b{color:#9A3412}.ph-fee-h b.okt{color:#137A3B}
-.ph-fee-r{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;color:var(--t3)}
-.ph-fee-r strong{font-size:20px;font-weight:900;color:var(--t1);letter-spacing:-.02em;white-space:nowrap}
+.ph-fee-r{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--t3);flex-wrap:wrap}
+.ph-fee-r strong{font-size:19px;font-weight:900;color:var(--t1);letter-spacing:-.02em}
+.ph-fee-r span{margin-left:4px;font-size:14px;font-weight:700;color:#8A5A00;background:#FFF3D6;border-radius:999px;padding:2px 9px}
 .ph-fee small{display:block;margin-top:8px;font-size:13.5px;color:var(--t4)}
-.ph-pay{margin-top:10px;border-radius:12px;background:#F7F5F0;color:var(--t2);font-weight:700;font-size:14.5px;padding:10px 12px;line-height:1.5}
 .ph-tile{position:relative;border:0;border-radius:20px;padding:14px 14px 16px;text-align:left;font:inherit;color:var(--t1);box-shadow:var(--ph-shadow);cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .12s;-webkit-tap-highlight-color:transparent}
 .ph-tile:active{transform:scale(.96)}
 .ph-tile.grow{background:#E6EBF5}.ph-tile.hist{background:#F5ECDA}
@@ -4788,7 +4788,7 @@ function feeDueOf(y, m, day) { const last = new Date(y, m + 1, 0).getDate(); ret
 function feeStateOf(s, acad) {
   const t = acad === 'eng' ? (s.tuitionEng || s.tuition || {}) : (s.tuitionKor || {});
   const amount = (+t.monthly || 0) + (+t.book || 0);
-  if (!(+t.monthly)) return { acad, state: 'none', amount, t };                    // 원비를 안 넣은 아이는 알림 안 함
+  if (!(+t.monthly) && !t.on) return { acad, state: 'none', amount, t };                    // 원비를 안 넣은 아이는 알림 안 함
   const day = 86400000;
   const now = new Date(); now.setHours(0, 0, 0, 0);
   const paid = t.payDate ? new Date(t.payDate + 'T00:00:00') : null;
@@ -4849,7 +4849,7 @@ function feeMsgText(s, f) {
   const ac = f.acad === 'eng' ? '영어' : '국어', M = d.getMonth() + 1;
   const when = `${M}/${d.getDate()}(${dow[d.getDay()]})`;
   const head = f.state === 'over' ? `${s.name} 학생 ${M}월 ${ac} 원비 안내드려요.` : `${s.name} 학생 ${M}월 ${ac} 원비 납부일이 다가와 안내드려요.`;
-  return `[${a.short}] 안녕하세요, ${a.fullName} ${a.campus}입니다.\n${head}\n· 금액: ${won(f.amount)}\n· 납부일: ${when}\n결제는 결제선생 카톡으로 보내 드린 청구서에서 하실 수 있어요.\n${f.state === 'over' ? '혹시 이미 납부하셨다면 이 메시지는 넘겨 주세요. ' : ''}감사합니다 🙏`;
+  return `[${a.short}] 안녕하세요, ${a.fullName} ${a.campus}입니다.\n${head}\n· 납부일: ${when}\n${f.state === 'over' ? '혹시 이미 납부하셨다면 이 메시지는 넘겨 주세요. ' : ''}감사합니다 🙏`;
 }
 function feeCopyMsg(sid, acad) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s) return;
@@ -9538,24 +9538,23 @@ function pTodayCardHtml(s, today, acads) {
 }
 /* 학부모 원비 칸 — 미납이라는 말은 안 씀 (납부 처리 누락일 수도 있어서) */
 function pFeeHtml(s) {
-  const dow = ['일','월','화','수','목','금','토'], won = n => (n || 0).toLocaleString('ko-KR') + '원';
+  const dow = ['일','월','화','수','목','금','토'];
   const two = !!(s.eng && s.kor);
   const list = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean).map(ac => feeStateOf(s, ac)).filter(f => f.state !== 'none');
   if (!list.length) return { html: '', urgent: false };
   const md = d => `${d.getMonth() + 1}/${d.getDate()}(${dow[d.getDay()]})`;
   const rows = list.map(f => {
     const ac = two ? `<span class="pg-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>` : '';
-    const pay = '<div class="ph-pay">💳 결제선생 카톡 청구서에서 결제하실 수 있어요</div>';
     const M = f.due ? f.due.getMonth() + 1 : 0;
     if (f.state === 'over') return `<div class="ph-fee over"><div class="ph-fee-h">${ac}<b>${M}월 원비 납부일이 지났어요</b></div>
-      <div class="ph-fee-r"><span>납부일 ${md(f.due)}</span><strong>${won(f.amount)}</strong></div>${pay}
+      <div class="ph-fee-r">납부일 <strong>${md(f.due)}</strong></div>
       <small>이미 내셨다면 학원에서 확인하는 대로 바뀌어요</small></div>`;
     if (f.state === 'soon') return `<div class="ph-fee soon"><div class="ph-fee-h">${ac}<b>${M}월 원비 납부일${f.days === 0 ? '은 오늘이에요' : '이 다가와요'}</b></div>
-      <div class="ph-fee-r"><span>납부일 ${md(f.due)}${f.days ? ` · ${f.days}일 남음` : ''}</span><strong>${won(f.amount)}</strong></div>${pay}</div>`;
+      <div class="ph-fee-r">납부일 <strong>${md(f.due)}</strong>${f.days ? `<span>${f.days}일 남음</span>` : ''}</div></div>`;
     const pd = f.t.payDate ? new Date(f.t.payDate + 'T00:00:00') : null;
     const recent = pd && (new Date() - pd) < 40 * 86400000;
     return `<div class="ph-fee ok"><div class="ph-fee-h">${ac}${recent ? `<b class="okt">✓ ${pd.getMonth() + 1}/${pd.getDate()} 납부 확인됐어요</b>` : `<b>${M}월 원비</b>`}</div>
-      <div class="ph-fee-r"><span>다음 납부일 ${md(f.due)}</span><strong>${won(f.amount)}</strong></div></div>`;
+      <div class="ph-fee-r">다음 납부일 <strong>${md(f.due)}</strong></div></div>`;
   }).join('');
   return { html: `<div class="ph-card" id="pFeeCard"><h3>원비</h3>${rows}</div>`, urgent: list.some(f => f.state === 'over' || f.state === 'soon') };
 }
@@ -10536,8 +10535,8 @@ function pvClean(o) { return JSON.parse(JSON.stringify(o, (k, v) => v === undefi
 function pvPubStudent(s) {
   const keep = ['id','name','grade','eng','kor','eLv','eSub','eSpec','kLv','kLv2','kSub','kSpec','teacherWord','birth','status','eTasks','kTasks','eExtraBook','eExtraBook2','eExtraHw','eExtraHw2','schedule'];
   const o = {}; keep.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; });
-  // 원비 — 학부모 원비 칸용 (금액·납부일·최근 납부일·상태만, 메모 등은 안 넣음)
-  const fee = t => t && +t.monthly ? { monthly: +t.monthly || 0, book: +t.book || 0, dueDay: +t.dueDay || 5, status: t.status || 'paid', payDate: t.payDate || '' } : null;
+  // 원비 — 학부모 원비 칸용 (납부일·최근 납부일·상태만, 금액·메모는 안 넣음)
+  const fee = t => t && +t.monthly ? { on: true, dueDay: +t.dueDay || 5, status: t.status || 'paid', payDate: t.payDate || '' } : null;   // 금액은 안 보냄 (결제선생·방문 결제 — 납부일 안내만)
   if (s.eng) o.tuitionEng = fee(s.tuitionEng || s.tuition);
   if (s.kor) o.tuitionKor = fee(s.tuitionKor);
   if (s.enr) o.enr = s.enr;
