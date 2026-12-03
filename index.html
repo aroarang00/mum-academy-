@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.2">
+<meta name="app-ver" content="2026-12-03.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2691,6 +2691,18 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sm-out:disabled{opacity:.5}
 .sm-add{display:grid;grid-template-columns:1fr 1.4fr 1.2fr auto;gap:8px;margin-top:8px}
 @media(max-width:680px){.sm-add{grid-template-columns:1fr}}
+.sg-open.new::after{content:'';position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#E5484D}
+.sg-item{display:block;margin-bottom:10px;padding:16px 18px}
+.sg-item summary{cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;list-style:none}
+.sg-item summary::-webkit-details-marker{display:none}
+.sg-item summary::after{content:'▾';margin-left:auto;color:var(--t4);font-size:13px}
+.sg-item[open] summary::after{content:'▴'}
+.sg-item .pg-body{margin-top:10px;font-size:14px;line-height:1.75;white-space:pre-wrap;color:var(--t2)}
+.sg-item .pg-imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sg-item .pg-imgs img{width:120px;border-radius:10px;border:1px solid var(--bd)}
+.sg-item .pg-imgs button{border:0;padding:0;background:none;cursor:pointer}
+.pg-ac.owner{background:#FFF3C4;color:#8A6A00}
+.gb-help{text-decoration:underline;margin-right:10px;color:var(--t2)}
 .grade-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;cursor:pointer;font:inherit;background:#FFF8D6;border:1px solid #F0D9A8;border-radius:16px;padding:13px 16px;margin-bottom:14px;color:var(--t1)}
 .grade-banner b{font-size:15px}
 .grade-banner span{font-size:13.5px;color:var(--t2);word-break:keep-all}
@@ -3026,6 +3038,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </button>
       <button onclick="staffSignOut()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t3);cursor:pointer;font-family:inherit">로그아웃</button>
       <button class="owner-only" onclick="openSet()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학원 설정</button>
+      <button class="sg-open" onclick="openSG()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit;position:relative">📘 관리자 사용법</button>
       <button class="owner-only" onclick="openSM()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">직원 관리</button>
       <button class="owner-only" onclick="openGD()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학부모 이용 안내</button>
       <button class="owner-only" onclick="openFH(); _retOpen = true; renderRetPanel();" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">보관 기간 설정</button>
@@ -3350,11 +3363,22 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div id="smBody"></div>
       </div>
 
+      <div class="sec" id="sg">
+        <div class="nb-head" style="--pen:#3D4F7C">
+          <div>
+            <div class="nb-title">📘 관리자 사용법</div>
+            <div class="nb-sub">원장님·선생님만 보여요 · 헷갈릴 때 여기부터</div>
+          </div>
+          <div class="nb-head-r"><button class="nb-btn soft" id="sgEditBtn" onclick="openGD('staff')">고치기</button></div>
+        </div>
+        <div id="sgBody"></div>
+      </div>
+
       <div class="sec" id="gd">
         <div class="nb-head" style="--pen:#3D4F7C">
           <div>
-            <div class="nb-title">학부모 이용 안내</div>
-            <div class="nb-sub">학부모 화면 맨 위 '📖 이용 안내' 버튼에 늘 떠 있는 안내예요 · 숙제 하는 법, 태블릿 미션 하는 법 등</div>
+            <div class="nb-title" id="gdTitle">학부모 이용 안내</div>
+            <div class="nb-sub" id="gdSub">학부모 화면 맨 위 '📖 이용 안내' 버튼에 늘 떠 있는 안내예요 · 숙제 하는 법, 태블릿 미션 하는 법 등</div>
           </div>
           <div class="nb-head-r"><span class="gd-state" id="gdState"></span><button class="nb-btn soft" onclick="gdAdd()">+ 새 안내</button><button class="nb-btn gd-save" id="gdSaveBtn" onclick="gdSave()">저장</button></div>
         </div>
@@ -3428,7 +3452,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <div class="nb-title">선생님 방</div>
             <div class="nb-sub">원장님·선생님끼리만 보여요 · 학부모에게는 안 보여요</div>
           </div>
-          <div class="nb-head-r"><button class="nb-btn soft sm" id="snMyName" onclick="snSetName()">내 이름 정하기</button></div>
+          <div class="nb-head-r"><button class="nb-btn soft sm sg-open" onclick="openSG()" style="position:relative">📘 사용법</button><button class="nb-btn soft sm" id="snMyName" onclick="snSetName()">내 이름 정하기</button></div>
         </div>
         <div class="nb-card sn-write">
           <div class="sn-wrow">
@@ -4907,8 +4931,8 @@ function guideWatch() {
   _guideRef = _fdb.ref('public/guide/items');
   _guideRef.on('value', sn => { _guide = sn.val() || {}; guideChanged(); }, e => console.warn('이용 안내 불러오기 오류:', e));
 }
-function guideAll() {
-  return Object.entries(_guide || {}).filter(([, g]) => g).map(([id, g]) => ({ id, title: g.title || '', body: g.body || '', acad: g.acad || 'all', imgs: Array.isArray(g.imgs) ? g.imgs.filter(Boolean) : Object.values(g.imgs || {}), hidden: !!g.hidden, order: g.order || 0, ts: g.ts || 0 }))
+function guideAll(kind) {
+  return Object.entries((kind === 'staff' ? _sguide : _guide) || {}).filter(([, g]) => g).map(([id, g]) => ({ id, title: g.title || '', body: g.body || '', acad: g.acad || 'all', imgs: Array.isArray(g.imgs) ? g.imgs.filter(Boolean) : Object.values(g.imgs || {}), hidden: !!g.hidden, order: g.order || 0, ts: g.ts || 0 }))
     .sort((a, b) => a.order - b.order);
 }
 /* 그 아이 과목에 맞는 것만 (숨김 빼고) */
@@ -4925,7 +4949,79 @@ function pGuideBtnRefresh(s) {
 function guideChanged() {
   try { pGuideBtnRefresh(); } catch(e) {}
   try { if (_pSub === 'guide' && _pStudent) pRenderGuide(_pStudent); } catch(e) {}
-  if (document.getElementById('gd')?.classList.contains('active') && !_gdDirty) { _gdDraft = guideAll(); renderGD(); }
+  if (_gdKind === 'parent' && document.getElementById('gd')?.classList.contains('active') && !_gdDirty) { _gdDraft = guideAll('parent'); renderGD(); }
+}
+/* ══ 관리자 사용법 — staffGuide/items (직원만 읽기, 원장님만 쓰기). 편집은 이용 안내 화면을 같이 씀 (_gdKind='staff')
+   acad 칸 = 보는 사람: all(모두) | owner(원장님만) ══ */
+let _sguide = null, _sgWatching = false, _gdKind = 'parent';
+const SG_AUD = [['all', '모두'], ['owner', '원장님만']];
+const SG_SEEN_KEY = 'muem_sguide_seen_v1';
+function gdAudOpts() { return _gdKind === 'staff' ? SG_AUD : GD_ACAD; }
+function gdAudName(a) { const o = gdAudOpts(); return (o.find(x => x[0] === a) || o[0])[1]; }
+function sguideWatch() {
+  if (_sgWatching || !_fdb) return;
+  _sgWatching = true;
+  fbWatch('staffGuide/items', v => { _sguide = v || {}; sgChanged(); });
+}
+function sgList() { return guideAll('staff').filter(g => g.title && !g.hidden && (g.acad !== 'owner' || !_mumTeacher)); }
+function sgSeenTs() { try { return +(localStorage.getItem(SG_SEEN_KEY) || 0); } catch(e) { return 0; } }
+function sgDot() {
+  const nw = sgList().some(g => g.ts > sgSeenTs());
+  document.querySelectorAll('.sg-open').forEach(b => b.classList.toggle('new', nw));
+}
+function sgChanged() {
+  sgDot();
+  if (document.getElementById('sg')?.classList.contains('active')) renderSG();
+  if (_gdKind === 'staff' && document.getElementById('gd')?.classList.contains('active') && !_gdDirty) { _gdDraft = guideAll('staff'); renderGD(); }
+}
+let _sgFocus = null;
+function openSG(focus) {
+  document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.sn').forEach(t => t.classList.remove('on'));
+  document.getElementById('sg')?.classList.add('active');
+  _sgFocus = typeof focus === 'string' ? focus : null;
+  sguideWatch();
+  renderSG();
+  window.scrollTo(0, 0);
+  if (_sgFocus) setTimeout(() => document.querySelector(`#sgBody details[data-id="${_sgFocus}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
+}
+function renderSG() {
+  const box = document.getElementById('sgBody'); if (!box) return;
+  const eb = document.getElementById('sgEditBtn'); if (eb) eb.style.display = _mumTeacher ? 'none' : '';
+  const list = sgList(), seen = sgSeenTs();
+  if (_sguide === null) { box.innerHTML = '<div class="nb-card set-card"><p class="nb-note">불러오는 중…</p></div>'; return; }
+  box.innerHTML = list.length ? list.map(g => {
+    const k = g.imgs.length ? _pPhotoSets.push(g.imgs) - 1 : -1;
+    return `<details class="nb-card set-card sg-item" data-id="${setEsc(g.id)}"${list.length === 1 || g.id === _sgFocus ? ' open' : ''}>
+      <summary>${g.acad === 'owner' ? '<span class="pg-ac owner">원장님만</span>' : ''}<b>${nbEsc(g.title)}</b>${g.ts > seen ? '<i class="pg-new">새 내용</i>' : ''}</summary>
+      ${g.body ? `<div class="pg-body">${gdLinkify(g.body)}</div>` : ''}
+      ${k >= 0 ? `<div class="pg-imgs">${g.imgs.map((src, i) => `<button type="button" onclick="imgView(_pPhotoSets[${k}],${i})" aria-label="사진 크게 보기"><img src="${src}" alt="${nbEsc(g.title)} 사진 ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
+    </details>`;
+  }).join('') : `<div class="nb-card set-card"><p class="nb-note">아직 사용법이 없어요.${_mumTeacher ? ' 원장님이 곧 적어 주실 거예요.' : ' 위의 <b>고치기</b> → <b>기본 사용법 넣기</b>로 시작해 보세요.'}</p></div>`;
+  const mx = Math.max(0, ...list.map(g => g.ts));
+  if (mx > seen) { try { localStorage.setItem(SG_SEEN_KEY, String(mx)); } catch(e) {} }
+  sgDot();
+}
+/* 기본 사용법 (원장님이 고쳐서 저장) — 지금 화면의 버튼 이름 그대로 */
+const SG_DEFAULTS = [
+  ['sg_login', 'all', '로그인·앱처럼 쓰기', '· 직원 주소: **mumacademy.kr/?staff**\n· 폰에서는 이 주소를 열고 "홈 화면에 추가"를 해 두면 앱처럼 열려요.\n· 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"를 눌러 메일로 바꿔요.\n· 학원 기기가 아닌 내 폰이라면, 그만둘 때 꼭 로그아웃해 주세요 (설정·관리 → 로그아웃).'],
+  ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
+  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·칭찬 스티커·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).'],
+  ['sg_jr', 'all', '수업 일지 확인', '· 수업 일지는 학부모에게 보이지 않아요. 선생님끼리 수업 내용을 남기는 곳이에요.\n· 다른 선생님이 쓴 일지는 읽고 [확인 ✓]를 눌러 주세요. 확인 안 한 일지는 배지 숫자로 떠요.'],
+  ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
+  ['sg_sn', 'all', '선생님 방', '· 원장님·선생님끼리만 보는 게시판이에요. 학부모에게는 안 보여요.\n· 아이를 골라 글을 쓰면 그 아이 이야기로 묶여요.\n· 처음 한 번 [내 이름 정하기]를 눌러 이름을 적어 주세요.'],
+  ['sg_link', 'owner', '학부모 링크 보내기', '1. 학생·원비 관리 → [학부모 링크] → 아이마다 [링크 만들기] / [링크 복사].\n2. 그 아이 학부모님 카톡에만 붙여 넣어 보내요.\n· **휴원·퇴원으로 바꾸면 링크가 바로 닫혀요** (알림도 끊겨요).\n· 다시 재원으로 바꾸면 새 링크가 자동으로 만들어져요 → [링크 복사]로 다시 보내 주세요.'],
+  ['sg_fee', 'owner', '원비 납부 처리', '· 학생·원비 관리 맨 위 "원비 알림"에 미납·납부일 가까운 아이가 떠요.\n· 받았으면 그 줄의 [오늘 납부 처리]를 눌러요.'],
+  ['sg_grade', 'owner', '새 학년 올리기 (1~3월)', '· 1~3월에만 학생 명단에 [전체 학년 올리기]가 보여요. 원장 화면 맨 위 노란 줄을 눌러도 돼요.\n· 재원·휴원생이 한 학년씩 올라가요. 중3은 그대로라 졸업하면 퇴원 처리해 주세요.\n· 잘못 눌렀으면 2주 안에 [학년 되돌리기].'],
+  ['sg_staff', 'owner', '선생님 추가·내보내기', '· 설정·관리 → 직원 관리 (컴퓨터에서).\n· 추가: 이름·이메일·처음 비밀번호 → [추가]. 선생님께 이메일과 비밀번호를 알려 주세요.\n· 그만두면 [내보내기] — 그 순간부터 학원 데이터를 못 보고 계정이 정지돼요.\n· 그만두는 날 그 선생님 폰에서 로그아웃까지 하면 가장 확실해요.'],
+]
+function sgDefaults() {
+  const have = new Set((_gdDraft || []).map(g => g.id));
+  let n = 0;
+  SG_DEFAULTS.forEach(([id, acad, title, body]) => { if (!have.has(id)) { _gdDraft.push({ id, title, body, acad, imgs: [], hidden: false }); n++; } });
+  _gdDirty = true; renderGD();
+  showToast(n ? `기본 사용법 ${n}개를 넣었어요. 우리 학원에 맞게 고치고 저장해 주세요` : '이미 다 들어 있어요', 4000);
 }
 function gdLinkify(t) {
   const URL_RE = /((?:https?:\/\/|www\.)[^\s<]+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|co\.kr|kr|io|me|app)\b(?:\/[^\s<]*)?)/gi;
@@ -5021,27 +5117,36 @@ async function smRemove(uid) {
   catch (e) { alert('내보내지 못했어요: ' + e.message); }
   _smBusy = false; await smLoad();
 }
-function openGD() {
+function openGD(kind) {
   if (_mumTeacher) return;
+  kind = kind === 'staff' ? 'staff' : 'parent';
+  if (kind !== _gdKind) { _gdDirty = false; _gdOpen.clear(); }
+  _gdKind = kind;
+  const t = document.getElementById('gdTitle'), sb = document.getElementById('gdSub');
+  if (t) t.textContent = kind === 'staff' ? '관리자 사용법 고치기' : '학부모 이용 안내';
+  if (sb) sb.textContent = kind === 'staff' ? '원장님·선생님만 보는 사용법이에요 · 선생님은 선생님 방의 📘 사용법에서 읽어요' : "학부모 화면 맨 위 '📖 이용 안내' 버튼에 늘 떠 있는 안내예요 · 숙제 하는 법, 태블릿 미션 하는 법 등";
   document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
   document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('on'));
   document.querySelectorAll('.sn').forEach(t => t.classList.remove('on'));
   document.getElementById('gd')?.classList.add('active');
-  guideWatch();
-  _gdDraft = guideAll(); _gdDirty = false;
+  if (kind === 'staff') sguideWatch(); else guideWatch();
+  _gdDraft = guideAll(kind); _gdDirty = false;
   renderGD();
   window.scrollTo(0, 0);
 }
 function renderGD() {
   const box = document.getElementById('gdBody'); if (!box || !_gdDraft) return;
   const d = _gdDraft;
-  box.innerHTML = `<div class="nb-card set-card"><p class="nb-note" style="font-size:13px">· 과목을 <b>영어</b>로 하면 영어 다니는 아이 학부모님께만, <b>국어</b>면 국어만, <b>공통</b>이면 모두에게 보여요.<br>· 새로 쓰거나 고친 안내는 학부모 버튼에 빨간 점이 떠요.<br>· ⚠️ 이 안내는 링크 없이도 읽힐 수 있는 공개 칸이에요. 학생 이름·전화번호·비밀번호는 적지 마세요.</p></div>
-    ${d.length ? '' : '<div class="nb-card set-card"><p class="nb-note">아직 안내가 없어요. 위의 <b>+ 새 안내</b>를 눌러 주세요.</p><button class="nb-btn soft" onclick="gdExamples()">예시 제목 넣기</button></div>'}
+  const SG = _gdKind === 'staff';
+  box.innerHTML = (SG
+    ? `<div class="nb-card set-card"><p class="nb-note" style="font-size:13px">· <b>모두</b>로 하면 선생님도 보고, <b>원장님만</b>이면 원장님 화면에만 보여요.<br>· 직원만 읽을 수 있는 칸이라 학부모에게는 안 보여요.<br>· 새로 쓰거나 고치면 선생님 화면의 📘 사용법 버튼에 빨간 점이 떠요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="nb-btn soft" onclick="sgDefaults()">기본 사용법 넣기</button><button class="nb-btn soft" onclick="openSG()">읽는 화면 보기</button></div></div>`
+    : `<div class="nb-card set-card"><p class="nb-note" style="font-size:13px">· 과목을 <b>영어</b>로 하면 영어 다니는 아이 학부모님께만, <b>국어</b>면 국어만, <b>공통</b>이면 모두에게 보여요.<br>· 새로 쓰거나 고친 안내는 학부모 버튼에 빨간 점이 떠요.<br>· ⚠️ 이 안내는 링크 없이도 읽힐 수 있는 공개 칸이에요. 학생 이름·전화번호·비밀번호는 적지 마세요.</p></div>`)
+    + `${d.length || SG ? '' : '<div class="nb-card set-card"><p class="nb-note">아직 안내가 없어요. 위의 <b>+ 새 안내</b>를 눌러 주세요.</p><button class="nb-btn soft" onclick="gdExamples()">예시 제목 넣기</button></div>'}
     ${d.map((g, i) => `<details class="nb-card set-card gd-item${g.hidden ? ' off' : ''}" data-id="${setEsc(g.id)}"${_gdOpen.has(g.id) ? ' open' : ''} ontoggle="gdToggle(this)">
-      <summary><span class="gd-num">${i + 1}</span><span class="pg-ac ${g.acad}">${gdAcadName(g.acad)}</span><b class="${g.title ? '' : 'empty'}">${g.title ? nbEsc(g.title) : '제목 없음'}</b>${g.imgs.length ? `<span class="gd-tag">사진 ${g.imgs.length}</span>` : ''}${g.hidden ? '<span class="gd-tag hid">숨김</span>' : ''}</summary>
+      <summary><span class="gd-num">${i + 1}</span><span class="pg-ac ${g.acad}">${gdAudName(g.acad)}</span><b class="${g.title ? '' : 'empty'}">${g.title ? nbEsc(g.title) : '제목 없음'}</b>${g.imgs.length ? `<span class="gd-tag">사진 ${g.imgs.length}</span>` : ''}${g.hidden ? '<span class="gd-tag hid">숨김</span>' : ''}</summary>
       <div class="gd-in">
-      <div class="gd-row"><input class="nb-field" value="${setEsc(g.title)}" maxlength="60" placeholder="제목 (예: 리딩앤 태블릿 미션 하는 법)" oninput="gdSet(${i},'title',this.value);gdSumTitle(this,${i})">
-        <select class="nb-field" onchange="gdSet(${i},'acad',this.value);renderGD()">${GD_ACAD.map(([v, l]) => `<option value="${v}"${g.acad === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="gd-row"><input class="nb-field" value="${setEsc(g.title)}" maxlength="60" placeholder="${SG ? '제목 (예: 보강 잡는 법)' : '제목 (예: 리딩앤 태블릿 미션 하는 법)'}" oninput="gdSet(${i},'title',this.value);gdSumTitle(this,${i})">
+        <select class="nb-field" onchange="gdSet(${i},'acad',this.value);renderGD()">${gdAudOpts().map(([v, l]) => `<option value="${v}"${g.acad === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
       <textarea class="nb-field set-ta" rows="7" maxlength="3000" placeholder="순서대로 적어 주세요. 예)&#10;1. 태블릿에서 리딩앤 앱을 열어요&#10;2. …" oninput="gdSet(${i},'body',this.value)">${setEsc(g.body)}</textarea>
       <div class="nb-imgs" style="margin-top:8px">${g.imgs.map((src, j) => `<div class="th"><button type="button" onclick="imgView(_gdDraft[${i}].imgs,${j})" aria-label="사진 크게 보기" style="border:0;padding:0;background:none;display:block"><img src="${src}" alt="사진 ${j + 1}"></button><button type="button" data-rmimg="${j}" onclick="gdRmImg(${i},${j})" aria-label="사진 빼기">✕</button></div>`).join('')}
         ${g.imgs.length < GD_MAX_IMG ? `<label class="nb-up">+ 사진<input type="file" accept="image/*" multiple style="display:none" onchange="gdAddImgs(event,${i})"></label>` : ''}<small class="nb-hint">사진 ${GD_MAX_IMG}장까지</small></div>
@@ -5079,10 +5184,10 @@ document.addEventListener('click', async e => {
   if (!nav || /openNoticeModal/.test(nav.getAttribute('onclick') || '')) return;
   const w = edDirtyWhich(); if (!w) return;
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-  const a = await edAsk('저장하지 않은 변경이 있어요', w === 'gd' ? '학부모 이용 안내를 고친 내용이 아직 저장되지 않았어요.' : '학원 설정을 바꾼 내용이 아직 저장되지 않았어요.', [['save', '저장하고 이동', 1], ['drop', '저장 안 하고 이동'], ['cancel', '계속 고치기']]);
+  const a = await edAsk('저장하지 않은 변경이 있어요', w === 'gd' ? (_gdKind === 'staff' ? '관리자 사용법을' : '학부모 이용 안내를') + ' 고친 내용이 아직 저장되지 않았어요.' : '학원 설정을 바꾼 내용이 아직 저장되지 않았어요.', [['save', '저장하고 이동', 1], ['drop', '저장 안 하고 이동'], ['cancel', '계속 고치기']]);
   if (a === 'cancel') return;
   if (a === 'save') { const ok = w === 'gd' ? await gdSave(true) : await setSaveAll(true); if (!ok) return; }
-  if (a === 'drop') { if (w === 'gd') { _gdDirty = false; _gdDraft = guideAll(); } else { _setBase = null; } }
+  if (a === 'drop') { if (w === 'gd') { _gdDirty = false; _gdDraft = guideAll(_gdKind); } else { _setBase = null; } }
   _edPass = true; try { nav.click(); } finally { _edPass = false; }
 }, true);
 window.addEventListener('beforeunload', e => { try { if (edDirtyWhich()) { e.preventDefault(); e.returnValue = ''; } } catch(_) {} });
@@ -5110,7 +5215,7 @@ function edStateUi(w, dirty) {
 }
 /* 바뀐 안내 이름들 */
 function gdChanged() {
-  const old = Object.fromEntries(guideAll().map(g => [g.id, g])), out = [];
+  const old = Object.fromEntries(guideAll(_gdKind).map(g => [g.id, g])), out = [];
   (_gdDraft || []).forEach((g, i) => {
     const o = old[g.id], t = String(g.title || '').trim() || '제목 없음';
     if (!o) { if (t !== '제목 없음' || String(g.body || '').trim() || g.imgs.length) out.push(`'${t}' 새로 추가`); return; }
@@ -5119,7 +5224,7 @@ function gdChanged() {
   });
   const ids = new Set((_gdDraft || []).map(g => g.id));
   Object.values(old).forEach(o => { if (!ids.has(o.id)) out.push(`'${o.title}' 지움`); });
-  const oldOrder = guideAll().map(g => g.id).filter(id => ids.has(id)).join(), newOrder = (_gdDraft || []).map(g => g.id).filter(id => old[id]).join();
+  const oldOrder = guideAll(_gdKind).map(g => g.id).filter(id => ids.has(id)).join(), newOrder = (_gdDraft || []).map(g => g.id).filter(id => old[id]).join();
   if (!out.length && oldOrder !== newOrder) out.push('순서 바꿈');
   return out;
 }
@@ -5132,6 +5237,7 @@ function gdAdd() {
   setTimeout(() => { const el = document.querySelector('#gdBody .gd-item .gd-row input'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 0);
 }
 function gdExamples() {
+  if (_gdKind === 'staff') { sgDefaults(); return; }
   [['리딩앤 태블릿 미션 하는 법', 'eng'], ['IBT 숙제 하는 법', 'eng'], ['결석·보강 연락 방법', 'all']].forEach(([t, a], n) => _gdDraft.push({ id: 'g' + Date.now().toString(36) + n, title: t, body: '', acad: a, imgs: [], hidden: false }));
   _gdDirty = true; renderGD(); showToast('제목만 넣었어요. 내용을 적고 저장을 눌러 주세요');
 }
@@ -5156,22 +5262,22 @@ async function gdSave(noAsk) {
   if (!_fdb) { showToast('인터넷 연결을 확인해 주세요'); return false; }
   if (!noAsk) {
     const ch = gdChanged();
-    const a = await edAsk('이 내용으로 저장할까요?', (ch.length ? ch.slice(0, 6).join('\n') + (ch.length > 6 ? `\n그 밖에 ${ch.length - 6}개` : '') : '') + '\n\n저장하면 학부모 화면에 바로 보여요.', [['save', '저장', 1], ['cancel', '취소']]);
+    const a = await edAsk('이 내용으로 저장할까요?', (ch.length ? ch.slice(0, 6).join('\n') + (ch.length > 6 ? `\n그 밖에 ${ch.length - 6}개` : '') : '') + (_gdKind === 'staff' ? '\n\n저장하면 선생님들께 바로 보여요.' : '\n\n저장하면 학부모 화면에 바로 보여요.'), [['save', '저장', 1], ['cancel', '취소']]);
     if (a !== 'save') return false;
   }
-  const old = Object.fromEntries(guideAll().map(g => [g.id, g]));
+  const old = Object.fromEntries(guideAll(_gdKind).map(g => [g.id, g]));
   const now = Date.now(), out = {};
   d.forEach((g, i) => {
     const o = old[g.id];
     const same = o && o.title === g.title && o.body === g.body && o.acad === g.acad && JSON.stringify(o.imgs) === JSON.stringify(g.imgs);
     out[g.id] = { title: g.title, body: g.body, acad: g.acad, imgs: g.imgs.length ? g.imgs : null, hidden: g.hidden || null, order: i, ts: same ? o.ts : now };
   });
-  try { await _fdb.ref('public/guide/items').set(Object.keys(out).length ? out : null); }
+  try { await _fdb.ref(_gdKind === 'staff' ? 'staffGuide/items' : 'public/guide/items').set(Object.keys(out).length ? out : null); }
   catch (e) { showToast('저장하지 못했어요: ' + e.message); return false; }
   _gdDirty = false;
   _gdDraft = d;
   renderGD();
-  showToast('✓ 이용 안내를 저장했어요 · 학부모 화면에 바로 보여요');
+  showToast(_gdKind === 'staff' ? '✓ 관리자 사용법을 저장했어요 · 선생님들께 바로 보여요' : '✓ 이용 안내를 저장했어요 · 학부모 화면에 바로 보여요');
   return true;
 }
 
@@ -5247,7 +5353,7 @@ function renderGradeBanner() {
   b.style.display = show ? '' : 'none';
   if (!show) { b.innerHTML = ''; return; }
   if (b.innerHTML) return;
-  b.innerHTML = `<button class="grade-banner" onclick="gradeBannerGo()"><b>🎓 새 학년도예요</b><span>학생 명단에서 [전체 학년 올리기]를 눌러 주세요 (3월 31일까지)</span><em>명단으로 ›</em></button>`;
+  b.innerHTML = `<button class="grade-banner" onclick="gradeBannerGo()"><b>🎓 새 학년도예요</b><span>학생 명단에서 [전체 학년 올리기]를 눌러 주세요 (3월 31일까지)</span><em><span class="gb-help" onclick="event.stopPropagation();openSG('sg_grade')">사용법</span> 명단으로 ›</em></button>`;
 }
 function gradeBannerGo() {
   if (window.innerWidth <= 680) mobileGoSec('students', document.getElementById('mnStudents'));
@@ -10190,6 +10296,7 @@ function onStaffReady(role) {
   // 줄 세워 둔 실시간 감시 시작 + 최신 데이터 받기
   _watchQueue.splice(0).forEach(([p, cb]) => fbWatch(p, cb));
   _loadFirebase();
+  try { sguideWatch(); } catch(e) {}
   if (!_mumTeacher && _fdb) _fdb.ref('public/academy').set(acInfo()).catch(() => {});
   if (_afterStaff === 'kiosk') { document.getElementById('loginScreen').style.display = 'none'; openKiosk(); }
   else enterAdminView();
