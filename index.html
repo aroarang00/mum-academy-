@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.7">
+<meta name="app-ver" content="2026-12-03.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -4258,6 +4258,53 @@ function fbSet(path, data) {
   if (!_fdb) return Promise.resolve();
   return _fdb.ref(path).set(data).catch(e => console.warn('FB write:', e));
 }
+/* ══ 바뀐 칸만 서버에 쓰기 (12-03) ══
+   예전엔 저장할 때마다 db·att·hw·rv 를 통째로 덮어써서, 예전 데이터를 들고 있던 기기가 저장하면
+   그 사이 다른 기기(키오스크·다른 선생님)가 저장한 것이 사라질 수 있었음.
+   _fbBase[묶음] = 서버에서 마지막으로 받은 값(또는 내가 마지막으로 쓴 값). 저장할 때 지금 값과 비교해 달라진 곳만 update.
+   DIFF_DEPTH 깊이에서는 그 칸을 통째로 씀 — att/hw/rv: 날짜/아이/칸, db: students/번호/칸.
+   서버 값을 아직 못 받은 기기(_fbBase 없음)는 지우기 없이 덧쓰기만 함 → 서버 데이터를 지우지 못함 */
+const DIFF_DEPTH = { db: 3, att: 3, hw: 3, rv: 3 };
+const _fbBase = {};
+function fbBaseSet(root, val) { try { _fbBase[root] = val == null ? null : JSON.parse(JSON.stringify(val)); } catch(e) { _fbBase[root] = null; } }
+function fbDiff(a, b, path, depth, out) {
+  const isObj = x => x !== null && typeof x === 'object';
+  if (depth <= 0 || !isObj(a) || !isObj(b)) {
+    if (JSON.stringify(a === undefined ? null : a) !== JSON.stringify(b === undefined ? null : b)) out[path] = b === undefined ? null : b;
+    return;
+  }
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => fbDiff(a[k], b[k], path + '/' + k, depth - 1, out));
+}
+function fbSaveDiff(root, now) {
+  if (!_fdb) return Promise.resolve();
+  let cur; try { cur = JSON.parse(JSON.stringify(now == null ? null : now, (k, v) => v === undefined ? null : v)); } catch(e) { return Promise.resolve(); }
+  const base = _fbBase[root], out = {};
+  if (base == null) {
+    // 서버 값을 모르는 상태 — 내 값만 덧씀 (지우기 없음)
+    const add = (v, path, depth) => {
+      if (depth > 0 && v !== null && typeof v === 'object') Object.keys(v).forEach(k => add(v[k], path + '/' + k, depth - 1));
+      else if (v !== null && v !== undefined) out[path] = v;
+    };
+    add(cur, root, DIFF_DEPTH[root] || 3);
+  } else fbDiff(base, cur, root, DIFF_DEPTH[root] || 3, out);
+  const n = Object.keys(out).length;
+  if (!n) return Promise.resolve();
+  // 내가 쓴 것 = 새 기준 (서버 대답이 오기 전에 또 저장해도 같은 걸 두 번 안 씀)
+  if (base != null) Object.keys(out).forEach(p => fbBaseApply(root, p, out[p]));
+  return _fdb.ref().update(out).catch(e => {
+    console.warn('FB 저장 오류 ' + root + ':', e);
+    _fbBase[root] = null;   // 기준이 틀어졌을 수 있음 → 다음 서버 값으로 다시 맞춤
+    try { showToast('서버 저장 중 오류가 났어요. 인터넷을 확인해 주세요'); } catch(_) {}
+  });
+}
+function fbBaseApply(root, path, val) {
+  const ks = path.split('/').slice(1);
+  let o = _fbBase[root];
+  if (o == null || typeof o !== 'object') { _fbBase[root] = o = {}; }
+  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== 'object') o[ks[i]] = {}; o = o[ks[i]]; }
+  const last = ks[ks.length - 1];
+  if (val === null) delete o[last]; else o[last] = JSON.parse(JSON.stringify(val));
+}
 async function fbGet(path) {
   if (!_fdb) return null;
   const snap = await _fdb.ref(path).get().catch(() => null);
@@ -4278,7 +4325,7 @@ const _watchQueue = [];
 function fbWatch(path, cb) {
   if (!_fdb) return;
   if (!_staffReady) { _watchQueue.push([path, cb]); return; }
-  _fdb.ref(path).on('value', snap => cb(snap.exists() ? snap.val() : null), err => { console.warn('감시 오류 ' + path + ':', err && err.message); staffRecheck(); });
+  _fdb.ref(path).on('value', snap => { const v = snap.exists() ? snap.val() : null; if (DIFF_DEPTH[path]) fbBaseSet(path, v); cb(v); }, err => { console.warn('감시 오류 ' + path + ':', err && err.message); staffRecheck(); });
 }
 
 /* ═══════════════════════════════════
@@ -4295,12 +4342,12 @@ let attDB = JSON.parse(localStorage.getItem(ATT_KEY) || '{}');
 
 function saveDB() {
   try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
-  fbSet('db', db);
+  fbSaveDiff('db', db);
 }
 function saveAtt() {
   pruneOldAtt();
   try { localStorage.setItem(ATT_KEY, JSON.stringify(attDB)); } catch(e) {}
-  fbSet('att', attDB);
+  fbSaveDiff('att', attDB);
 }
 /* 학부모 메시지 보관 기간 — 지난 메시지는 그 메시지만 지움 */
 const _msgPruned = new Set();
@@ -4490,6 +4537,7 @@ async function _loadFirebase() {
     const [fbDbVal, fbAttVal, fbHwVal, fbRvVal, fbReactVal] = await Promise.all([
       fbGet('db'), fbGet('att'), fbGet('hw'), fbGet('rv'), fbGet('parentReactions')
     ]);
+    fbBaseSet('db', fbDbVal); fbBaseSet('att', fbAttVal); fbBaseSet('hw', fbHwVal); fbBaseSet('rv', fbRvVal);
     if (fbDbVal)  { db    = fbDbVal;  try { localStorage.setItem(DB_KEY,  JSON.stringify(db));    } catch(e) {} }
     if (fbAttVal) { attDB = fbAttVal; try { localStorage.setItem(ATT_KEY, JSON.stringify(attDB)); } catch(e) {} }
     if (fbHwVal)  hwDB = fbHwVal;
@@ -6619,7 +6667,7 @@ fbWatch('hw', val => { if (val) { hwDB = val; try { localStorage.setItem(HW_KEY,
 fbWatch('rv', val => { if (val) { rvDB = val; try { localStorage.setItem(RV_KEY, JSON.stringify(rvDB)); } catch(e) {} } });
 function saveHW() {
   try { localStorage.setItem(HW_KEY, JSON.stringify(hwDB)); } catch(e) {}
-  fbSet('hw', hwDB);
+  fbSaveDiff('hw', hwDB);
 }
 function saveRV() {
   try { localStorage.setItem(RV_KEY, JSON.stringify(rvDB)); } catch(e) {}
@@ -7263,7 +7311,7 @@ function pruneOldFeedback() {
     if (k.slice(0, 10) < cutoff) { delete fbDB[k]; try { _fdb && _fdb.ref('parentReactions/' + k).remove(); } catch(e) {} }
   });
   try { saveFB(); } catch(e) {}
-  if (hwChanged) { try { localStorage.setItem(HW_KEY, JSON.stringify(hwDB)); } catch(e) {} fbSet('hw', hwDB); }
+  if (hwChanged) { try { localStorage.setItem(HW_KEY, JSON.stringify(hwDB)); } catch(e) {} fbSaveDiff('hw', hwDB); }
   if (n) console.log(`🗂 ${m}개월 지난 피드백 날짜 ${n}개 정리`);
   return n;
 }
@@ -7320,8 +7368,7 @@ function pushRV() {
       }
     });
   });
-  _fdb.ref('rv').set(rvForFB)
-    .catch(e => { console.warn('rv FB 오류:', e); showToast('저장 중 오류: ' + e.message); });
+  fbSaveDiff('rv', rvForFB);   // 바뀐 기록만 (예전엔 사진까지 전부 매번 올렸음)
 }
 function saveRVRecord() {
   try {
