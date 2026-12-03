@@ -1605,8 +1605,8 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-fee+.ph-fee{margin-top:12px;padding-top:12px;border-top:1px dashed #E7E1D6}
 .ph-fee-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .ph-fee-h b{font-size:17px;font-weight:800;color:var(--t1)}
-.ph-fee.soon .ph-fee-h b{color:#8A5A00}.ph-fee.over .ph-fee-h b{color:#9A3412}.ph-fee-h b.okt{color:#137A3B}
-.ph-fee-r{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--t3);flex-wrap:wrap}
+.ph-fee.soon .ph-fee-h b{color:#8A5A00}.ph-fee.over .ph-fee-h b{color:#9A3412}
+.ph-fee-r{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--t3);flex-wrap:wrap}
 .ph-fee-r strong{font-size:19px;font-weight:900;color:var(--t1);letter-spacing:-.02em}
 .ph-fee-r span{margin-left:4px;font-size:14px;font-weight:700;color:#8A5A00;background:#FFF3D6;border-radius:999px;padding:2px 9px}
 .ph-fee small{display:block;margin-top:8px;font-size:13.5px;color:var(--t4)}
@@ -9582,7 +9582,7 @@ function pTodayCardHtml(s, today, acads) {
 function pFeeHtml(s) {
   const dow = ['일','월','화','수','목','금','토'];
   const two = !!(s.eng && s.kor);
-  const list = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean).map(ac => feeStateOf(s, ac)).filter(f => f.state !== 'none');
+  const list = [s.eng && 'eng', s.kor && 'kor'].filter(Boolean).map(ac => feeStateOf(s, ac)).filter(f => f.state === 'soon' || f.state === 'over');   // 평소엔 원비 칸 없음 — 납부일 다가오거나 지났을 때만
   if (!list.length) return { html: '', urgent: false };
   const md = d => `${d.getMonth() + 1}/${d.getDate()}(${dow[d.getDay()]})`;
   const rows = list.map(f => {
@@ -9593,12 +9593,7 @@ function pFeeHtml(s) {
       <small>이미 내셨다면 학원에서 확인하는 대로 바뀌어요</small></div>`;
     if (f.state === 'soon') return `<div class="ph-fee soon"><div class="ph-fee-h">${ac}<b>${M}월 원비 납부일${f.days === 0 ? '은 오늘이에요' : '이 다가와요'}</b></div>
       <div class="ph-fee-r">납부일 <strong>${md(f.due)}</strong>${f.days ? `<span>${f.days}일 남음</span>` : ''}</div></div>`;
-    // 지난 납부일(오늘 포함) 달까지 냈으면 '납부 확인'
-    const now = new Date(); now.setHours(0, 0, 0, 0);
-    const nowMi = feeMi(now.getFullYear(), now.getMonth()), lastDueMi = feeDueOf(now.getFullYear(), now.getMonth(), +f.t.dueDay) <= now ? nowMi : nowMi - 1;
-    const okM = f.paidMi != null && f.paidMi >= lastDueMi ? f.paidMi % 12 + 1 : 0;
-    return `<div class="ph-fee ok"><div class="ph-fee-h">${ac}${okM ? `<b class="okt">✓ ${okM}월분 원비 납부 확인됐어요</b>` : `<b>${M}월 원비</b>`}</div>
-      <div class="ph-fee-r">다음 납부일 <strong>${md(f.due)}</strong></div></div>`;
+    return '';
   }).join('');
   return { html: `<div class="ph-card" id="pFeeCard"><h3>원비</h3>${rows}</div>`, urgent: list.some(f => f.state === 'over' || f.state === 'soon') };
 }
