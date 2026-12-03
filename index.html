@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.9">
+<meta name="app-ver" content="2026-12-04.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -7136,20 +7136,7 @@ function buildRVCard(s, rec, acad) {
   if (Array.isArray(rec?.images) && rec.images.length) thumbSrc = rec.images[0].data;
   else if (rec?.imgData) thumbSrc = rec.imgData;
   const thumbHtml = thumbSrc ? `<img class="rv-thumb-img" src="${thumbSrc}" onclick="viewRVImg('${s.id}',event)">` : '';
-  // 학부모 반응 카운트 (acad별 키로 분리)
-  let reactHtml = '';
-  if (done) {
-    const fbKey = _rvDate + '_' + s.id + '_' + acad;
-    const reactions = getReactions(_rvDate, s.id, acad);
-    const cnt = { like: reactions.like ? 1 : 0, thanks: reactions.thanks ? 1 : 0, great: reactions.great ? 1 : 0 };
-    if (cnt.like || cnt.thanks || cnt.great) {
-      reactHtml = `<div class="rv-react-row">
-        ${cnt.like ? '<span class="rv-react-pill"><span class="rv-react-emo">👍</span><span class="rv-react-lbl">좋아요</span></span>' : ''}
-        ${cnt.thanks ? '<span class="rv-react-pill"><span class="rv-react-emo">❤️</span><span class="rv-react-lbl">감사해요</span></span>' : ''}
-        ${cnt.great ? '<span class="rv-react-pill"><span class="rv-react-emo">😊</span><span class="rv-react-lbl">최고예요</span></span>' : ''}
-      </div>`;
-    }
-  }
+  const reactHtml = '';   // 학부모 반응하기는 12-04에 없앰
   // ── 미작성 카드 — 컴팩트 고정 ──
   if (!done) {
     return `
@@ -9902,11 +9889,6 @@ function buildPRvCard(r, sid) {
     <img src="${firstImg}" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#FAFAFA" onclick="event.stopPropagation();imgView([this.src],0)">
     <div style="text-align:center;font-size:12.5px;color:var(--t4);margin-top:4px">사진을 누르면 크게 볼 수 있어요</div>
   </div>` : '';
-  const fbBtns = [
-    {k:'like',lbl:'좋아요',ico:'👍'},
-    {k:'thanks',lbl:'감사해요',ico:'❤️'},
-    {k:'great',lbl:'최고예요',ico:'😊'},
-  ].map(rx=>`<button class="p-fb${fb[rx.k]?' on':''}" onclick="event.stopPropagation();togglePFB('${fbKey}','${rx.k}',this)">${rx.ico} ${rx.lbl}</button>`).join('');
   const scorePill = (r.score !== undefined && r.score !== null)
     ? `<span class="p-rv-score-pill"><span class="p-rv-score-big">${r.score}</span><span class="p-rv-score-of">/ ${r.total||100}</span></span>`
     : '';
@@ -9922,7 +9904,6 @@ function buildPRvCard(r, sid) {
     <div class="p-rv-body">
       ${pFeedbackHtml(r.date, sid, acad, { noScore: true, noImg: true })}
       ${imgHtml}
-      <div class="p-fb-row">${fbBtns}</div>
     </div>
   </div>`;
 }
