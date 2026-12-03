@@ -1602,9 +1602,25 @@ body.parent-mode .tb-date{background:#F0EDD8}
 #imgViewer .iv-bar{color:#fff;text-align:center;font-size:14px;padding:10px 0 calc(12px + env(safe-area-inset-bottom));opacity:.85}
 .ph-btn{display:block;width:100%;border:0;border-radius:14px;background:#FFD600;color:#1A1A1A;font:inherit;font-weight:800;font-size:17px;padding:14px;margin-top:10px;cursor:pointer}
 .ph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.ph-tiles button{border:0;background:var(--sf);border-radius:20px;padding:18px 16px;text-align:left;font:inherit;font-weight:800;font-size:18px;color:var(--t1);box-shadow:var(--ph-shadow);cursor:pointer}
-.ph-tiles button svg{display:block;margin-bottom:10px}
-.ph-tiles small{display:block;font-weight:500;font-size:14px;color:var(--t4);margin-top:2px}
+.ph-tile{position:relative;border:0;border-radius:20px;padding:14px 14px 16px;text-align:left;font:inherit;color:var(--t1);box-shadow:var(--ph-shadow);cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .12s;-webkit-tap-highlight-color:transparent}
+.ph-tile:active{transform:scale(.96)}
+.ph-tile.grow{background:#E6EBF5}.ph-tile.hist{background:#F5ECDA}
+.ph-th{display:flex;align-items:center;gap:6px;font-weight:900;font-size:17px;letter-spacing:-.02em;color:#3D4F7C}
+.ph-tile.hist .ph-th{color:#6B4A1F}
+.ph-th svg{flex:none}
+.ph-go{margin-left:auto;width:28px;height:28px;border-radius:50%;background:#3D4F7C;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.ph-tile.hist .ph-go{background:#8A6430}
+.ph-go svg{margin-left:2px}
+.ph-new{align-self:flex-start;background:#E5484D;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px}
+.ph-tv{display:flex;flex-direction:column;min-width:0;margin-top:2px}
+.ph-tv em{font-style:normal;font-size:14px;color:var(--t3);display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-tv strong{font-size:24px;font-weight:900;letter-spacing:-.03em;line-height:1.2;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+.ph-tv strong small{font-size:15px;font-weight:700;margin-left:-4px;color:var(--t2)}
+.ph-tv strong .up,.ph-tv strong .dn,.ph-tv strong .star{font-size:15px;font-weight:800}
+.ph-tv.none{font-size:14px;color:var(--t3);line-height:1.5;font-weight:600}
+.ph-tile .mini{height:26px;margin-top:0}.ph-tile .mini i{background:rgba(61,79,124,.25)}.ph-tile .mini i:last-child{background:#FFD600}
+.ph-tl{font-size:13.5px;color:var(--t2);font-weight:600;margin-top:auto}
+.ph-tl b{font-weight:900;color:#137A3B}
 .ph-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #EFEBE3;font-size:16px;flex-wrap:wrap}
 .ph-row:last-child{border-bottom:0}
 .ph-row span{color:var(--t4);font-size:14px;width:44px;flex:none}
@@ -9548,8 +9564,56 @@ function pShowSub() {
   document.getElementById('pTabContentReview')?.classList.toggle('on', !!_pSub);
   const d = document.getElementById('pDash'); if (d) d.scrollTop = 0;
 }
-function pOpen(sub) { _pSub = sub; pRenderSub(); pShowSub(); }
-function pBack() { _pSub = null; pShowSub(); }
+function pOpen(sub) { _pSub = sub; if (sub === 'growth' || sub === 'history') pSeenSet(sub); pRenderSub(); pShowSub(); }
+/* 성장 기록·지난 피드백 타일 — 최근 기록 미리보기 + 새 기록 점 (본 날짜는 아이별 localStorage) */
+const P_SEEN_KEY = sid => 'muem_ptile_seen_' + sid;
+function pSeenGet() { try { return JSON.parse(localStorage.getItem(P_SEEN_KEY(_pStudent && _pStudent.id)) || '{}'); } catch(e) { return {}; } }
+function pSeenSet(sub) {
+  if (!_pStudent) return;
+  const s = _pStudent, last = sub === 'growth' ? pTileData(s).testDate : pTileData(s).fbDate;
+  if (!last) return;
+  try { localStorage.setItem(P_SEEN_KEY(s.id), JSON.stringify({ ...pSeenGet(), [sub]: last })); } catch(e) {}
+}
+function pTileData(s) {
+  const series = pTestSeries(s);
+  const t = series.slice().sort((a, b) => b.pts[b.pts.length - 1].date.localeCompare(a.pts[a.pts.length - 1].date))[0] || null;
+  const hist = nbHistEntries({ sid: s.id });
+  const ym = todayISO().slice(0, 7);
+  let fbN = 0, stars = 0, hwDays = 0, hwDone = 0;
+  const days = {};
+  hist.forEach(e => {
+    if (!e.date.startsWith(ym)) return;
+    fbN++;
+    const { h } = pDayParts(e.date, s.id, e.acad);
+    stars += +h.stars || 0;
+    if (h.level) { const d = days[e.date] = days[e.date] || []; d.push(h.level); }
+  });
+  Object.values(days).forEach(lv => { hwDays++; if (lv.every(x => x === 'high')) hwDone++; });
+  return { t, testDate: t ? t.pts[t.pts.length - 1].date : '', fbDate: hist[0] ? hist[0].date : '', fbN, stars, hwDays, hwDone, two: !!(s.eng && s.kor) };
+}
+function pTilesHtml(s) {
+  const d = pTileData(s), seen = pSeenGet(), M = +todayISO().slice(5, 7);
+  const dot = (sub, last) => last && last > (seen[sub] || '') ? '<span class="ph-new">새 기록</span>' : '';
+  const go = '<span class="ph-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>';
+  // 성장 기록: 가장 최근 테스트 점수 + 변화 + 작은 막대, 이번 달 과제
+  let g = '';
+  if (d.t) {
+    const last = d.t.pts[d.t.pts.length - 1], nums = d.t.pts.filter(p => p.pct !== null);
+    let chg = '';
+    if (nums.length >= 2 && last.pct !== null) { const dd = nums[nums.length - 1].pct - nums[nums.length - 2].pct; chg = dd > 0 ? `<span class="up">▲${dd}</span>` : dd < 0 ? `<span class="dn">▼${-dd}</span>` : ''; }
+    const mini = nums.length >= 2 ? `<span class="mini">${nums.slice(-6).map(p => `<i style="height:${Math.max(12, p.pct)}%"></i>`).join('')}</span>` : '';
+    g = `<span class="ph-tv"><em>${d.two ? `<span class="dot ${d.t.acad}"></span>` : ''}${nbEsc(d.t.name)}</em><strong>${nbEsc(pShowVal(last.val))}${chg}</strong></span>${mini}`;
+  } else g = '<span class="ph-tv none">테스트 점수가 쌓이면<br>흐름이 보여요</span>';
+  if (d.hwDays) g += `<span class="ph-tl">${M}월 과제 완료 <b>${d.hwDone}</b>/${d.hwDays}일</span>`;
+  // 지난 피드백: 이번 달 개수 + 스티커 + 마지막 날
+  const lastLbl = d.fbDate ? (() => { const x = new Date(d.fbDate + 'T00:00:00'); return `${x.getMonth() + 1}/${x.getDate()}(${NB_DOW[x.getDay()]})`; })() : '';
+  const h = d.fbDate
+    ? `<span class="ph-tv"><em>${M}월 피드백</em><strong>${d.fbN}<small>개</small>${d.stars ? `<span class="star">★${d.stars}</span>` : ''}</strong></span><span class="ph-tl">최근 ${lastLbl}</span>`
+    : '<span class="ph-tv none">수업 피드백이<br>날짜별로 모여요</span>';
+  return `<button class="ph-tile grow" onclick="pOpen('growth')"><span class="ph-th"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>성장 기록${go}</span>${dot('growth', d.testDate)}${g}</button>
+    <button class="ph-tile hist" onclick="pOpen('history')"><span class="ph-th"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>지난 피드백${go}</span>${dot('history', d.fbDate)}${h}</button>`;
+}
+function pBack() { _pSub = null; pShowSub(); const el = document.getElementById('pTiles'); if (el && _pStudent) el.innerHTML = pTilesHtml(_pStudent); }
 function pRenderSub() {
   if (!_pStudent) return;
   if (_pSub === 'growth') pRenderGrowth(_pStudent);
@@ -9734,11 +9798,8 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       <button class="ph-btn" onclick="openPMsgModal()">선생님께 메시지</button>
     </div>
 
-    <!-- 3. 따로 들어가서 보기 -->
-    <div class="ph-tiles">
-      <button onclick="pOpen('growth')"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>성장 기록<small>테스트 · 과제 달력</small></button>
-      <button onclick="pOpen('history')"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>지난 피드백<small>날짜별 기록</small></button>
-    </div>
+    <!-- 3. 따로 들어가서 보기 — 안에 든 걸 겉에 살짝 보여 줌 -->
+    <div class="ph-tiles" id="pTiles">${pTilesHtml(s)}</div>
 
     <!-- 공지 · 이달의 한마디 · 학습 과정 -->
     <div id="pNoticeWrap"></div>
