@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.6">
+<meta name="app-ver" content="2026-12-03.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2635,6 +2635,13 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .nb-item>span{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--t2)}
 .nb-item>span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pen);flex:none}
 .nb-seg{display:flex;flex-wrap:wrap;gap:6px}
+.nb-stars{display:flex;align-items:center;gap:2px}
+.nb-stars button{border:0;background:none;padding:2px;width:42px;height:44px;flex:none;cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.nb-stars button:hover{background:#FFF6D6}
+.nb-stars svg{width:32px;height:32px;fill:none;stroke:#C9C2B4;stroke-width:1.6;stroke-linejoin:round;transition:transform .12s}
+.nb-stars button[aria-pressed=true] svg{fill:#FFC21A;stroke:#E0A200}
+.nb-stars button:active svg{transform:scale(.88)}
+.nb-stars-n{margin-left:6px;font-size:14px;font-weight:700;color:var(--t3);white-space:nowrap;flex:none}
 .nb-seg button{border:1px solid var(--bd);background:var(--sf);border-radius:999px;padding:8px 14px;min-height:42px;font-size:14px;font-weight:500}
 .nb-seg button[aria-pressed=true]{border-color:transparent;font-weight:700;background:var(--pen);color:var(--pen-ink)}
 .nb-seg button[data-v=high][aria-pressed=true]{background:#E3F6EA;color:#137A3B}
@@ -8018,6 +8025,16 @@ function nbPick(id) {
 }
 
 /* ── 가운데: 입력 카드 ── */
+/* 칭찬 스티커 = 별 5개. 누른 별까지 채움, 같은 별 한 번 더 = 0개 (저장값은 예전처럼 0~5) */
+const NB_STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+function nbStars(v) {
+  v = +v || 0;
+  return `<div class="nb-stars" role="group" aria-label="칭찬 스티커">${[1,2,3,4,5].map(n => `<button type="button" data-k="stars" data-v="${n}" aria-label="별 ${n}개" aria-pressed="${n <= v}">${NB_STAR_SVG}</button>`).join('')}</div>`;
+}
+function nbStarsSync(g, v) {
+  g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v <= v && v > 0)));
+  g.setAttribute('title', v ? '별 ' + v + '개' : '없음');
+}
 function nbSeg(k, v, opts) {
   return `<div class="nb-seg" role="group">${opts.map(([val, lab]) => `<button type="button" data-k="${k}" data-v="${val}" aria-pressed="${String(v) === String(val)}">${nbEsc(lab)}</button>`).join('')}</div>`;
 }
@@ -8054,7 +8071,7 @@ function nbRenderEditor() {
     <div class="nb-sec"><h3>과제 <span class="nb-hint">${isEng ? 'IBT 과제' : '과제'}는 기본 · 나머지는 ✕로 숨기거나 추가해요</span></h3>
       ${isEng ? '' : `<div class="nb-item"><span>읽은 책</span><input class="nb-field" data-k="read" value="${nbEsc(d.read || '')}" placeholder="필요할 때만 (예: 마당을 나온 암탉)"></div>`}
       ${nbKindHtml(s, d, 'task')}
-      <div class="nb-item"><span>칭찬 스티커</span>${nbSeg('stars', d.stars, [[0,'없음'],[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개']])}</div>
+      <div class="nb-item"><span>칭찬 스티커</span>${nbStars(d.stars)}</div>
       ${(d.note || '').trim() ? `<div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>` : ''}
       <div class="nb-item nb-notice"><span>📒 알림장</span>
         <div><textarea class="nb-field nb-notice-ta" data-k="notice" rows="4" maxlength="300" oninput="nbGrow(this)" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
@@ -8172,8 +8189,11 @@ document.addEventListener('click', ev => {
   }
   const k = b.dataset.k; if (!k) return;
   let v = b.dataset.v;
-  if (k === 'stars') v = +v;
-  c.d[k] = (String(c.d[k]) === String(v) && k !== 'stars') ? '' : v;   // 한 번 더 누르면 해제
+  if (k === 'stars') {   // 별: 지금 개수와 같은 별을 또 누르면 0개
+    v = +v; c.d.stars = (+c.d.stars || 0) === v ? 0 : v;
+    nbStarsSync(b.parentNode, c.d.stars); nbTouch(c); return;
+  }
+  c.d[k] = String(c.d[k]) === String(v) ? '' : v;   // 한 번 더 누르면 해제
   b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(c.d[k]) === x.dataset.v));
   nbTouch(c);
 });
