@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.3">
+<meta name="app-ver" content="2026-12-03.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1574,6 +1574,8 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .ph-note-btn{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;background:#3D4F7C;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:12px;cursor:pointer}
 .ph-note-ok{margin-top:10px;text-align:center;font-weight:800;color:#3E7B4F;font-size:15px}
 .nb-notice{background:#FFFBE0}
+.nb-item.nb-notice{grid-template-columns:minmax(0,1fr)}
+.nb-notice-ta{min-height:112px;line-height:1.55;resize:vertical;overflow:hidden}
 .ph-more summary{cursor:pointer;font-size:15px;font-weight:700;color:#3D4F7C;padding:6px 0;list-style:none}
 .ph-more summary::-webkit-details-marker{display:none}
 .ph-more summary::before{content:'▸ '}.ph-more[open] summary::before{content:'▾ '}
@@ -7991,6 +7993,8 @@ function nbRenderList() {
       : _nbFilter === 'today' ? '오늘 수업이 있는 아이가 없어요. 보강 온 아이는 위에서 이름을 찾아 주세요.' : '조건에 맞는 아이가 없어요.'}</li>`;
 }
 /* 알림장 학부모 확인 — pv/{열쇠}/ack/{날짜_과목} = 확인한 시각 (학부모가 누름) */
+/* 알림장 칸 — 글이 길어지면 칸도 같이 늘어남 (스크롤 없이 다 보이게) */
+function nbGrow(t) { if (!t) return; t.style.height = 'auto'; t.style.height = Math.max(112, t.scrollHeight + 2) + 'px'; }
 function nbNoticeAckFill() {
   const el = document.getElementById('nbNoticeAck'); if (!el) return;
   const c = nbCur(); el.textContent = '';
@@ -8051,7 +8055,7 @@ function nbRenderEditor() {
       <div class="nb-item"><span>칭찬 스티커</span>${nbSeg('stars', d.stars, [[0,'없음'],[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개']])}</div>
       ${(d.note || '').trim() ? `<div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>` : ''}
       <div class="nb-item nb-notice"><span>📒 알림장</span>
-        <div><textarea class="nb-field" data-k="notice" rows="2" maxlength="300" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
+        <div><textarea class="nb-field nb-notice-ta" data-k="notice" rows="4" maxlength="300" oninput="nbGrow(this)" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
           <div class="nb-hint" style="margin-top:4px">학부모님 첫 화면 맨 위에 다음 수업까지 보여요 · 카톡 문자에도 들어가요</div><div id="nbNoticeAck" class="nb-hint" style="margin-top:2px"></div></div></div>
     </div>`}
     <div class="nb-sec"><h3>테스트 <span class="nb-hint">본 것만 적어요 · 안 본 칸은 비워 두세요</span></h3>
@@ -8073,6 +8077,7 @@ function nbRenderEditor() {
       <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="수업 진행 내용, 특이사항 등">${nbEsc(d.journal)}</textarea>` : ''}
     </div>
     ${nbPastHtml(s)}`;
+  ed.querySelectorAll('.nb-notice-ta').forEach(nbGrow);
   nbRenderPreview();
 }
 /* 예시 멘트 버튼 + 직접 적기 */
