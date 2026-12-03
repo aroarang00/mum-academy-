@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-02.1">
+<meta name="app-ver" content="2026-12-03.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2679,6 +2679,12 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sl-note{margin:0;font-size:12.5px;color:var(--t4);text-align:center}
 .pl-all{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;cursor:pointer;margin-left:6px}
 .pl-x{border:1px solid var(--bd);border-radius:10px;background:var(--sf);font:inherit;font-size:13px;padding:6px 10px;cursor:pointer;margin-left:6px}
+.grade-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;cursor:pointer;font:inherit;background:#FFF8D6;border:1px solid #F0D9A8;border-radius:16px;padding:13px 16px;margin-bottom:14px;color:var(--t1)}
+.grade-banner b{font-size:15px}
+.grade-banner span{font-size:13.5px;color:var(--t2);word-break:keep-all}
+.grade-banner em{margin-left:auto;font-style:normal;font-size:13px;font-weight:700;color:var(--t3)}
+.grade-flash{animation:gradeFlash .8s ease-in-out 3}
+@keyframes gradeFlash{50%{background:#FFE58A;border-color:#E0B84A}}
 .fee-mini{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;font:inherit;flex-wrap:wrap}
 .fee-mini b{font-size:15px;color:var(--t1)}
 .fee-mini em{font-style:normal;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px}
@@ -3093,6 +3099,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
   <!-- ─── ADMIN VIEW ─── -->
   <div class="view active" id="adminView">
     <div class="page">
+      <div id="gradeBanner" style="display:none"></div>
 
       <!-- 학생 명단 -->
       <div class="sec active" id="students">
@@ -4493,6 +4500,7 @@ function settingsFromServer(val) {
   try { nbPurgeRemovedItems(); } catch(e) {}
   syncJournalSetting();
   try { applyAcademyInfo(); } catch(e) {}
+  try { syncGradeUndo(); } catch(e) {}
   // 피드백 화면이 열려 있으면 바뀐 목록으로 다시 그림 (쓰던 글은 초안에 있어서 안 사라짐)
   try { if (document.getElementById('nb')?.classList.contains('active') && !document.activeElement?.closest?.('#nbEditor')) nbRenderEditor(); } catch(e) {}
 }
@@ -5135,6 +5143,29 @@ function syncGradeUndo() {
   b.style.display = ok && !_mumTeacher ? '' : 'none';
   const u = document.getElementById('gradeUpBtn');
   if (u) u.style.display = gradeUpSeason() && !_mumTeacher ? '' : 'none';
+  renderGradeBanner();
+}
+/* 1~3월, 올해 아직 학년을 안 올렸으면 원장 화면 맨 위에 안내 줄 (선생님 화면엔 없음) */
+function gradeUpDoneThisYear() {
+  const g = appSettings.gradeUp;
+  return !!(g && !g.undone && g.year === new Date().getFullYear());
+}
+function renderGradeBanner() {
+  const b = document.getElementById('gradeBanner'); if (!b) return;
+  const show = gradeUpSeason() && !_mumTeacher && !gradeUpDoneThisYear();
+  b.style.display = show ? '' : 'none';
+  if (!show) { b.innerHTML = ''; return; }
+  if (b.innerHTML) return;
+  b.innerHTML = `<button class="grade-banner" onclick="gradeBannerGo()"><b>🎓 새 학년도예요</b><span>학생 명단에서 [전체 학년 올리기]를 눌러 주세요 (3월 31일까지)</span><em>명단으로 ›</em></button>`;
+}
+function gradeBannerGo() {
+  if (window.innerWidth <= 680) mobileGoSec('students', document.getElementById('mnStudents'));
+  else goSec('students', document.getElementById('nl-students'));
+  setTimeout(() => {
+    const u = document.getElementById('gradeUpBtn'); if (!u) return;
+    u.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    u.classList.add('grade-flash'); setTimeout(() => u.classList.remove('grade-flash'), 2400);
+  }, 150);
 }
 
 /* 통계 */
@@ -10205,6 +10236,7 @@ function applyRoleUI() {
   // 영어반/국어반 하위 메뉴는 피드백 메뉴와 겹쳐서 숨김 (명단 화면 안에서 영어/국어로 거를 수 있음)
   const sub = document.getElementById('studentSubTabs'); if (sub) sub.style.display = 'none';
   document.querySelectorAll('.owner-only').forEach(el => el.style.display = owner ? '' : 'none');
+  try { syncGradeUndo(); } catch(e) {}
   if (owner) setTimeout(() => { try { purgeOutStudentsPI(); } catch(e) {} }, 4000);
   // 선생님은 출석부부터
   if (!owner && document.getElementById('students')?.classList.contains('active')) goSec('attendance', document.getElementById('nl-attendance'));
