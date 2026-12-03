@@ -3718,8 +3718,14 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             </div>
           </div>
           <div class="f-col">
-            <label>최근 납부일</label>
+            <label>최근 납부일 <small style="font-weight:500;color:var(--t4)">(기록용)</small></label>
             <input type="date" id="fEngPayDate">
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-col">
+            <label>원비 받은 달 <small style="font-weight:500;color:var(--t4)">이 달 것까지 받음</small></label>
+            <select id="fEngPaidThru"></select>
           </div>
         </div>
       </div>
@@ -3759,8 +3765,14 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             </div>
           </div>
           <div class="f-col">
-            <label>최근 납부일</label>
+            <label>최근 납부일 <small style="font-weight:500;color:var(--t4)">(기록용)</small></label>
             <input type="date" id="fKorPayDate">
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-col">
+            <label>원비 받은 달 <small style="font-weight:500;color:var(--t4)">이 달 것까지 받음</small></label>
+            <select id="fKorPaidThru"></select>
           </div>
         </div>
       </div>
@@ -4784,37 +4796,61 @@ function setFilter(f, el) {
 const FEE_WARN_DAYS = 5;   // 원장님 요청: 5일 전부터 알림
 function feeISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function feeDueOf(y, m, day) { const last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(Math.max(1, day || 5), last)); }
-/* 한 과목 원비 상태 — { acad, due(Date), state: 'over'|'soon'|'ok'|'none', days, amount, t } */
+/* 달 번호(년*12+월0) ↔ 'YYYY-MM' */
+const feeMi = (y, m) => y * 12 + m;
+const feeMiStr = i => Math.floor(i / 12) + '-' + String(i % 12 + 1).padStart(2, '0');
+const feeStrMi = s => { const m = /^(\d{4})-(\d{2})$/.exec(String(s || '')); return m ? feeMi(+m[1], +m[2] - 1) : null; };
+/* 몇 월분까지 냈는지 — paidThru('YYYY-MM')가 원본.
+   예전 기록(최근 납부일만 있음)은 그 날짜로 한 번 추정: 납부일 10일 전부터 낸 것은 그 달 것 (원장님이 학생 정보를 한 번 저장하면 paidThru로 굳음) */
+function feePaidMi(t) {
+  const x = feeStrMi(t.paidThru); if (x !== null) return x;
+  if (!t.payDate) return null;
+  const p = new Date(t.payDate + 'T00:00:00'); if (isNaN(p)) return null;
+  const dd = +t.dueDay, due = i => feeDueOf(Math.floor(i / 12), i % 12, dd);
+  let i = feeMi(p.getFullYear(), p.getMonth()) - 1;
+  while (new Date(due(i + 1).getTime() - 10 * 86400000) <= p) i++;   // 납부일 10일 전부터 낸 것만 그 달 것 (늦게 낸 걸 다음 달로 잘못 넘기지 않게)
+  return i;
+}
+/* 한 과목 원비 상태 — { acad, due(Date), mi(그 납부일의 달), state: 'over'|'soon'|'ok'|'none', days, amount, t, paidMi, behind }
+   납부일은 매달 같은 날(dueDay)로 고정. 냈는지는 날짜가 아니라 '몇 월분까지'로만 봄 → 늦게 내도 다음 달이 밀리지 않음 */
 function feeStateOf(s, acad) {
   const t = acad === 'eng' ? (s.tuitionEng || s.tuition || {}) : (s.tuitionKor || {});
   const amount = (+t.monthly || 0) + (+t.book || 0);
-  if (!(+t.monthly) && !t.on) return { acad, state: 'none', amount, t };                    // 원비를 안 넣은 아이는 알림 안 함
-  const day = 86400000;
+  if (!(+t.monthly) && !t.on) return { acad, state: 'none', amount, t };          // 원비를 안 넣은 아이는 알림 안 함
+  const day = 86400000, dd = +t.dueDay;
   const now = new Date(); now.setHours(0, 0, 0, 0);
-  const paid = t.payDate ? new Date(t.payDate + 'T00:00:00') : null;
-  const enr = s.enr ? new Date(s.enr + 'T00:00:00') : null;
-  const Y = now.getFullYear(), M = now.getMonth(), dd = +t.dueDay;
-  const prev = feeDueOf(Y, M - 1, dd), cur = feeDueOf(Y, M, dd), next = feeDueOf(Y, M + 1, dd);
-  // 납부일 20일 전부터 낸 것은 그 달 것으로 봄 (미리 내는 경우)
-  const paidFor = d => !!paid && paid >= new Date(d.getFullYear(), d.getMonth(), d.getDate() - 20);
-  const joinedAfter = d => !!enr && enr > d;
-  const over = (d, extra) => ({ acad, state: 'over', due: d, days: Math.round((now - d) / day), amount, t, ...extra });
-  // 1) 미납으로 직접 표시한 경우
-  if (t.status === 'unpaid') return over(cur <= now ? cur : prev, { manual: true });
-  // 2) 납부일이 지났는데 안 낸 경우 — 납부 처리를 누를 때까지 '○일 지남'이 계속 늘어남
-  //    (최근 납부일을 한 번도 안 넣은 아이는 언제 냈는지 몰라서 자동 미납으로 잡지 않음)
-  if (paid) {
-    // 납부일 당일은 '오늘 납부일', 다음 날부터 미납
-    if (cur < now && !paidFor(cur) && !joinedAfter(cur)) return over(cur);
-    if (cur >= now && !paidFor(prev) && !paidFor(cur) && !joinedAfter(prev)) return over(prev);
+  const due = i => feeDueOf(Math.floor(i / 12), i % 12, dd);
+  const nowMi = feeMi(now.getFullYear(), now.getMonth());
+  const paidMi = feePaidMi(t);
+  // 등록한 날 뒤에 오는 첫 납부일부터 냄
+  let enrMi = -Infinity;
+  if (s.enr) { const e = new Date(s.enr + 'T00:00:00'); if (!isNaN(e)) { enrMi = feeMi(e.getFullYear(), e.getMonth()); if (due(enrMi) < e) enrMi++; } }
+  const base = { acad, amount, t, paidMi };
+  const at = (mi, extra) => ({ ...base, mi, due: due(mi), ...extra });
+  // 기록이 하나도 없는 아이는 언제 냈는지 몰라서 자동 미납으로 잡지 않음 — 다가오는 납부일만 알림
+  if (paidMi === null) {
+    if (t.status === 'unpaid') { const mi = due(nowMi) <= now ? nowMi : nowMi - 1; return at(mi, { state: 'over', days: Math.round((now - due(mi)) / day), manual: true }); }
+    const mi = Math.max(due(nowMi) >= now ? nowMi : nowMi + 1, enrMi);
+    const left = Math.round((due(mi) - now) / day);
+    return at(mi, { state: left <= FEE_WARN_DAYS ? 'soon' : 'ok', days: left, noRecord: true });
   }
-  // 3) 다가오는 납부일 — FEE_WARN_DAYS일 전부터 '○일 남음'
-  const up = cur >= now ? cur : next;
-  if (!paidFor(up)) {
-    const left = Math.round((up - now) / day);
-    if (left <= FEE_WARN_DAYS) return { acad, state: 'soon', due: up, days: left, amount, t };
+  const first = Math.max(paidMi + 1, enrMi);   // 아직 안 낸 가장 이른 달
+  if (t.status === 'unpaid') return at(first, { state: 'over', days: Math.max(0, Math.round((now - due(first)) / day)), manual: true });
+  if (due(first) < now) {                      // 납부일 당일은 '오늘 납부일', 다음 날부터 미납
+    let behind = 0; for (let i = first; due(i) < now; i++) behind++;
+    return at(first, { state: 'over', days: Math.round((now - due(first)) / day), behind });
   }
-  return { acad, state: 'ok', due: up, amount, t, noRecord: !paid };
+  const left = Math.round((due(first) - now) / day);
+  return at(first, { state: left <= FEE_WARN_DAYS ? 'soon' : 'ok', days: left });
+}
+/* 학생 정보 창 '원비 받은 달' 고르기 — 지난 12달 ~ 앞으로 3달. 예전 기록은 추정한 달을 미리 골라 둠(저장하면 굳음) */
+function feeFillPaidSel(id, t) {
+  const el = document.getElementById(id); if (!el) return;
+  const now = new Date(), nowMi = feeMi(now.getFullYear(), now.getMonth());
+  const cur = t && (+t.monthly || t.paidThru || t.payDate) ? feePaidMi(t) : null;
+  const ms = []; for (let i = nowMi + 3; i >= nowMi - 12; i--) ms.push(i);
+  if (cur !== null && !ms.includes(cur)) ms.push(cur);
+  el.innerHTML = `<option value="">기록 없음 (자동 미납 안 잡음)</option>` + ms.sort((a, b) => b - a).map(i => `<option value="${feeMiStr(i)}"${i === cur ? ' selected' : ''}>${Math.floor(i / 12)}년 ${i % 12 + 1}월분까지</option>`).join('');
 }
 function feeStates(s) { return [s.eng && 'eng', s.kor && 'kor'].filter(Boolean).map(a => feeStateOf(s, a)); }
 function isUnpaid(s) { return isEnrolled(s) && feeStates(s).some(f => f.state === 'over'); }
@@ -4835,7 +4871,7 @@ function renderFeeAlert() {
     <div class="fee-head"><b>원비 알림</b><span>${badges}<button class="pl-x" onclick="toggleFee(false)">접기 ▴</button></span></div>
     ${rows.map(({ s, f }) => `<div class="fee-row ${f.state}">
       <b>${esc(stuName(s))}</b><span class="fee-ac ${f.acad}">${f.acad === 'eng' ? '영어' : '국어'}</span>
-      <span class="fee-when">${f.state === 'over' ? (f.manual ? '미납으로 표시됨' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 지남`) : (f.days === 0 ? '오늘 납부일' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 남음`)}</span>
+      <span class="fee-when">${f.state === 'over' ? (f.manual ? '미납으로 표시됨' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 지남${f.behind > 1 ? ` · ${f.behind}개월분` : ''}`) : (f.days === 0 ? '오늘 납부일' : `${f.due.getMonth() + 1}/${f.due.getDate()} 납부일 · ${f.days}일 남음`)}</span>
       <span class="fee-amt">${won(f.amount)}</span>
       <button class="fee-copy" onclick="feeCopyMsg('${esc(s.id)}','${f.acad}')">안내 문구 복사</button>
       <button onclick="feeMarkPaid('${esc(s.id)}','${f.acad}')">오늘 납부 처리</button>
@@ -4858,18 +4894,20 @@ function feeCopyMsg(sid, acad) {
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(ok).catch(() => { _fallbackCopy(t); ok(); }); else { _fallbackCopy(t); ok(); }
 }
 function toggleFee(open) { try { localStorage.setItem('muem_feeopen', open ? '1' : '0'); } catch(e) {} renderFeeAlert(); }
-/* 오늘 납부 처리 — 최근 납부일 = 오늘, 상태 = 납부 완료 (그 학생의 그 과목 칸만 서버에 저장) */
+/* 납부 처리 — 그 줄에 뜬 달(가장 이른 안 낸 달)을 '냈음'으로: paidThru = 그 달, 최근 납부일 = 오늘(기록용) */
 function feeMarkPaid(sid, acad) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s) return;
   const field = acad === 'eng' ? 'tuitionEng' : 'tuitionKor';
-  const t = { ...(acad === 'eng' ? (s.tuitionEng || s.tuition || {}) : (s.tuitionKor || {})), payDate: todayISO(), status: 'paid' };
-  if (!confirm(`${s.name} · ${acad === 'eng' ? '영어' : '국어'} 원비를 오늘(${todayISO().replace(/-/g, '.')}) 납부한 것으로 할까요?`)) return;
+  const f = feeStateOf(s, acad); if (f.state === 'none') return;
+  const M = f.due.getMonth() + 1, Y = f.due.getFullYear();
+  if (!confirm(`${s.name} · ${acad === 'eng' ? '영어' : '국어'} ${Y !== new Date().getFullYear() ? Y + '년 ' : ''}${M}월분 원비를 받은 것으로 할까요?${f.behind > 1 ? `\n(밀린 달이 ${f.behind}개월이라, 다음 달 것은 한 번 더 눌러 주세요)` : ''}`)) return;
+  const t = { ...(acad === 'eng' ? (s.tuitionEng || s.tuition || {}) : (s.tuitionKor || {})), paidThru: feeMiStr(f.mi), payDate: todayISO(), status: 'paid' };
   s[field] = t;
-  if (acad === 'eng' && s.tuition) { s.tuition = { ...s.tuition, status: 'paid', payDate: t.payDate }; nbPushStudentField(s.id, 'tuition', s.tuition); }
+  if (acad === 'eng' && s.tuition) { s.tuition = { ...s.tuition, status: 'paid', payDate: t.payDate, paidThru: t.paidThru }; nbPushStudentField(s.id, 'tuition', s.tuition); }
   try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
   nbPushStudentField(s.id, field, t);
   updateStats(); renderStudents();
-  showToast('납부 처리했어요');
+  showToast(`${M}월분 납부 처리했어요`);
 }
 
 /* ══ 학원 설정 화면 — 바꾼 내용은 '저장'을 눌러야 반영 (실수로 하나씩 바뀌지 않게) ══ */
@@ -5676,6 +5714,7 @@ function openAddModal() {
   ['fEngDue','fKorDue'].forEach(id => { const el=document.getElementById(id); if(el) el.value=5; });
   ['fEngStatus','fKorStatus'].forEach(id => { const el=document.getElementById(id); if(el) el.value='paid'; });
   ['fEngPayDate','fKorPayDate'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  feeFillPaidSel('fEngPaidThru', {}); feeFillPaidSel('fKorPaidThru', {});
 
   // 스케줄 초기화
   ['월','화','수','목','금','토','일'].forEach(day => {
@@ -5765,6 +5804,7 @@ function openEditModal(id) {
   setV('fKorDue',     tk.dueDay  || 5);
   setV('fKorStatus',  tk.status  || 'paid');
   setV('fKorPayDate', tk.payDate || '');
+  feeFillPaidSel('fEngPaidThru', te); feeFillPaidSel('fKorPaidThru', tk);
 
   // 스케줄 로드
   const sched = s.schedule || {};
@@ -5900,6 +5940,7 @@ function saveStudent() {
       dueDay:  parseInt(document.getElementById('fEngDue')?.value)     || 5,
       status:  document.getElementById('fEngStatus')?.value  || 'paid',
       payDate: document.getElementById('fEngPayDate')?.value || '',
+      paidThru: document.getElementById('fEngPaidThru')?.value || '',
     },
     tuitionKor:{
       monthly: parseInt(document.getElementById('fKorMonthly')?.value) || 0,
@@ -5907,6 +5948,7 @@ function saveStudent() {
       dueDay:  parseInt(document.getElementById('fKorDue')?.value)     || 5,
       status:  document.getElementById('fKorStatus')?.value  || 'paid',
       payDate: document.getElementById('fKorPayDate')?.value || '',
+      paidThru: document.getElementById('fKorPaidThru')?.value || '',
     },
     pushToken:null, notifChannel:'kakao'
   };
@@ -9551,9 +9593,11 @@ function pFeeHtml(s) {
       <small>이미 내셨다면 학원에서 확인하는 대로 바뀌어요</small></div>`;
     if (f.state === 'soon') return `<div class="ph-fee soon"><div class="ph-fee-h">${ac}<b>${M}월 원비 납부일${f.days === 0 ? '은 오늘이에요' : '이 다가와요'}</b></div>
       <div class="ph-fee-r">납부일 <strong>${md(f.due)}</strong>${f.days ? `<span>${f.days}일 남음</span>` : ''}</div></div>`;
-    const pd = f.t.payDate ? new Date(f.t.payDate + 'T00:00:00') : null;
-    const recent = pd && (new Date() - pd) < 40 * 86400000;
-    return `<div class="ph-fee ok"><div class="ph-fee-h">${ac}${recent ? `<b class="okt">✓ ${pd.getMonth() + 1}/${pd.getDate()} 납부 확인됐어요</b>` : `<b>${M}월 원비</b>`}</div>
+    // 지난 납부일(오늘 포함) 달까지 냈으면 '납부 확인'
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const nowMi = feeMi(now.getFullYear(), now.getMonth()), lastDueMi = feeDueOf(now.getFullYear(), now.getMonth(), +f.t.dueDay) <= now ? nowMi : nowMi - 1;
+    const okM = f.paidMi != null && f.paidMi >= lastDueMi ? f.paidMi % 12 + 1 : 0;
+    return `<div class="ph-fee ok"><div class="ph-fee-h">${ac}${okM ? `<b class="okt">✓ ${okM}월분 원비 납부 확인됐어요</b>` : `<b>${M}월 원비</b>`}</div>
       <div class="ph-fee-r">다음 납부일 <strong>${md(f.due)}</strong></div></div>`;
   }).join('');
   return { html: `<div class="ph-card" id="pFeeCard"><h3>원비</h3>${rows}</div>`, urgent: list.some(f => f.state === 'over' || f.state === 'soon') };
@@ -10536,7 +10580,7 @@ function pvPubStudent(s) {
   const keep = ['id','name','grade','eng','kor','eLv','eSub','eSpec','kLv','kLv2','kSub','kSpec','teacherWord','birth','status','eTasks','kTasks','eExtraBook','eExtraBook2','eExtraHw','eExtraHw2','schedule'];
   const o = {}; keep.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; });
   // 원비 — 학부모 원비 칸용 (납부일·최근 납부일·상태만, 금액·메모는 안 넣음)
-  const fee = t => t && +t.monthly ? { on: true, dueDay: +t.dueDay || 5, status: t.status || 'paid', payDate: t.payDate || '' } : null;   // 금액은 안 보냄 (결제선생·방문 결제 — 납부일 안내만)
+  const fee = t => t && +t.monthly ? { on: true, dueDay: +t.dueDay || 5, status: t.status || 'paid', payDate: t.payDate || '', paidThru: t.paidThru || '' } : null;   // 금액은 안 보냄 (결제선생·방문 결제 — 납부일 안내만)
   if (s.eng) o.tuitionEng = fee(s.tuitionEng || s.tuition);
   if (s.kor) o.tuitionKor = fee(s.tuitionKor);
   if (s.enr) o.enr = s.enr;
