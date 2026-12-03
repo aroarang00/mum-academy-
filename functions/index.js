@@ -95,3 +95,77 @@ exports.pushReply = onValueWritten({ ref: '/pv/{t}/msgs/{k}', ...DB }, async (ev
   const name = await childName(t);
   await sendTo(t, `↩ ${name} 선생님 답장`, r.length > 60 ? r.slice(0, 60) + '…' : r, `re_${k}`);
 });
+
+/* ── 직원 관리 (원장님 화면에서 부름) ──
+ * 원장님이 앱에서 선생님을 추가·내보내기 → 콘솔에 들어갈 필요 없음.
+ * 내보내기 = staff 칸 삭제(그 순간 데이터 접근 막힘) + 계정 사용 중지 + 로그인 끊기.
+ */
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+
+async function mustOwner(req) {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
+  const r = (await admin.database().ref('staff/' + uid).once('value')).val();
+  if (r !== 'owner') throw new HttpsError('permission-denied', '원장님만 할 수 있어요');
+  return uid;
+}
+
+exports.staffList = onCall(async (req) => {
+  const me = await mustOwner(req);
+  const db = admin.database();
+  const [st, nm] = await Promise.all([db.ref('staff').once('value'), db.ref('staffNames').once('value')]);
+  const staff = st.val() || {}, names = nm.val() || {};
+  const out = [];
+  for (const uid of Object.keys(staff)) {
+    let email = '', last = '';
+    try { const u = await admin.auth().getUser(uid); email = u.email || ''; last = u.metadata.lastSignInTime || ''; } catch (e) { email = '(계정 없음)'; }
+    out.push({ uid, role: staff[uid], name: names[uid] || '', email, last, me: uid === me });
+  }
+  return { list: out };
+});
+
+exports.staffAdd = onCall(async (req) => {
+  await mustOwner(req);
+  const email = String((req.data && req.data.email) || '').trim().toLowerCase();
+  const password = String((req.data && req.data.password) || '');
+  const name = String((req.data && req.data.name) || '').trim().slice(0, 20);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError('invalid-argument', '이메일 모양이 맞지 않아요');
+  if (password.length < 6) throw new HttpsError('invalid-argument', '비밀번호는 6자 이상으로 해 주세요');
+  if (!name) throw new HttpsError('invalid-argument', '선생님 이름을 적어 주세요');
+  let user, again = false;
+  try {
+    user = await admin.auth().getUserByEmail(email);
+    again = true;
+  } catch (e) {
+    if (e.code !== 'auth/user-not-found') throw new HttpsError('internal', '계정 확인 오류: ' + e.message);
+  }
+  const db = admin.database();
+  if (user) {
+    const r = (await db.ref('staff/' + user.uid).once('value')).val();
+    if (r === 'owner') throw new HttpsError('failed-precondition', '원장님 계정이에요');
+    if (r === 'teacher') throw new HttpsError('already-exists', '이미 등록된 선생님이에요');
+    await admin.auth().updateUser(user.uid, { password, disabled: false });   // 예전에 내보낸 선생님 다시 오는 경우
+  } else {
+    user = await admin.auth().createUser({ email, password, disabled: false });
+  }
+  await db.ref().update({ ['staff/' + user.uid]: 'teacher', ['staffNames/' + user.uid]: name });
+  return { uid: user.uid, again };
+});
+
+exports.staffRemove = onCall(async (req) => {
+  const me = await mustOwner(req);
+  const uid = String((req.data && req.data.uid) || '');
+  if (!uid) throw new HttpsError('invalid-argument', '누구를 내보낼지 몰라요');
+  if (uid === me) throw new HttpsError('failed-precondition', '나 자신은 내보낼 수 없어요');
+  const db = admin.database();
+  const r = (await db.ref('staff/' + uid).once('value')).val();
+  if (r === 'owner') throw new HttpsError('failed-precondition', '원장님 계정은 여기서 내보낼 수 없어요');
+  await db.ref('staff/' + uid).remove();   // ← 이 순간부터 규칙상 데이터 접근 불가
+  try {
+    await admin.auth().updateUser(uid, { disabled: true });
+    await admin.auth().revokeRefreshTokens(uid);
+  } catch (e) {
+    if (e.code !== 'auth/user-not-found') console.warn('계정 사용 중지 오류', uid, e.message);
+  }
+  return { ok: true };
+});

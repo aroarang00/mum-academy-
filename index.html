@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.1">
+<meta name="app-ver" content="2026-12-03.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2679,6 +2679,18 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sl-note{margin:0;font-size:12.5px;color:var(--t4);text-align:center}
 .pl-all{border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;cursor:pointer;margin-left:6px}
 .pl-x{border:1px solid var(--bd);border-radius:10px;background:var(--sf);font:inherit;font-size:13px;padding:6px 10px;cursor:pointer;margin-left:6px}
+.sm-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}
+.sm-row:first-of-type{border-top:0}
+.sm-row>div{flex:1;min-width:0}
+.sm-row b{font-size:15px}
+.sm-row small{display:block;font-size:12.5px;color:var(--t3);margin-top:3px;word-break:break-all}
+.sm-role{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#E8EEF8;color:#3D4F7C}
+.sm-role.owner{background:#FFF3C4;color:#8A6A00}
+.sm-me{font-size:11.5px;color:var(--t4)}
+.sm-out{padding:8px 14px;border-radius:10px;border:1px solid #F3C9C9;background:#FFF1F1;color:#B42318;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.sm-out:disabled{opacity:.5}
+.sm-add{display:grid;grid-template-columns:1fr 1.4fr 1.2fr auto;gap:8px;margin-top:8px}
+@media(max-width:680px){.sm-add{grid-template-columns:1fr}}
 .grade-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;cursor:pointer;font:inherit;background:#FFF8D6;border:1px solid #F0D9A8;border-radius:16px;padding:13px 16px;margin-bottom:14px;color:var(--t1)}
 .grade-banner b{font-size:15px}
 .grade-banner span{font-size:13.5px;color:var(--t2);word-break:keep-all}
@@ -3014,6 +3026,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </button>
       <button onclick="staffSignOut()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t3);cursor:pointer;font-family:inherit">로그아웃</button>
       <button class="owner-only" onclick="openSet()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학원 설정</button>
+      <button class="owner-only" onclick="openSM()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">직원 관리</button>
       <button class="owner-only" onclick="openGD()" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">학부모 이용 안내</button>
       <button class="owner-only" onclick="openFH(); _retOpen = true; renderRetPanel();" style="margin-top:6px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;font-family:inherit">보관 기간 설정</button>
       <label class="sb-setting-row" title="리뷰 모달에 수업 일지 입력란 표시">
@@ -3326,6 +3339,17 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </div>
 
       <!-- ══ 학부모 이용 안내 (원장님) ══ -->
+      <div class="sec" id="sm">
+        <div class="nb-head" style="--pen:#3D4F7C">
+          <div>
+            <div class="nb-title">직원 관리</div>
+            <div class="nb-sub">선생님 계정을 만들고, 그만두면 내보내요 · Firebase 콘솔에 들어갈 필요 없어요</div>
+          </div>
+          <div class="nb-head-r"><button class="nb-btn soft" onclick="smLoad()">새로고침</button></div>
+        </div>
+        <div id="smBody"></div>
+      </div>
+
       <div class="sec" id="gd">
         <div class="nb-head" style="--pen:#3D4F7C">
           <div>
@@ -4220,7 +4244,7 @@ const _watchQueue = [];
 function fbWatch(path, cb) {
   if (!_fdb) return;
   if (!_staffReady) { _watchQueue.push([path, cb]); return; }
-  _fdb.ref(path).on('value', snap => cb(snap.exists() ? snap.val() : null), err => console.warn('감시 오류 ' + path + ':', err && err.message));
+  _fdb.ref(path).on('value', snap => cb(snap.exists() ? snap.val() : null), err => { console.warn('감시 오류 ' + path + ':', err && err.message); staffRecheck(); });
 }
 
 /* ═══════════════════════════════════
@@ -4930,6 +4954,73 @@ function pRenderGuide(s) {
   pGuideBtnRefresh(s);
 }
 /* ── 원장님 편집 화면 ── */
+/* ══ 직원 관리 (원장님) — 서버 함수 staffList/staffAdd/staffRemove ══ */
+const FN_BASE = 'https://asia-southeast1-mum-academy-9e691.cloudfunctions.net/';
+async function staffCall(name, data) {
+  const u = _auth && _auth.currentUser; if (!u) throw new Error('로그인이 필요해요');
+  const tok = await u.getIdToken();
+  const r = await fetch(FN_BASE + name, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: data || {} }) });
+  let j = null; try { j = await r.json(); } catch(e) {}
+  if (!r.ok || (j && j.error)) throw new Error((j && j.error && j.error.message) || ('서버 오류 ' + r.status));
+  return j ? j.result : null;
+}
+let _smList = null, _smErr = '', _smBusy = false;
+function openSM() {
+  if (_mumTeacher) return;
+  document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.sn').forEach(t => t.classList.remove('on'));
+  document.getElementById('sm')?.classList.add('active');
+  window.scrollTo(0, 0);
+  smLoad();
+}
+async function smLoad() {
+  _smErr = ''; _smList = null; renderSM();
+  try { const r = await staffCall('staffList'); _smList = (r && r.list) || []; }
+  catch (e) { _smErr = e.message; }
+  renderSM();
+}
+function smWhen(iso) {
+  if (!iso) return '로그인 기록 없음';
+  const d = new Date(iso); if (isNaN(d)) return '';
+  return `마지막 로그인 ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+}
+function renderSM() {
+  const box = document.getElementById('smBody'); if (!box) return;
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const list = (_smList || []).slice().sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1) || (a.name || '').localeCompare(b.name || '', 'ko'));
+  box.innerHTML = `<div class="nb-card set-card">
+      <h3>지금 직원</h3>
+      ${_smErr ? `<p class="nb-note" style="color:var(--rd)">불러오지 못했어요: ${esc(_smErr)}</p>` : !_smList ? '<p class="nb-note">불러오는 중…</p>' :
+        list.map(x => `<div class="sm-row"><div><b>${esc(x.name || '(이름 없음)')}</b> <span class="sm-role ${x.role}">${x.role === 'owner' ? '원장' : '선생님'}</span>${x.me ? ' <span class="sm-me">나</span>' : ''}<small>${esc(x.email)} · ${smWhen(x.last)}</small></div>
+          ${x.role === 'teacher' ? `<button class="sm-out" onclick="smRemove('${esc(x.uid)}')"${_smBusy ? ' disabled' : ''}>내보내기</button>` : ''}</div>`).join('') || '<p class="nb-note">아직 없어요</p>'}
+    </div>
+    <div class="nb-card set-card">
+      <h3>선생님 추가</h3>
+      <p class="nb-note">선생님 이메일과 <b>처음 비밀번호</b>를 정해 주세요. 선생님은 <b>mumacademy.kr/?staff</b> 에서 그걸로 로그인하고, 로그인 화면의 '비밀번호를 잊었어요'로 직접 바꿀 수 있어요.</p>
+      <div class="sm-add"><input class="nb-field" id="smName" maxlength="20" placeholder="이름 (예: 김민지)"><input class="nb-field" id="smEmail" type="email" placeholder="이메일" autocomplete="off"><input class="nb-field" id="smPw" type="text" placeholder="처음 비밀번호 (6자 이상)" autocomplete="off">
+      <button class="nb-btn" onclick="smAdd()"${_smBusy ? ' disabled' : ''}>추가</button></div>
+    </div>
+    <div class="nb-card set-card"><p class="nb-note" style="font-size:13px">· <b>내보내기</b>를 누르면 그 순간부터 학원 데이터를 볼 수 없고, 계정도 사용 중지돼요.<br>· 그 선생님 폰에 받아 둔 학생 정보는 앱을 다시 여는 순간 지워져요. 그만두는 날 선생님 폰에서 <b>로그아웃</b>까지 해 두면 가장 확실해요.<br>· 다시 오시면 같은 이메일로 다시 추가하면 돼요 (선생님 방 글·기록은 그대로).</p></div>`;
+}
+async function smAdd() {
+  const name = document.getElementById('smName').value.trim(), email = document.getElementById('smEmail').value.trim(), password = document.getElementById('smPw').value;
+  if (!name || !email || password.length < 6) { showToast('이름·이메일·비밀번호(6자 이상)를 모두 적어 주세요'); return; }
+  _smBusy = true; renderSM();
+  try {
+    const r = await staffCall('staffAdd', { name, email, password });
+    showToast(r && r.again ? `${name} 선생님을 다시 등록했어요` : `${name} 선생님을 추가했어요. 이메일·비밀번호를 알려 주세요`, 5000);
+    _smBusy = false; await smLoad();
+  } catch (e) { _smBusy = false; renderSM(); alert('추가하지 못했어요: ' + e.message); }
+}
+async function smRemove(uid) {
+  const x = (_smList || []).find(v => v.uid === uid); if (!x) return;
+  if (!confirm(`${x.name || x.email} 선생님을 내보낼까요?\n\n· 지금 바로 학원 데이터를 볼 수 없게 돼요\n· 계정이 사용 중지돼요\n· 선생님 방 글·수업 기록은 그대로 남아요`)) return;
+  _smBusy = true; renderSM();
+  try { await staffCall('staffRemove', { uid }); showToast(`${x.name || x.email} 선생님을 내보냈어요`); }
+  catch (e) { alert('내보내지 못했어요: ' + e.message); }
+  _smBusy = false; await smLoad();
+}
 function openGD() {
   if (_mumTeacher) return;
   document.querySelectorAll('.sec').forEach(x => x.classList.remove('active'));
@@ -5622,9 +5713,12 @@ function saveStudent() {
     obj.statusNote = _stuStatus ? document.getElementById('fStatusNote').value.trim() : '';
     if (_stuStatus && _stuStatus !== (s.status || '')) {
       const nm = _stuStatus === 'out' ? '퇴원' : '휴원';
-      if (!confirm(`${s.name} 학생을 ${nm} 처리할까요?\n출석부·키오스크·수업 피드백 목록에서 빠지고, 기록은 그대로 남아요.`)) return;
+      if (!confirm(`${s.name} 학생을 ${nm} 처리할까요?\n출석부·키오스크·수업 피드백 목록에서 빠지고, 기록은 그대로 남아요.` +
+        (s.pvToken ? `\n\n🔒 학부모 링크는 바로 닫혀요 (알림도 끊겨요).\n다시 다니게 되면 새 링크를 보내 드리면 돼요.` : ''))) return;
     }
+    _stuBack = !!(s.status && !obj.status);   // 휴원·퇴원 → 재원
     Object.assign(s, obj);
+    if (s.status && s.pvToken) pvCloseLink(s);
   } else {
     mergeTaskChks(null, obj);
     db.students.push({ id: db.nextId++, ...obj });
@@ -5635,6 +5729,33 @@ function saveStudent() {
   updateStats();
   renderStudents();
   showToast(editingId ? '학생 정보 수정 완료!' : '학생 추가 완료!');
+  if (editingId && _stuBack) { _stuBack = false; pvBackLink(editingId); }
+}
+var _stuBack = false;
+/* 휴원·퇴원 = 학부모 링크 바로 닫기 (학부모 칸 통째 삭제 → 알림 토큰·확인 표시도 같이 사라짐). 학원 기록은 그대로 */
+function pvCloseLink(s) {
+  if (!s || !s.pvToken) return;
+  const t = s.pvToken;
+  s.pvToken = null;
+  try { _fdb && _fdb.ref('pv/' + t).remove().catch(e => console.warn('링크 닫기 오류:', e)); } catch(e) {}
+  try { nbPushStudentField(s.id, 'pvToken', null); } catch(e) {}
+}
+/* 예전에 휴원·퇴원했는데 링크가 열려 있던 아이들 정리 (원장님 화면 열 때 한 번) */
+function pvCloseInactive() {
+  const list = (db.students || []).filter(x => !isEnrolled(x) && x.pvToken);
+  if (!list.length || !_fdb || !_staffReady) return 0;
+  list.forEach(pvCloseLink);
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
+  console.log(`🔒 휴원·퇴원생 학부모 링크 ${list.length}개 닫음`);
+  return list.length;
+}
+/* 다시 재원 → 새 링크 만들고 학부모 링크 목록을 열어 줌 */
+async function pvBackLink(sid) {
+  const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s || s.pvToken) return;
+  try { await pvMakeLink(sid); } catch(e) { console.warn(e); return; }
+  _plOpen = true; renderPLinks();
+  setTimeout(() => document.getElementById('plinkPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  showToast(`${s.name} 새 학부모 링크를 만들었어요. [링크 복사]로 보내 주세요`, 5000);
 }
 /* ── 과정 목록 (원장님 시안 분류) — 영어·국어가 다름 ── */
 const COURSES = {
@@ -9960,6 +10081,7 @@ async function staffSignIn() {
     const c = (e && e.code) || '';
     staffErr(c.includes('invalid-email') ? '이메일 모양이 맞지 않아요'
       : c.includes('invalid') || c.includes('wrong-password') || c.includes('user-not-found') ? '이메일이나 비밀번호가 맞지 않아요 (한/영 키·Caps Lock도 확인해 주세요)'
+      : c.includes('user-disabled') ? (staffWipeLocal(), '이 계정은 사용이 중지됐어요. 원장님께 문의해 주세요')
       : c.includes('too-many') ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요'
       : c.includes('operation-not-allowed') ? 'Firebase에서 이메일 로그인이 아직 꺼져 있어요'
       : '로그인하지 못했어요 (' + (e.message || c) + ')');
@@ -9981,8 +10103,9 @@ window.addEventListener('hashchange', () => {
   syncAdminEntry();
 });
 function staffSignOut() {
-  if (!confirm('이 기기에서 로그아웃할까요?')) return;
+  if (!confirm('이 기기에서 로그아웃할까요?\n(이 기기에 받아 둔 학생 정보도 지워져요. 다시 로그인하면 새로 받아요)')) return;
   try { _auth && _auth.signOut(); } catch(e) {}
+  staffWipeLocal();
   // 로그아웃 뒤에도 관리자 버튼이 보이게 직원 주소로
   if (!isStaffEntryUrl()) { try { history.replaceState(null, '', location.pathname + '?staff'); } catch(e) {} }
   setTimeout(() => location.reload(), 300);
@@ -9990,11 +10113,26 @@ function staffSignOut() {
 /* 로그인 상태가 정해지면: 직원이면 관리자 화면, 아니면 로그인 화면/학부모 링크 */
 function startAuthFlow() {
   // 로그인 상태 감시는 항상 켜 둠 (이 기기에 학부모 링크가 저장돼 있어도 직원 로그인은 되게)
-  if (_auth) _auth.onAuthStateChanged(u => { if (u) checkStaff(u); });
+  if (_auth) _auth.onAuthStateChanged(u => {
+    if (u) { checkStaff(u); return; }
+    if (_staffReady) { staffWipeLocal(); setTimeout(() => location.reload(), 200); }   // 직원으로 쓰던 중 로그인이 끊김
+  });
   // #staff·#kiosk 주소면 이 기기에 저장된 학부모 링크는 열지 않음 (원장님 폰에서 테스트 링크를 열어 본 뒤 관리자 입구가 막히던 문제)
   const token = isStaffEntryUrl() ? null : parentTokenFromUrl();
   // 주소에 학부모 링크가 있으면 직원이 로그인된 기기여도 학부모 화면으로
   if (token && (_pFromUrl || !(_auth && _auth.currentUser))) startParentLink(token);
+}
+/* 이 기기에 받아 둔 학원 데이터(학생 명단·연락처·기록) 지우기 — 내보낸 선생님 폰에 남지 않게.
+   남기는 것: 마지막 이메일, 학부모 링크·알림 표시, 안내 읽음 표시 */
+function staffWipeLocal() {
+  const keep = k => k === 'muem_last_email' || k === PT_KEY || k.startsWith('muem_fcm_id_') || k === 'muem_guide_seen_v1';
+  let n = 0;
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('muem_') && !keep(k)).forEach(k => { localStorage.removeItem(k); n++; });
+  } catch(e) {}
+  try { db = { students: [], nextId: 1 }; hwDB = {}; rvDB = {}; attDB = {}; } catch(e) {}
+  if (n) console.log('🔒 이 기기의 학원 데이터 지움', n);
+  return n;
 }
 /* 직원인지 확인 — 서버가 대답이 없으면 12초 뒤 알려 줌 (예전엔 '확인 중…'에서 멈췄음) */
 let _staffChecking = false;
@@ -10018,6 +10156,7 @@ async function checkStaff(u) {
   }
   _staffChecking = false;
   if (role !== 'owner' && role !== 'teacher') {
+    staffWipeLocal();
     showStaffLogin();
     staffErr('이 계정은 직원으로 등록되지 않았어요 (UID: ' + u.uid + '). 원장님께 이 UID를 알려 주세요');
     try { await _auth.signOut(); } catch(e) {}
@@ -10028,6 +10167,20 @@ async function checkStaff(u) {
   // 예전에 저장된 학부모 링크로 보던 기기면 그 화면은 닫고 관리자로
   if (_pToken && _pvRef && _pvCb) { try { _pvRef.off('value', _pvCb); } catch(e) {} _pToken = null; }
   onStaffReady(role);
+}
+/* 실시간 감시가 '권한 없음'으로 끊기면 — 내보내진 건지 다시 확인 */
+let _recheckAt = 0;
+async function staffRecheck() {
+  if (!_staffReady || !_auth || !_auth.currentUser || Date.now() - _recheckAt < 10000) return;
+  _recheckAt = Date.now();
+  try {
+    const r = (await _fdb.ref('staff/' + _auth.currentUser.uid).get()).val();
+    if (r === 'owner' || r === 'teacher') return;
+  } catch (e) { if (!/permission/i.test((e && (e.code || e.message)) || '')) return; }
+  staffWipeLocal();
+  try { await _auth.signOut(); } catch(e) {}
+  alert('이 계정은 더 이상 학원 관리에 쓸 수 없어요. 원장님께 문의해 주세요');
+  location.reload();
 }
 function onStaffReady(role) {
   _staffReady = true;
@@ -10084,7 +10237,10 @@ function parentLinkInvalid() {
   _pToken = null;
   document.getElementById('parentView')?.classList.remove('active');
   document.getElementById('loginScreen').style.display = 'flex';
-  document.getElementById('pliTitle').textContent = '링크가 바뀌었거나 사용할 수 없어요';
+  document.getElementById('pliTitle').textContent = '이 링크는 지금 열 수 없어요';
+  const pb = document.getElementById('pliBody');
+  if (pb) pb.innerHTML = '휴원·퇴원하면 학부모 링크가 닫혀요.<br>다시 다니게 되면 학원에서 <b>새 링크</b>를 보내 드려요.<br>새 링크를 받으셨다면 그 링크를 눌러 주세요.<br><br>문의 · <span data-ac="phone">' + ((acInfo && acInfo().phone) || '') + '</span>';
+  try { applyAcademyInfo(); } catch(e) {}
   document.getElementById('parentLinkInfo').style.display = 'flex';
 }
 /* 학부모용 칸(pv)을 화면이 쓰는 모양으로 */
@@ -10150,6 +10306,7 @@ function pvFullSyncAll() {   // 보관 기간 정리 뒤 — 몰아서 한 번
 /* 링크 만들기 / 새 링크로 바꾸기 (원장님) */
 async function pvMakeLink(sid, renew) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s || !_fdb) return null;
+  if (!isEnrolled(s)) { showToast('휴원·퇴원 중인 아이는 링크를 만들 수 없어요'); return null; }
   if (s.pvToken && !renew) return s.pvToken;
   if (renew && !confirm(`${s.name} 학부모 링크를 새로 만들까요?\n예전 링크는 더 이상 열리지 않아요.`)) return null;
   const old = s.pvToken, t = pvNewToken();
@@ -10237,7 +10394,7 @@ function applyRoleUI() {
   const sub = document.getElementById('studentSubTabs'); if (sub) sub.style.display = 'none';
   document.querySelectorAll('.owner-only').forEach(el => el.style.display = owner ? '' : 'none');
   try { syncGradeUndo(); } catch(e) {}
-  if (owner) setTimeout(() => { try { purgeOutStudentsPI(); } catch(e) {} }, 4000);
+  if (owner) setTimeout(() => { try { purgeOutStudentsPI(); } catch(e) {} try { pvCloseInactive(); } catch(e) {} }, 4000);
   // 선생님은 출석부부터
   if (!owner && document.getElementById('students')?.classList.contains('active')) goSec('attendance', document.getElementById('nl-attendance'));
 }

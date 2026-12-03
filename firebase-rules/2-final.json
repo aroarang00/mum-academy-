@@ -19,7 +19,7 @@
     "messages": {
       ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
       "$k": {
-        ".write": "!data.exists()",
+        ".write": "!data.exists() && newData.child('pv').isString() && newData.child('pv').val().length >= 20 && root.child('pv').child(newData.child('pv').val()).child('s').exists()",
         ".validate": "newData.hasChildren(['msg','ts']) && newData.child('msg').isString() && newData.child('msg').val().length <= 1000",
         "parentHidden": { ".write": "data.parent().exists()", ".validate": "newData.isBoolean()" }
       }
@@ -32,13 +32,13 @@
       ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
       "$t": {
         ".read": "$t.length >= 20",
-        "ack": { "$k": { ".write": "$t.length >= 20", ".validate": "newData.isNumber()" } },
+        "ack": { "$k": { ".write": "$t.length >= 20 && root.child('pv').child($t).child('s').exists()", ".validate": "newData.isNumber()" } },
         "fcm": { "$id": {
           ".write": "$t.length >= 20 && root.child('pv').child($t).child('s').exists() && $id.length <= 40",
           ".validate": "newData.hasChildren(['tok','ts']) && newData.child('tok').isString() && newData.child('tok').val().length <= 400 && newData.child('ts').isNumber()"
         } },
         "msgs": { "$k": {
-          ".write": "!data.exists()",
+          ".write": "!data.exists() && root.child('pv').child($t).child('s').exists()",
           ".validate": "newData.hasChildren(['msg','ts']) && newData.child('msg').isString() && newData.child('msg').val().length <= 1000",
           "parentHidden": { ".write": "data.parent().exists()", ".validate": "newData.isBoolean()" }
         } }
