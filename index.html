@@ -2611,7 +2611,10 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .sn-by{font-weight:700;color:var(--t2)}
 .sn-text{margin-top:8px;white-space:pre-wrap;line-height:1.65;font-size:15px;color:var(--t1);overflow-wrap:anywhere}
 .sn-cmts{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;display:flex;flex-direction:column;gap:6px}
-.sn-cmt{font-size:14px;line-height:1.55;color:var(--t2);overflow-wrap:anywhere}
+.sn-cmt{font-size:14px;line-height:1.55;color:var(--t2);overflow-wrap:anywhere;display:flex;align-items:flex-start;gap:8px}
+.sn-cmt-t{flex:1;min-width:0}
+.sn-cmt-t small{white-space:nowrap;display:inline-block}
+.sn-cmt .sn-del{flex:none;margin:0;background:#F1EEE8;color:var(--t3);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
 .sn-cmt b{color:var(--t1);margin-right:6px}
 .sn-cmt small{color:var(--t4);margin-left:6px}
 .sn-crow{display:flex;gap:8px;margin-top:8px}
@@ -9345,7 +9348,7 @@ function snItemHtml(n) {
       ${snCanDel(n.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}')">지우기</button>` : ''}</div>
     <div class="sn-text">${nbEsc(n.text || '')}</div>
     ${snSeenLine(n)}
-    ${cmts.length ? `<div class="sn-cmts">${cmts.map(c => `<div class="sn-cmt">💬 <b>${nbEsc(c.by || snName(c.uid))}</b>${nbEsc(c.text || '')}<small>${snTime(c.ts)}</small>${snCanDel(c.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}','${c.cid}')">지우기</button>` : ''}</div>`).join('')}</div>` : ''}
+    ${cmts.length ? `<div class="sn-cmts">${cmts.map(c => `<div class="sn-cmt"><span class="sn-cmt-t">💬 <b>${nbEsc(c.by || snName(c.uid))}</b>${nbEsc(c.text || '')}<small>${snTime(c.ts)}</small></span>${snCanDel(c.uid) ? `<button class="sn-del" onclick="snDelete('${n.id}','${c.cid}')">지우기</button>` : ''}</div>`).join('')}</div>` : ''}
     <div class="sn-crow"><input class="nb-field" id="snc_${n.id}" maxlength="500" placeholder="댓글 달기" onkeydown="if(event.key==='Enter'&&!event.isComposing)snComment('${n.id}')"><button class="nb-btn soft sm" onclick="snComment('${n.id}')">등록</button></div>
   </div>`;
 }
