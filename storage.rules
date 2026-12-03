@@ -1,0 +1,10 @@
+rules_version = '2';
+// 뮤엠 학원관리 앱은 Storage를 직접 쓰지 않음 (사진은 데이터베이스 안).
+// backups/ 에는 학생 개인정보가 든 백업이 들어가므로 앱·외부에서 읽기·쓰기 전부 막음 (서버 함수는 관리자 권한이라 상관없음).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

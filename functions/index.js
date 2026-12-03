@@ -169,3 +169,50 @@ exports.staffRemove = onCall(async (req) => {
   }
   return { ok: true };
 });
+
+/* ── 매일 자동 백업 ──
+ * 새벽 3시(한국) 데이터베이스 전체를 Storage backups/ 에 gzip JSON 으로. 30일 지난 건 지움.
+ * 원장님 화면 [지금 백업] = backupReq/{id} 에 숫자 쓰기 → 같은 백업을 바로 함.
+ * 되살리기: 콘솔 Storage → backups/ 파일 내려받기 → 압축 풀기 → firebase database:set / 파일.json
+ */
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const zlib = require('zlib');
+const BACKUP_KEEP_DAYS = 30;
+
+async function doBackup(kind) {
+  const db = admin.database();
+  const started = Date.now();
+  try {
+    const snap = await db.ref('/').once('value');
+    const all = snap.val() || {};
+    delete all.pushLog;   // 알림 중복 방지 기록은 백업할 필요 없음
+    const body = zlib.gzipSync(Buffer.from(JSON.stringify(all)));
+    const stamp = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace('T', '_').replace(':', '');
+    const name = `backups/${stamp}_${kind}.json.gz`;
+    const bucket = admin.storage().bucket();
+    await bucket.file(name).save(body, { contentType: 'application/gzip', resumable: false, metadata: { cacheControl: 'no-store' } });
+    // 오래된 백업 정리
+    const [files] = await bucket.getFiles({ prefix: 'backups/' });
+    const cut = Date.now() - BACKUP_KEEP_DAYS * 86400000;
+    let removed = 0;
+    for (const f of files) {
+      const t = Date.parse(f.metadata && f.metadata.timeCreated);
+      if (t && t < cut) { await f.delete().catch(() => {}); removed++; }
+    }
+    const info = { ok: true, ts: Date.now(), kind, file: name, bytes: body.length, count: files.length - removed, ms: Date.now() - started };
+    await db.ref('backupLog/last').set(info);
+    return info;
+  } catch (e) {
+    console.error('백업 실패', e);
+    await db.ref('backupLog/last').set({ ok: false, ts: Date.now(), kind, err: String(e && e.message || e).slice(0, 300) }).catch(() => {});
+    return null;
+  }
+}
+
+exports.dailyBackup = onSchedule({ schedule: 'every day 03:00', timeZone: 'Asia/Seoul', memory: '512MiB', timeoutSeconds: 300 }, async () => { await doBackup('auto'); });
+
+exports.backupOnRequest = onValueWritten({ ref: '/backupReq/{id}', ...DB, memory: '512MiB', timeoutSeconds: 300 }, async (ev) => {
+  if (!ev.data.after.exists()) return;
+  await doBackup('manual');
+  await ev.data.after.ref.remove().catch(() => {});
+});
