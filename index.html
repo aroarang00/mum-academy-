@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.5">
+<meta name="app-ver" content="2026-12-03.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2913,7 +2913,6 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
     <div class="sl-logo">mu:m</div>
     <h2 id="pliTitle">학원에서 받은 링크로 들어와 주세요</h2>
     <p class="sl-note" id="pliBody" style="font-size:15px;line-height:1.7">카카오톡 등으로 받은 <b>학부모 링크</b>를 한 번 누르면 이 기기에서 계속 볼 수 있어요.<br>링크가 없으면 학원에 문의해 주세요 · <span data-ac="phone">02-555-0904</span></p>
-    <button type="button" class="sl-link" onclick="document.getElementById('parentLinkInfo').style.display='none'; showLoginPin('parent')">예전 방식(전화번호 뒤 4자리)으로 들어가기</button>
   </div>
 </div>
 
@@ -2956,7 +2955,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
         </button>
       </div>
-      <div class="lp-link" id="lpLink" onclick="lpLinkAction()">PIN 변경 / 분실</div>
+      <div class="lp-link" id="lpLink" onclick="lpLinkAction()">PIN을 잊으셨나요? 학원에 문의해 주세요</div>
     </div>
   </div>
 </div>
@@ -4378,6 +4377,7 @@ const APPSET_KEY = 'muem_appsettings_v1';
 let appSettings = JSON.parse(localStorage.getItem(APPSET_KEY) || 'null') || { journalEnabled: false };
 /* Firebase는 칸 이름에 점(.)을 못 씀 — 예전엔 과제 목록을 'eng.task'로 저장해서 설정 저장이 통째로 거부됐음 → 'eng_task' */
 function settingsMigrate() {
+  if (appSettings) { delete appSettings.adminPin; delete appSettings.teacherPin; }   // 예전 관리자 PIN (안 씀)
   const it = appSettings && appSettings.items; if (!it || typeof it !== 'object') return;
   Object.keys(it).forEach(k => {
     if (!/[.#$\/\[\]]/.test(k)) return;
@@ -9982,24 +9982,8 @@ function syncMobileTabCat() {
   if (mnRv) mnRv.setAttribute('data-cat', _rvAcad || 'eng');
 }
 
-/* ── 관리자 로그인 ── */
-const ADMIN_PIN_DEFAULT   = '1600';  // 원장님 기본 PIN
-const TEACHER_PIN_DEFAULT = '1601';  // 선생님 기본 PIN
-function getAdminPin()   { return (appSettings && appSettings.adminPin)   || ADMIN_PIN_DEFAULT; }
-function getTeacherPin() { return (appSettings && appSettings.teacherPin) || TEACHER_PIN_DEFAULT; }
-function isValidAdminPW(pw) { return pw === getAdminPin() || pw === getTeacherPin(); }
-function isOwner(pw) { return pw === getAdminPin(); } // 원장만 가능한 기능용
+/* 관리자 로그인 = 직원 이메일 계정만 (예전 관리자 PIN 1600/1601 은 12-03에 없앰) */
 let _isAdmin = false;
-
-function checkAdminLogin() {
-  const pw = prompt('관리자 PIN을 입력하세요:');
-  if (pw === getAdminPin()) {
-    _isAdmin = true;
-    switchMode('admin');
-  } else if (pw !== null) {
-    alert('PIN이 올바르지 않습니다.');
-  }
-}
 
 
 /* ════════════════════════════════
@@ -10010,7 +9994,6 @@ let _lpPin  = '';
 let _lpFlow = 'login';   // 'login' | 'change' | 'setpin'
 let _lpStep = 0;
 let _lpTemp = '';
-let _lpChangeWho  = '';  // 'admin' | 'teacher'
 let _lpSetStudent = null;
 
 function showLoginPin(type) {
@@ -10020,7 +10003,7 @@ function showLoginPin(type) {
   pin.classList.toggle('lp-parent', !isAdmin);
   document.getElementById('lpTopSub').textContent = isAdmin ? '관리자 로그인' : '학부모 로그인';
   document.getElementById('lpOkBtn').className = 'lp-key lp-key-ok ' + (isAdmin ? 'admin-ok' : 'parent-ok');
-  document.getElementById('lpLink').textContent = isAdmin ? 'PIN 변경 / 분실' : 'PIN을 잊으셨나요? 학원에 문의해 주세요';
+  document.getElementById('lpLink').textContent = 'PIN을 잊으셨나요? 학원에 문의해 주세요';
   lpRenderStep();
   document.getElementById('lpError').classList.remove('show');
   pin.style.display = 'flex';
@@ -10089,33 +10072,9 @@ function lpShowError(msg) {
 }
 
 /* PIN 변경 / 분실 링크 */
-function lpLinkAction() {
-  if (_loginType === 'admin' && _lpFlow === 'login') {
-    _lpFlow = 'change'; _lpStep = 0; _lpTemp = '';
-    lpRenderStep();
-  }
-}
+function lpLinkAction() {}   // 예전 관리자 'PIN 변경' — 없앰
 
 async function lpConfirm() {
-  /* ── 관리자 PIN 변경 흐름 ── */
-  if (_lpFlow === 'change') {
-    if (_lpStep === 0) {
-      if (_lpPin === getAdminPin())        { _lpChangeWho = 'admin';   _lpStep = 1; lpRenderStep(); }
-      else if (_lpPin === getTeacherPin()) { _lpChangeWho = 'teacher'; _lpStep = 1; lpRenderStep(); }
-      else lpShowError('현재 PIN이 올바르지 않습니다');
-    } else if (_lpStep === 1) {
-      _lpTemp = _lpPin; _lpStep = 2; lpRenderStep();
-    } else {
-      if (_lpPin === _lpTemp) {
-        if (_lpChangeWho === 'admin') appSettings.adminPin = _lpTemp;
-        else appSettings.teacherPin = _lpTemp;
-        saveAppSettings();
-        alert((_lpChangeWho === 'admin' ? '원장' : '선생님') + ' PIN이 변경되었습니다.');
-        _lpFlow = 'login'; _lpStep = 0; lpRenderStep();
-      } else lpShowError('PIN이 일치하지 않습니다');
-    }
-    return;
-  }
   /* ── 학부모 새 PIN 설정 흐름 ── */
   if (_lpFlow === 'setpin') {
     if (_lpStep === 0) {
@@ -10137,10 +10096,7 @@ async function lpConfirm() {
   }
   /* ── 로그인 흐름 ── */
   if (_loginType === 'admin') {
-    hideLoginPin(); showStaffLogin(); return;   // 예전 관리자 PIN 로그인은 안 씀 (계정 로그인으로)
-    try { const fs = await fbGet('settings'); if (fs) appSettings = Object.assign(appSettings, fs); } catch(e) {}
-    if (isValidAdminPW(_lpPin)) { _mumTeacher = !isOwner(_lpPin); enterAdminView(); }
-    else lpShowError('PIN이 올바르지 않습니다');
+    hideLoginPin(); showStaffLogin(); return;   // 관리자 PIN 로그인은 없음 (계정 로그인으로)
   } else {
     let _dbStudents = db.students || [];
     if (!_staffReady) {
