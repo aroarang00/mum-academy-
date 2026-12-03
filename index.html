@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-03.4">
+<meta name="app-ver" content="2026-12-03.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2581,6 +2581,8 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 #snr .jr-bar #snQ{grid-column:1/-1}
 #snr .jr-bar>*{width:100%;min-width:0;max-width:none}
 @media(min-width:900px){#snr .jr-bar{grid-template-columns:2fr 1fr 1fr 1fr auto auto}#snr .jr-bar #snQ{grid-column:auto}#snr .jr-bar>*{width:auto}}
+.sn-pill{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#3D4F7C;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.sb-item.on .sn-pill{background:#fff;color:#3D4F7C}
 .sn-dot{position:absolute;top:8px;right:12px;width:9px;height:9px;border-radius:50%;background:#E5484D}
 .mn-btn .sn-dot{top:4px;right:calc(50% - 18px)}
 .sn-write{display:flex;flex-direction:column;gap:10px;padding:16px}
@@ -3002,7 +3004,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       <div class="sb-item s-nav" id="nl-snr" onclick="openSN(this)" style="position:relative">
         <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M21 15a2 2 0 0 0-2-2h-1"></path><path d="M16 3.5a4 4 0 0 1 0 7"></path></svg></span>
         선생님 방
-        <span class="sn-dot" id="snDotSb" style="display:none"></span>
+        <span class="sn-pill" id="snDotSb" style="display:none"></span>
       </div>
     </div>
     <div class="sb-grp" id="engGrp">
@@ -9141,12 +9143,21 @@ function snLastOther() {
   snList().forEach(n => { if (n.uid !== me) t = Math.max(t, n.ts); Object.values(n.comments || {}).forEach(c => { if (c && c.uid !== me) t = Math.max(t, c.ts || 0); }); });
   return t;
 }
+/* 마지막으로 선생님 방을 연 뒤 다른 사람이 쓴 글·댓글 수 */
+function snNewCount(seen) {
+  const me = snUid(); let n = 0;
+  snList().forEach(x => { if (x.uid !== me && (x.ts || 0) > seen) n++; Object.values(x.comments || {}).forEach(c => { if (c && c.uid !== me && (c.ts || 0) > seen) n++; }); });
+  return n;
+}
 function snUpdateDot() {
   let seen = 0; try { seen = +localStorage.getItem(SN_SEEN_KEY) || 0; } catch(e) {}
   const isOpen = document.getElementById('snr')?.classList.contains('active');
   if (isOpen) { try { localStorage.setItem(SN_SEEN_KEY, Date.now()); } catch(e) {} }
   const show = !isOpen && snLastOther() > seen;
-  ['snDotSb', 'snDotMn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = show ? '' : 'none'; });
+  const mn = document.getElementById('snDotMn'); if (mn) mn.style.display = show ? '' : 'none';   // 폰 아래 탭은 빨간 점 그대로
+  // PC 사이드바 = 새 글·댓글 개수 알약
+  const sb = document.getElementById('snDotSb');
+  if (sb) { const n = show ? snNewCount(seen) : 0; sb.style.display = n ? '' : 'none'; sb.textContent = n > 99 ? '99+' : String(n); }
 }
 function snKids() { return (db.students || []).filter(isEnrolled).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')); }
 function snFillSelects() {
