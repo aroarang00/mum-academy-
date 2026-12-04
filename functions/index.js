@@ -97,6 +97,73 @@ exports.pushReply = onValueWritten({ ref: '/pv/{t}/msgs/{k}', ...DB }, async (ev
   await sendTo(t, `↩ ${name} 선생님 답장`, r.length > 60 ? r.slice(0, 60) + '…' : r, `re_${k}`);
 });
 
+/* ── 선생님 푸시 ──
+ * 선생님 폰: staffFcm/{uid}/{id} = { tok, ts } (선생님 방 [알림 켜기])
+ * ① 학부모 메시지(messages/{k}) → 선생님 모두
+ * ② 선생님 방 새 글·새 댓글(staffNotes/{id}) → 쓴 사람 빼고 모두
+ */
+const { onValueCreated } = require('firebase-functions/v2/database');
+const STAFF_LINK = SITE + '?staff';
+const cut60 = s => { s = String(s || '').trim().replace(/\s+/g, ' '); return s.length > 60 ? s.slice(0, 60) + '…' : s; };
+const fresh = ts => !ts || Date.now() - Number(ts) < 3600 * 1000;   // 1시간 넘은 건 안 보냄 (복구·정리 때 알림 폭탄 방지)
+
+async function staffUids(except) {
+  const st = (await admin.database().ref('staff').once('value')).val() || {};
+  return Object.keys(st).filter(u => u !== except);
+}
+async function sendToStaff(uids, title, body, tag) {
+  const db = admin.database();
+  const list = [];   // [uid, id, tok]
+  for (const uid of uids) {
+    const subs = (await db.ref('staffFcm/' + uid).once('value')).val() || {};
+    Object.keys(subs).forEach(id => { if (subs[id] && subs[id].tok) list.push([uid, id, subs[id].tok]); });
+  }
+  if (!list.length) return 0;
+  const res = await admin.messaging().sendEachForMulticast({
+    tokens: list.map(x => x[2]),
+    notification: { title, body },
+    data: { tag: tag || 'mum-staff' },
+    webpush: {
+      notification: { icon: SITE + 'icon-192.png', badge: SITE + 'icon-192.png', tag: tag || 'mum-staff' },
+      fcmOptions: { link: STAFF_LINK },
+    },
+  });
+  const dead = {};
+  res.responses.forEach((r, i) => {
+    const c = r.error && r.error.code;
+    if (c === 'messaging/registration-token-not-registered' || c === 'messaging/invalid-registration-token' || c === 'messaging/invalid-argument') dead['staffFcm/' + list[i][0] + '/' + list[i][1]] = null;
+  });
+  if (Object.keys(dead).length) await db.ref().update(dead);
+  return res.successCount;
+}
+
+exports.pushStaffMsg = onValueCreated({ ref: '/messages/{k}', ...DB }, async (ev) => {
+  const { k } = ev.params;
+  const m = ev.data.val() || {};
+  const text = String(m.msg || '').trim();
+  if (!text || !fresh(m.ts)) return;
+  if (!(await once(`staff/msg_${k}`))) return;
+  await sendToStaff(await staffUids(), `💬 ${m.from || '학부모'} 학부모님 메시지`, cut60(text), `msg_${k}`);
+});
+
+exports.pushStaffNote = onValueWritten({ ref: '/staffNotes/{id}', ...DB }, async (ev) => {
+  const { id } = ev.params;
+  const b = ev.data.before.val(), a = ev.data.after.val();
+  if (!a) return;
+  const kid = a.sname ? a.sname + ' · ' : '';
+  // 새 글
+  if (!b && a.text && fresh(a.ts) && await once(`staff/sn_${id}`)) {
+    await sendToStaff(await staffUids(a.uid), `🗒️ 선생님 방 · ${a.by || '선생님'}`, kid + cut60(a.text), `sn_${id}`);
+  }
+  // 새 댓글
+  const bc = (b && b.comments) || {}, ac = a.comments || {};
+  for (const [cid, c] of Object.entries(ac)) {
+    if (bc[cid] || !c || !c.text || !fresh(c.ts)) continue;
+    if (!(await once(`staff/snc_${id}_${cid}`))) continue;
+    await sendToStaff(await staffUids(c.uid), `💬 선생님 방 댓글 · ${c.by || '선생님'}`, kid + cut60(c.text), `snc_${id}_${cid}`);
+  }
+});
+
 /* ── 직원 관리 (원장님 화면에서 부름) ──
  * 원장님이 앱에서 선생님을 추가·내보내기 → 콘솔에 들어갈 필요 없음.
  * 내보내기 = staff 칸 삭제(그 순간 데이터 접근 막힘) + 계정 사용 중지 + 로그인 끊기.
@@ -162,6 +229,7 @@ exports.staffRemove = onCall(async (req) => {
   const r = (await db.ref('staff/' + uid).once('value')).val();
   if (r === 'owner') throw new HttpsError('failed-precondition', '원장님 계정은 여기서 내보낼 수 없어요');
   await db.ref('staff/' + uid).remove();   // ← 이 순간부터 규칙상 데이터 접근 불가
+  await db.ref('staffFcm/' + uid).remove().catch(() => {});   // 내보낸 선생님 폰엔 알림 안 가게
   try {
     await admin.auth().updateUser(uid, { disabled: true });
     await admin.auth().revokeRefreshTokens(uid);

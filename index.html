@@ -3506,7 +3506,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <div class="nb-title">선생님 방</div>
             <div class="nb-sub">원장님·선생님끼리만 보여요 · 학부모에게는 안 보여요</div>
           </div>
-          <div class="nb-head-r"><button class="nb-btn soft sm sg-open" onclick="openSG()" style="position:relative">📘 사용법</button><button class="nb-btn soft sm" id="snMyName" onclick="snSetName()">내 이름 정하기</button></div>
+          <div class="nb-head-r"><button class="nb-btn soft sm sg-open" onclick="openSG()" style="position:relative">📘 사용법</button><button class="nb-btn soft sm" id="snMyName" onclick="snSetName()">내 이름 정하기</button><button class="nb-btn soft sm" id="snPushBtn" onclick="spToggle()">🔕 알림 켜기</button></div>
         </div>
         <div class="sn-main">
         <aside class="sn-side">
@@ -5174,7 +5174,7 @@ function renderSG() {
 const SG_DEFAULTS = [
   ['sg_login', 'all', '로그인·앱처럼 쓰기', '· 직원 주소: **mumacademy.kr/?staff**\n· 폰에서는 이 주소를 열고 "홈 화면에 추가"를 해 두면 앱처럼 열려요.\n· 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"를 눌러 메일로 바꿔요.\n· 학원 기기가 아닌 내 폰이라면, 그만둘 때 꼭 로그아웃해 주세요 (설정·관리 → 로그아웃).'],
   ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
-  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 학부모님 피드백에 보이는 선생님 이름: 설정 > 학원 정보의 [영어/국어 담당 선생님]이 먼저, 비어 있으면 선생님 방 [내 이름 정하기] 이름.'],
+  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 학부모 메시지·선생님 방 새 글 알림: 선생님 방 [🔕 알림 켜기] (아이폰은 mumacademy.kr/?staff 를 홈 화면에 추가한 아이콘에서).\n· 학부모님 피드백에 보이는 선생님 이름: 설정 > 학원 정보의 [영어/국어 담당 선생님]이 먼저, 비어 있으면 선생님 방 [내 이름 정하기] 이름.'],
   ['sg_jr', 'all', '수업 일지 확인', '· 수업 일지는 학부모에게 보이지 않아요. 선생님끼리 수업 내용을 남기는 곳이에요.\n· 다른 선생님이 쓴 일지는 읽고 [확인 ✓]를 눌러 주세요. 확인 안 한 일지는 배지 숫자로 떠요.'],
   ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
   ['sg_sn', 'all', '선생님 방', '· 원장님·선생님끼리만 보는 게시판이에요. 학부모에게는 안 보여요.\n· 아이를 골라 글을 쓰면 그 아이 이야기로 묶여요.\n· 처음 한 번 [내 이름 정하기]를 눌러 이름을 적어 주세요.'],
@@ -9397,7 +9397,7 @@ function openSN(navEl, mnEl) {
   (navEl || document.getElementById('nl-snr'))?.classList.add('on');
   if (mnEl) { document.querySelectorAll('.mn-btn').forEach(b => b.classList.remove('on')); mnEl.classList.add('on'); }
   try { pruneOldSN(); } catch(e) {}   // 보관 기간 지난 글은 열 때 정리
-  snFillSelects(); snSyncNameBtn(); renderSN(); snUpdateDot();
+  snFillSelects(); snSyncNameBtn(); renderSN(); snUpdateDot(); spSyncBtn();
   window.scrollTo(0, 0);
 }
 /* 다른 화면에서 특정 아이 이야기로 바로 */
@@ -11263,6 +11263,58 @@ function syncPushBtnState() {
     pushGetToken().then(tok => { if (tok) return pushSaveToken(tok); }).catch(e => console.warn('알림 주소 확인 실패:', e));
   }
 }
+
+/* ══ 선생님 푸시 — 이 기기 알림 주소를 staffFcm/{내 uid}/{id} 에 저장
+ * 서버가 보냄: 학부모 메시지 → 선생님 모두 / 선생님 방 새 글·댓글 → 쓴 사람 빼고 모두
+ * 아이폰은 mumacademy.kr/?staff 를 '홈 화면에 추가'한 아이콘으로 열었을 때만 (iOS 16.4+)
+ */
+const SPUSH_KEY = 'muem_fcm_staff_';
+function spMyId() { try { return snUid() ? localStorage.getItem(SPUSH_KEY + snUid()) : null; } catch(e) { return null; } }
+function spOn() { return !!spMyId() && 'Notification' in window && Notification.permission === 'granted'; }
+async function spSave(tok) {
+  const id = await pushTokId(tok);
+  await _fdb.ref('staffFcm/' + snUid() + '/' + id).set({ tok, ts: Date.now(), ios: pushIsIOS() });
+  try { localStorage.setItem(SPUSH_KEY + snUid(), id); } catch(e) {}
+}
+let _spChecked = false;
+function spSyncBtn() {
+  const b = document.getElementById('snPushBtn'); if (!b) return;
+  const on = spOn();
+  b.textContent = on ? '🔔 알림 켜짐' : '🔕 알림 켜기';
+  // 켜 둔 기기면 알림 주소가 바뀌었는지 조용히 확인
+  if (on && !_spChecked && pushSupported() && _fdb) { _spChecked = true; pushGetToken().then(t => { if (t) return spSave(t); }).catch(e => console.warn('선생님 알림 주소 확인 실패:', e)); }
+}
+async function spToggle() {
+  if (!_fdb || !snUid()) { showToast('로그인한 뒤 켤 수 있어요'); return; }
+  if (spOn()) {
+    if (!confirm('이 기기의 선생님 알림을 끌까요?')) return;
+    const id = spMyId();
+    try { await _fdb.ref('staffFcm/' + snUid() + '/' + id).remove(); } catch(e) {}
+    try { localStorage.removeItem(SPUSH_KEY + snUid()); } catch(e) {}
+    showToast('알림을 껐어요'); spSyncBtn(); return;
+  }
+  if (pushIsIOS() && !pushIsStandalone()) {
+    alert('아이폰은 이렇게 켜 주세요\n\n① 사파리에서 mumacademy.kr/?staff 열기\n② 아래쪽 공유 버튼(□↑) → "홈 화면에 추가"\n③ 홈 화면에 생긴 뮤엠 아이콘으로 열고 로그인\n④ 선생님 방 → [알림 켜기]\n\n(iOS 16.4 이상)');
+    return;
+  }
+  if (!pushSupported()) { showToast('이 브라우저는 알림을 받을 수 없어요. 크롬이나 삼성 인터넷으로 열어 주세요'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { showToast('알림이 허용되지 않았어요. 폰 설정에서 이 사이트 알림을 허용해 주세요'); spSyncBtn(); return; }
+  const b = document.getElementById('snPushBtn'); if (b) b.textContent = '켜는 중…';
+  try {
+    const tok = await pushGetToken();
+    if (!tok) throw new Error('no token');
+    await spSave(tok);
+    _spChecked = true;
+    showToast('✅ 알림을 켰어요! 학부모 메시지·선생님 방 새 글이 오면 알려 드려요');
+  } catch(e) {
+    console.warn('선생님 알림 켜기 실패:', e);
+    showToast('알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요');
+  }
+  spSyncBtn();
+}
+// 선생님 화면을 다시 열면 알림창에 남은 알림·아이콘 숫자 정리
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && typeof _staffReady !== 'undefined' && _staffReady && spOn()) pushClearBadge(); });
 
 /* ── 학부모→관리자 메시지 ── */
 /* ── 학부모 로그인 PIN 설정/변경 ── */

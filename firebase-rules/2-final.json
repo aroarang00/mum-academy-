@@ -13,6 +13,11 @@
     "makeup":   { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "staffNotes": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "staffNames": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "staffFcm": { "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      ".write": "auth != null && auth.uid === $uid && root.child('staff').child(auth.uid).exists()",
+      "$id": { ".validate": "$id.length <= 40 && newData.hasChildren(['tok','ts']) && newData.child('tok').isString() && newData.child('tok').val().length <= 400 && newData.child('ts').isNumber()" }
+    } },
     "backupLog": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "backupReq": { "$id": { ".write": "auth != null && root.child('staff').child(auth.uid).val() === 'owner'", ".validate": "newData.isNumber()" } },
     "staffGuide": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).val() === 'owner'" },
