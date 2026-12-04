@@ -270,12 +270,31 @@ async function doBackup(kind) {
     }
     const info = { ok: true, ts: Date.now(), kind, file: name, bytes: body.length, count: files.length - removed, ms: Date.now() - started };
     await db.ref('backupLog/last').set(info);
+    if (kind === 'auto') await prunePhotos().catch(e => console.error('사진 정리 실패', e));
     return info;
   } catch (e) {
     console.error('백업 실패', e);
     await db.ref('backupLog/last').set({ ok: false, ts: Date.now(), kind, err: String(e && e.message || e).slice(0, 300) }).catch(() => {});
     return null;
   }
+}
+
+/* 피드백 사진(Storage fb/날짜/…) — 설정 '테스트지 사진' 보관 기간(개월, 0 = 계속)이 지난 날짜 폴더는 지움.
+ * 데이터베이스 쪽 사진 주소는 앱이 저장할 때 같은 기준으로 지움 (pruneOldRVImages). */
+async function prunePhotos() {
+  const m = Number((await admin.database().ref('settings/retention/photo').once('value')).val() ?? 3);
+  if (!m) return 0;
+  const cut = new Date(Date.now() + 9 * 3600 * 1000);
+  cut.setUTCMonth(cut.getUTCMonth() - m);
+  const cutS = cut.toISOString().slice(0, 10);
+  const [files] = await admin.storage().bucket().getFiles({ prefix: 'fb/' });
+  let n = 0;
+  for (const f of files) {
+    const d = (f.name.split('/')[1] || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < cutS) { await f.delete().catch(() => {}); n++; }
+  }
+  if (n) console.log(`📷 ${m}개월 지난 피드백 사진 ${n}장 지움 (${cutS} 이전)`);
+  return n;
 }
 
 exports.dailyBackup = onSchedule({ schedule: 'every day 03:00', timeZone: 'Asia/Seoul', memory: '512MiB', timeoutSeconds: 300 }, async () => { await doBackup('auto'); });

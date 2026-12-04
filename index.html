@@ -2913,6 +2913,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 <!-- Firebase CDN -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
 </head>
@@ -4637,7 +4638,7 @@ async function _loadFirebase() {
     try { updateStats(); } catch(e) {}
     try { renderStudents(); } catch(e) {}
     // 원장님 접속 때 한 번: 학부모 칸(pv/s)을 서버 명단으로 다시 맞춤 (원비 칸 같은 새 정보가 예전 링크에도 들어가게)
-    if (!_pvResynced && !_mumTeacher) { _pvResynced = true; (db.students || []).filter(x => x && x.pvToken && isEnrolled(x)).forEach(x => { try { pvSyncStudent(x); } catch(e) {} }); }
+    if (!_pvResynced && !_mumTeacher) { _pvResynced = true; (db.students || []).filter(x => x && x.pvToken && isEnrolled(x)).forEach(x => { try { pvSyncStudent(x); } catch(e) {} }); setTimeout(() => { nbMigrateOldPhotos().catch(e => console.warn(e)); }, 8000); }
   });
   fbWatch('att', val => { if (!val) return; attDB = val; try { localStorage.setItem(ATT_KEY, JSON.stringify(attDB)); } catch(e) {} const s=document.getElementById('attendance'); if(s&&s.classList.contains('active')) renderAtt(); });
   fbWatch('hw',  val => {
@@ -7471,14 +7472,14 @@ function pushRV() {
         ['eng','kor'].forEach(ac => {
           if (sidData[ac]) {
             const r = {...sidData[ac]};
-            if (Array.isArray(r.images) && r.images.length > 0) r.images = [r.images[0]];
+            if (Array.isArray(r.images) && r.images.length > NB_MAX_PHOTOS) r.images = r.images.slice(0, NB_MAX_PHOTOS);
             rvForFB[date][sid][ac] = cleanObj(r);
           }
         });
       } else {
         // 구버전 데이터 그대로
         const r = {...sidData};
-        if (Array.isArray(r.images) && r.images.length > 0) r.images = [r.images[0]];
+        if (Array.isArray(r.images) && r.images.length > NB_MAX_PHOTOS) r.images = r.images.slice(0, NB_MAX_PHOTOS);
         rvForFB[date][sid] = cleanObj(r);
       }
     });
@@ -7956,7 +7957,7 @@ function nbLoadDraft(sid, acad) {
   const h = nbHWRec(sid, acad) || {};
   const r = nbRVRec(sid, acad) || {};
   let imgs = [];
-  if (Array.isArray(r.images) && r.images.length) imgs = r.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' }));   // 사진은 하루 1장
+  if (Array.isArray(r.images) && r.images.length) imgs = r.images.filter(i => i && i.data).slice(0, NB_MAX_PHOTOS).map(i => ({ data: i.data, path: i.path || '', name: i.name || '' }));
   else if (r.imgData) imgs = [{ data: r.imgData, name: r.imgName || '' }];
   const tk = h.tasks || {}, ts = r.tests || {};
   // 예전 기록(이행도만 있음)은 IBT 과제 평가로 보여줌
@@ -8251,8 +8252,8 @@ function nbRenderEditor() {
       <div class="nb-scoreguide">📊 점수는 <b>만점까지 같이</b> 적어 주세요 — 학부모 '성장 기록' 그래프가 100점 기준으로 바꿔 그려요<br>
         <span>✅ <b>18/20</b> · <b>18개/20개</b> · <b>92점</b> · <b>92%</b></span><span>❌ <b>18</b>만 적으면 100점 만점에 18점으로 보여요</span></div>
       ${nbKindHtml(s, d, 'test')}
-      <div class="nb-item"><span>테스트지 사진<small class="nb-hint" style="display:block;font-weight:400">${retention().photo ? `1장 · ${retention().photo}개월 뒤 사진만 자동 삭제` : '1장'}</small></span><div class="nb-imgs">${imgs}
-        ${d.images.length ? '' : `<label class="nb-up">+ 사진<input type="file" accept="image/*" style="display:none" onchange="nbAddImgs(event)"></label>`}</div></div>
+      <div class="nb-item"><span>사진<small class="nb-hint" style="display:block;font-weight:400">${d.images.length}/${NB_MAX_PHOTOS}장${retention().photo ? ` · ${retention().photo}개월 뒤 사진만 자동 삭제` : ''}</small></span><div class="nb-imgs">${imgs}
+        ${d.images.length >= NB_MAX_PHOTOS ? '' : `<label class="nb-up">+ 사진<input type="file" accept="image/*" multiple style="display:none" onchange="nbAddImgs(event)"></label>`}</div></div>
     </div>
     <div class="nb-sec"><h3>한마디 <span class="nb-hint">필요할 때만 · 여러 개 골라도 돼요</span></h3>
       <div class="nb-lbl">👍 잘한 점</div>${nbPhr('good', d)}
@@ -8379,13 +8380,39 @@ document.addEventListener('input', ev => {
   if (k === 'comment') { const n = document.getElementById('nbCnt'); if (n) n.textContent = ev.target.value.length + ' / 500자'; }
   nbTouch(c);
 });
+/* 피드백 사진 — 파일 저장소(Storage fb/날짜/…)에 바로 올리고 기록엔 주소만 (data = 사진 주소, path = 저장소 위치)
+   예전엔 사진을 데이터베이스 안에 글자로 넣어서, 사진이 늘면 앱을 켤 때마다 전부 내려받아야 했음 */
+const NB_MAX_PHOTOS = 5;
+async function nbUploadPhoto(dataUrl, date, sid, acad) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const rnd = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const path = `fb/${date}/${sid}_${acad}_${rnd}.jpg`;
+  const ref = firebase.storage().ref(path);
+  await ref.put(blob, { contentType: 'image/jpeg', cacheControl: 'private, max-age=31536000' });
+  return { data: await ref.getDownloadURL(), path };
+}
+let _nbUploading = 0;
 async function nbAddImgs(e) {
   const c = nbCur(); if (!c) return;
-  const files = Array.from(e.target.files || []).slice(0, 1 - c.d.images.length);   // 하루 1장
-  if (!files.length) { showToast('사진은 1장만 넣을 수 있어요. ✕로 빼고 다시 넣어 주세요'); return; }
-  showToast('사진 줄이는 중…', 1200);
-  for (const f of files) c.d.images.push({ data: await compressImage(f, 600, 0.55), name: f.name });
-  nbTouch(c); nbRenderEditor();
+  const all = Array.from(e.target.files || []);
+  const files = all.slice(0, NB_MAX_PHOTOS - c.d.images.length);
+  if (!files.length) { showToast(`사진은 ${NB_MAX_PHOTOS}장까지예요. ✕로 빼고 다시 넣어 주세요`); return; }
+  if (all.length > files.length) showToast(`${NB_MAX_PHOTOS}장까지라 ${files.length}장만 올려요`);
+  if (typeof firebase === 'undefined' || !firebase.storage || !_fdb) { showToast('서버에 연결되지 않아 사진을 올릴 수 없어요'); return; }
+  const { s } = c, date = _nbDate, acad = _nbAcad;
+  _nbUploading++;
+  let ok = 0;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      showToast(`사진 올리는 중… ${i + 1}/${files.length}`, 4000);
+      try {
+        const up = await nbUploadPhoto(await compressImage(files[i], 1280, 0.72), date, s.id, acad);
+        c.d.images.push({ ...up, name: files[i].name });
+        ok++; nbTouch(c); nbRenderEditor();
+      } catch (err) { console.warn('사진 올리기 실패:', err); }
+    }
+  } finally { _nbUploading--; }
+  showToast(ok === files.length ? `사진 ${ok}장을 올렸어요 · [저장]을 눌러야 학부모님께 보여요` : `사진 ${files.length - ok}장을 못 올렸어요. 인터넷을 확인하고 다시 넣어 주세요`);
 }
 
 /* 영어 테스트 → [이름, 결과, 아이콘] 목록 (적은 것만) */
@@ -8483,6 +8510,7 @@ function nbRenderPreview() {
 function nbSave(silent) {
   const c = nbCur();
   if (!c) { showToast('먼저 아이를 선택해 주세요'); return false; }
+  if (_nbUploading) { showToast('사진을 올리는 중이에요. 끝나면 다시 눌러 주세요'); return false; }
   const { s, d } = c, sid = s.id, acad = _nbAcad, date = _nbDate;
   const now = new Date().toISOString();
   // 영어: 하는 과제 중 평가한 것만 모아 이행도 계산
@@ -8564,8 +8592,8 @@ function nbSave(silent) {
         if (!d.journal.trim()) return { journalBy: null, journalSeen: null };
         return same ? { journalBy: _jOld.journalBy || null, journalSeen: _jOld.journalSeen || null } : { journalBy: snUid() || null, journalSeen: null }; })(),
       good: goods, home: homes, by: byUid, byName, course: nbCourse(s, acad) || null,
-      images: d.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' })),
-      imgData: d.images[0]?.data || null, imgName: d.images[0]?.name || '',
+      images: d.images.slice(0, NB_MAX_PHOTOS).map(i => ({ data: i.data, path: i.path || null, name: i.name || '' })),
+      imgData: null, imgName: null,   // 예전 형식 칸 — 사진이 두 번 저장되던 것 정리
       ts: now
     };
   } else if (rday[sid]) {
@@ -9222,7 +9250,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 ${EN ? 'Notice' : '알림장'}</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const who = o.noBy ? '' : (r.byName || h.byName);
   const by = who ? `<div class="p-rv-by">✍️ ${EN ? 'Teacher' : '담당'} · ${nbEsc(who)}</div>` : '';
-  return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r)) + by;
+  return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r, EN)) + by;
 }
 /* 테스트지 사진 — 누르면 크게 */
 function rvImgList(r) {
@@ -9231,11 +9259,11 @@ function rvImgList(r) {
   return r.imgData ? [r.imgData] : [];
 }
 let _pPhotoSets = [];
-function pPhotosHtml(r) {
+function pPhotosHtml(r, EN) {
   const imgs = rvImgList(r);
   if (!imgs.length) return '';
   const k = _pPhotoSets.push(imgs) - 1;
-  return `<div class="p-photos"><b>📷 테스트지 사진</b>${imgs.map((src, i) => `<button type="button" onclick="imgView(_pPhotoSets[${k}],${i})" aria-label="사진 크게 보기"><img src="${src}" alt="테스트지 ${i + 1}"></button>`).join('')}<small>사진을 누르면 크게 볼 수 있어요</small></div>`;
+  return `<div class="p-photos"><b>📷 ${EN ? 'Photos' : '사진'}${imgs.length > 1 ? ` ${imgs.length}${EN ? '' : '장'}` : ''}</b>${imgs.map((src, i) => `<button type="button" onclick="event.stopPropagation();imgView(_pPhotoSets[${k}],${i})" aria-label="${EN ? 'View photo' : '사진 크게 보기'}"><img src="${src}" loading="lazy" alt="${EN ? 'Photo' : '사진'} ${i + 1}"></button>`).join('')}<small>${EN ? 'Tap a photo to enlarge' : '사진을 누르면 크게 볼 수 있어요'}</small></div>`;
 }
 /* 사진 크게 보기 — 선생님·학부모 같이 씀. 사진을 누르면 확대, 두 손가락 확대도 됨 */
 let _ivList = [], _ivIdx = 0;
@@ -10107,18 +10135,7 @@ function buildPRvCard(r, sid) {
     ? '<span style="color:#FFD600;font-size:11px;line-height:1">●</span> English'
     : '<span style="color:#3D4F7C;font-size:11px;line-height:1">●</span> 국어';
   const tagsHtml = (r.tags||[]).map(t=>`<span class="p-rv-tag">${t}</span>`).join('');
-  const RV_KEY_LS = 'muem_rv_v1';
-  const storedRV = JSON.parse(localStorage.getItem(RV_KEY_LS)||'{}');
-  const localSidRec = (storedRV[r.date]||{})[sid] || {};
-  const localRec = localSidRec[acad] || (localSidRec.eng === undefined ? localSidRec : {});
-  let firstImg = '';
-  if (Array.isArray(r.images) && r.images.length && r.images[0].data) { firstImg = r.images[0].data; }
-  else if (Array.isArray(localRec.images) && localRec.images.length) { firstImg = localRec.images[0].data; }
-  else if (r.imgData) { firstImg = r.imgData; }
-  const imgHtml = firstImg ? `<div style="margin-top:10px">
-    <img src="${firstImg}" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#FAFAFA" onclick="event.stopPropagation();imgView([this.src],0)">
-    <div style="text-align:center;font-size:12.5px;color:var(--t4);margin-top:4px">${isEng ? 'Tap the photo to enlarge' : '사진을 누르면 크게 볼 수 있어요'}</div>
-  </div>` : '';
+  const nImg = rvImgList(r).length;
   // 펼치지 않아도 보이는 것: 요일 · 태도·점수 · 미리보기 2줄 · 쓴 선생님 | 과정
   const { h } = pDayParts(r.date, sid, acad);
   const dw = new Date(r.date + 'T00:00:00').getDay();
@@ -10128,7 +10145,7 @@ function buildPRvCard(r, sid) {
   const t0 = (r.testList || [])[0];
   if (t0) sum.push(`<span>📝 ${nbEsc(isEng ? enLab(t0[0]) : t0[0])} ${nbEsc(isEng ? enVal(t0[1]) : t0[1])}</span>`);
   else if (r.score !== undefined && r.score !== null) sum.push(`<span>📝 ${r.score}/${r.total || 100}</span>`);
-  if (firstImg) sum.push(`<span>📷</span>`);
+  if (nImg) sum.push(`<span>📷${nImg > 1 ? ' ' + nImg : ''}</span>`);
   const pvText = String(r.comment || '').trim() || (r.good || []).join(' ') || (r.home || []).join(' ') || String(r.notice || '').trim()
     || (r.read ? '📚 ' + r.read : '');
   const who = r.byName || h.byName || '';
@@ -10147,8 +10164,7 @@ function buildPRvCard(r, sid) {
       ${foot}
     </div>
     <div class="p-rv-body">
-      ${pFeedbackHtml(r.date, sid, acad, { noScore: true, noImg: true, noBy: true })}
-      ${imgHtml}
+      ${pFeedbackHtml(r.date, sid, acad, { noScore: true, noBy: true })}
     </div>
   </div>`;
 }
@@ -10673,7 +10689,40 @@ function pvPubStudent(s) {
 }
 /* 학부모 칸에 절대 안 보내는 칸 — 수업 일지, 선생님만 보는 메모(note), 쓴 사람 uid */
 const PV_PRIVATE = ['journal', 'journalOk', 'journalBy', 'journalSeen', 'note', 'by'];
-function pvOne(d) { if (!d) return null; const r = { ...d }; PV_PRIVATE.forEach(k => delete r[k]); if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }
+function pvOne(d) {
+  if (!d) return null; const r = { ...d }; PV_PRIVATE.forEach(k => delete r[k]);
+  if (Array.isArray(r.images) && r.images.length) { r.images = r.images.slice(0, NB_MAX_PHOTOS).map(i => i && ({ data: i.data, name: i.name || '' })); delete r.imgData; delete r.imgName; }   // 저장소 위치(path)는 안 보냄
+  return r;
+}
+/* 예전 사진(데이터베이스 안 글자)을 파일 저장소로 옮김 — 원장님 접속 때, 남은 게 없으면 아무것도 안 함 */
+async function nbMigrateOldPhotos() {
+  if (_mumTeacher || !_fdb || typeof firebase === 'undefined' || !firebase.storage) return;
+  const jobs = [];
+  Object.keys(rvDB || {}).forEach(date => Object.keys(rvDB[date] || {}).forEach(sid => {
+    const sd = rvDB[date][sid]; if (!sd) return;
+    ['eng', 'kor'].forEach(ac => {
+      const r = sd[ac]; if (!r || typeof r !== 'object') return;
+      const list = Array.isArray(r.images) && r.images.length ? r.images : (r.imgData ? [{ data: r.imgData, name: r.imgName || '' }] : []);
+      if (list.some(i => i && /^data:/.test(i.data || '')) || r.imgData) jobs.push({ date, sid, ac, r, list });
+    });
+  }));
+  if (!jobs.length) return;
+  let moved = 0;
+  for (const j of jobs) {
+    try {
+      const out = [];
+      for (const i of j.list) {
+        if (!i || !i.data) continue;
+        if (/^data:/.test(i.data)) out.push({ ...(await nbUploadPhoto(i.data, j.date, j.sid, j.ac)), name: i.name || '' });
+        else out.push(i);
+      }
+      j.r.images = out; j.r.imgData = null; j.r.imgName = null;
+      moved++;
+      pvSyncDay(j.sid, j.date);
+    } catch (e) { console.warn('예전 사진 옮기기 실패:', j.date, j.sid, e); }
+  }
+  if (moved) { pushRV(); console.log(`📷 예전 사진 ${moved}건을 파일 저장소로 옮김`); }
+}
 function pvDay(src, date, sid) {
   const d = (src[date] || {})[sid]; if (!d) return null;
   if (d.eng === undefined && d.kor === undefined) return { eng: pvOne(d) };     // 예전 형식 = 영어

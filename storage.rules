@@ -1,8 +1,20 @@
 rules_version = '2';
-// 뮤엠 학원관리 앱은 Storage를 직접 쓰지 않음 (사진은 데이터베이스 안).
-// backups/ 에는 학생 개인정보가 든 백업이 들어가므로 앱·외부에서 읽기·쓰기 전부 막음 (서버 함수는 관리자 권한이라 상관없음).
+// backups/ 에는 학생 개인정보가 든 백업 — 앱·외부에서 읽기·쓰기 전부 막음 (서버 함수는 관리자 권한이라 상관없음).
+// fb/ = 피드백 사진. 로그인한 선생님만 올리기·지우기 (학부모는 로그인 계정이 없음, 선생님 계정만 있음).
+//   학부모는 올릴 때 받은 '사진 주소'(추측할 수 없는 열쇠가 붙음)로만 봄 — 목록 보기는 막음.
+//   오래된 사진은 서버가 매일 새벽 지움 (설정 > 보관 기간 '테스트지 사진').
 service firebase.storage {
   match /b/{bucket}/o {
+    match /fb/{date}/{file} {
+      allow get: if request.auth != null;   // 올린 뒤 사진 주소 받기 (선생님)
+      allow list: if false;
+      allow create: if request.auth != null
+                    && request.resource.size < 2 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*')
+                    && date.matches('^\\d{4}-\\d{2}-\\d{2}$');
+      allow update: if false;
+      allow delete: if request.auth != null;
+    }
     match /{allPaths=**} {
       allow read, write: if false;
     }
