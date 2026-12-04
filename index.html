@@ -8453,7 +8453,7 @@ function nbMessage(s, d, acad) {
   { const nt = String(d.notice || '').trim(); if (nt) { L.push('', EN ? '📒 Notice' : '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
-  { const who = d._hist ? d.byName : (nbSubjName(acad) || d.byName || nbMyName()); if (who) L.push('— ' + who); }
+  { const who = d._hist ? d.byName : (nbSubjName(acad) || d.byName || nbMyName()); if (who) L.push((EN ? '✍️ Teacher · ' : '✍️ 담당 · ') + who); }
   return L.join('\n');
 }
 function nbRenderPreview() {
