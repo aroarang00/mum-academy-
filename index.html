@@ -1490,6 +1490,22 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-rv-card.open .p-rv-body{max-height:1600px;padding-bottom:14px}
 .p-rv-acad-badge{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:3px}
 .p-rv-date{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4)}
+/* 지난 피드백 카드 — 펼치지 않아도 미리보기 2줄 + 쓴 선생님 · 과정 */
+.p-rv-card.pv2 .p-rv-head{display:block;position:relative;padding:16px 18px 14px}
+.p-rv-card.pv2 .p-rv-top{display:flex;align-items:center;gap:8px;padding-right:22px}
+.p-rv-card.pv2 .p-rv-date{font-size:17px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--t1)}
+.p-rv-card.pv2 .p-rv-acad-badge{margin-left:auto}
+.p-rv-card.pv2 .p-rv-chevron{position:absolute;right:16px;top:19px}
+.p-rv-sum{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.p-rv-sum span{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--sand);color:var(--t2)}
+.p-rv-sum .st{color:#B07F00;background:#FFF6D6}
+.p-rv-pv{margin-top:8px;font-size:15px;line-height:1.55;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.p-rv-card.open .p-rv-pv{display:none}
+.p-rv-foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--t4);min-width:0}
+.p-rv-foot b{font-weight:700;color:var(--t3);white-space:nowrap}
+.p-rv-foot i{width:1px;height:11px;background:var(--bd);flex:none}
+.p-rv-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-rv-new{width:8px;height:8px;border-radius:50%;background:#E5484D;flex:none}
 .p-rv-score-pill{background:#3C3024;border-radius:20px;padding:4px 11px;display:inline-flex;align-items:baseline;gap:2px}
 .p-rv-score-big{font-size:15px;font-weight:900;color:#fff}.p-rv-score-of{font-size:10px;color:rgba(255,255,255,.5);font-weight:400}
 .p-rv-tags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
@@ -8547,7 +8563,7 @@ function nbSave(silent) {
       ...(() => { const same = _jOld && (_jOld.journal || '').trim() === d.journal.trim();
         if (!d.journal.trim()) return { journalBy: null, journalSeen: null };
         return same ? { journalBy: _jOld.journalBy || null, journalSeen: _jOld.journalSeen || null } : { journalBy: snUid() || null, journalSeen: null }; })(),
-      good: goods, home: homes, by: byUid, byName,
+      good: goods, home: homes, by: byUid, byName, course: nbCourse(s, acad) || null,
       images: d.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' })),
       imgData: d.images[0]?.data || null, imgName: d.images[0]?.name || '',
       ts: now
@@ -9204,7 +9220,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 ${EN ? 'At home' : '가정에서'}</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const cmt = String(r.comment || '').trim() ? `<div class="p-rv-comment p-rv-free">${nbEsc(String(r.comment).trim())}</div>` : '';
   const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 ${EN ? 'Notice' : '알림장'}</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
-  const who = r.byName || h.byName;
+  const who = o.noBy ? '' : (r.byName || h.byName);
   const by = who ? `<div class="p-rv-by">✍️ ${EN ? 'Teacher' : '담당'} · ${nbEsc(who)}</div>` : '';
   return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r)) + by;
 }
@@ -9709,7 +9725,8 @@ function pShowSub() {
   document.getElementById('pTabContentReview')?.classList.toggle('on', !!_pSub);
   const d = document.getElementById('pDash'); if (d) d.scrollTop = 0;
 }
-function pOpen(sub) { _pSub = sub; if (sub === 'growth' || sub === 'history') pSeenSet(sub); pRenderSub(); pShowSub(); }
+let _pHistSeenBefore = '';   // '지난 피드백'을 열기 전에 마지막으로 본 날 — 그 뒤 피드백 카드에 빨간 점
+function pOpen(sub) { if (sub === 'history') _pHistSeenBefore = pSeenGet().history || ''; _pSub = sub; if (sub === 'growth' || sub === 'history') pSeenSet(sub); pRenderSub(); pShowSub(); }
 /* 성장 기록·지난 피드백 타일 — 최근 기록 미리보기 + 새 기록 점 (본 날짜는 아이별 localStorage) */
 const P_SEEN_KEY = sid => 'muem_ptile_seen_' + sid;
 function pSeenGet() { try { return JSON.parse(localStorage.getItem(P_SEEN_KEY(_pStudent && _pStudent.id)) || '{}'); } catch(e) { return {}; } }
@@ -10102,20 +10119,35 @@ function buildPRvCard(r, sid) {
     <img src="${firstImg}" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#FAFAFA" onclick="event.stopPropagation();imgView([this.src],0)">
     <div style="text-align:center;font-size:12.5px;color:var(--t4);margin-top:4px">${isEng ? 'Tap the photo to enlarge' : '사진을 누르면 크게 볼 수 있어요'}</div>
   </div>` : '';
-  const scorePill = (r.score !== undefined && r.score !== null)
-    ? `<span class="p-rv-score-pill"><span class="p-rv-score-big">${r.score}</span><span class="p-rv-score-of">/ ${r.total||100}</span></span>`
-    : '';
-  return `<div class="p-rv-card" style="border-left:4px solid ${barColor};margin-bottom:11px">
+  // 펼치지 않아도 보이는 것: 요일 · 태도·점수 · 미리보기 2줄 · 쓴 선생님 | 과정
+  const { h } = pDayParts(r.date, sid, acad);
+  const dw = new Date(r.date + 'T00:00:00').getDay();
+  const dateLbl = isEng ? `${enMD(r.date)} (${EN_DOW[dw]})` : `${parseInt(mo)}월 ${parseInt(dd)}일 (${'일월화수목금토'[dw]})`;
+  const sum = [];
+  if (+h.stars > 0) sum.push(`<span class="st">${h.att ? (isEng ? 'Attitude' : '태도') : (isEng ? 'Stickers' : '스티커')} ★${+h.stars}</span>`);
+  const t0 = (r.testList || [])[0];
+  if (t0) sum.push(`<span>📝 ${nbEsc(isEng ? enLab(t0[0]) : t0[0])} ${nbEsc(isEng ? enVal(t0[1]) : t0[1])}</span>`);
+  else if (r.score !== undefined && r.score !== null) sum.push(`<span>📝 ${r.score}/${r.total || 100}</span>`);
+  if (firstImg) sum.push(`<span>📷</span>`);
+  const pvText = String(r.comment || '').trim() || (r.good || []).join(' ') || (r.home || []).join(' ') || String(r.notice || '').trim()
+    || (r.read ? '📚 ' + r.read : '');
+  const who = r.byName || h.byName || '';
+  const course = r.course || h.course || (_pStudent && String(_pStudent.id) === String(sid) ? nbCourse(_pStudent, acad) : '');
+  const foot = who || course ? `<div class="p-rv-foot">${who ? `<b>✍️ ${nbEsc(who)}</b>` : ''}${who && course ? '<i></i>' : ''}${course ? `<span>${nbEsc(course)}</span>` : ''}</div>` : '';
+  const isNew = _pHistSeenBefore && r.date > _pHistSeenBefore;
+  return `<div class="p-rv-card pv2" style="border-left:4px solid ${barColor};margin-bottom:11px">
     <div class="p-rv-head" onclick="togglePRvCard(this)">
-      <div class="p-rv-head-left">
-        <span class="p-rv-date">${isEng ? enMD(r.date) : `${parseInt(mo)}월 ${parseInt(dd)}일`}</span>
-        ${scorePill}
+      <div class="p-rv-top">
+        <span class="p-rv-date">${dateLbl}</span>${isNew ? '<span class="p-rv-new" aria-label="새 피드백"></span>' : ''}
         <span class="p-rv-acad-badge" style="color:${labelColor}">${acadLabel}</span>
       </div>
       <svg class="p-rv-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      ${sum.length ? `<div class="p-rv-sum">${sum.join('')}</div>` : ''}
+      ${pvText ? `<div class="p-rv-pv">${nbEsc(pvText)}</div>` : ''}
+      ${foot}
     </div>
     <div class="p-rv-body">
-      ${pFeedbackHtml(r.date, sid, acad, { noScore: true, noImg: true })}
+      ${pFeedbackHtml(r.date, sid, acad, { noScore: true, noImg: true, noBy: true })}
       ${imgHtml}
     </div>
   </div>`;
