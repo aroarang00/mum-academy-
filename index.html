@@ -1494,6 +1494,7 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-rv-score-big{font-size:15px;font-weight:900;color:#fff}.p-rv-score-of{font-size:10px;color:rgba(255,255,255,.5);font-weight:400}
 .p-rv-tags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
 .p-rv-tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--sand);color:var(--t2);border:none}
+.p-rv-by{font-size:13px;color:var(--t4);text-align:right;padding-top:9px}
 .p-rv-comment{font-size:15px;line-height:1.7;color:rgba(26,26,26,.65);padding-top:9px;border-top:1px solid var(--bd)}
 .p-rv-free{white-space:pre-line}   /* 선생님 코멘트: 적은 줄바꿈 그대로 */
 /* 학부모 화면: 한글을 글자 중간이 아니라 단어(띄어쓰기) 단위로 줄바꿈 · 아주 긴 영어/링크만 넘치지 않게 끊기 */
@@ -5171,7 +5172,7 @@ function renderSG() {
 const SG_DEFAULTS = [
   ['sg_login', 'all', '로그인·앱처럼 쓰기', '· 직원 주소: **mumacademy.kr/?staff**\n· 폰에서는 이 주소를 열고 "홈 화면에 추가"를 해 두면 앱처럼 열려요.\n· 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"를 눌러 메일로 바꿔요.\n· 학원 기기가 아닌 내 폰이라면, 그만둘 때 꼭 로그아웃해 주세요 (설정·관리 → 로그아웃).'],
   ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
-  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·칭찬 스티커·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).'],
+  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 선생님 방에서 [내 이름 정하기]를 해 두면 학부모님 피드백에 쓴 선생님 이름이 보여요.'],
   ['sg_jr', 'all', '수업 일지 확인', '· 수업 일지는 학부모에게 보이지 않아요. 선생님끼리 수업 내용을 남기는 곳이에요.\n· 다른 선생님이 쓴 일지는 읽고 [확인 ✓]를 눌러 주세요. 확인 안 한 일지는 배지 숫자로 떠요.'],
   ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
   ['sg_sn', 'all', '선생님 방', '· 원장님·선생님끼리만 보는 게시판이에요. 학부모에게는 안 보여요.\n· 아이를 골라 글을 쓰면 그 아이 이야기로 묶여요.\n· 처음 한 번 [내 이름 정하기]를 눌러 이름을 적어 주세요.'],
@@ -7947,7 +7948,7 @@ function nbLoadDraft(sid, acad) {
   Object.keys(ts).forEach(k => flat['x_' + k] = ts[k]);
   if (legacy && !flat.t_ibt) flat.t_ibt = legacy;
   return {
-    level: h.level || '', stars: h.stars || 0, note: h.note || '', read: r.read || '', writeText: h.writeText || '',
+    level: h.level || '', stars: h.stars || 0, att: !!h.att, byName: r.byName || h.byName || '', note: h.note || '', read: r.read || '', writeText: h.writeText || '',
     ...flat,
     score: (r.score !== undefined && r.score !== null) ? String(r.score) : '',
     total: String(r.total || 100),
@@ -8168,11 +8169,16 @@ function nbPick(id) {
 }
 
 /* ── 가운데: 입력 카드 ── */
-/* 칭찬 스티커 = 별 5개. 누른 별까지 채움, 같은 별 한 번 더 = 0개 (저장값은 예전처럼 0~5) */
+/* 수업 태도 = 별 5개 (2026-12 칭찬 스티커에서 바뀜). 누른 별까지 채움, 같은 별 한 번 더 = 0개. 저장값 stars 0~5 그대로,
+   새 기록엔 att:1 — att 없는 예전 기록은 '칭찬 스티커'로 보여줌 (그때는 보너스였으니 태도 점수처럼 읽히지 않게) */
+function attLbl(EN, att) { return att ? (EN ? 'Class Attitude' : '수업 태도') : (EN ? 'Stickers' : '칭찬 스티커'); }
+function attStarsTxt(n) { n = Math.max(0, Math.min(5, +n || 0)); return '★'.repeat(n) + '☆'.repeat(5 - n); }
+/* 리뷰 쓴 선생님 이름 — 선생님 방에서 정한 이름 */
+function nbMyName() { return (_snNames && _snNames[snUid()]) || ''; }
 const NB_STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
 function nbStars(v) {
   v = +v || 0;
-  return `<div class="nb-stars" role="group" aria-label="칭찬 스티커">${[1,2,3,4,5].map(n => `<button type="button" data-k="stars" data-v="${n}" aria-label="별 ${n}개" aria-pressed="${n <= v}">${NB_STAR_SVG}</button>`).join('')}</div>`;
+  return `<div class="nb-stars" role="group" aria-label="수업 태도">${[1,2,3,4,5].map(n => `<button type="button" data-k="stars" data-v="${n}" aria-label="별 ${n}개" aria-pressed="${n <= v}">${NB_STAR_SVG}</button>`).join('')}</div>`;
 }
 function nbStarsSync(g, v) {
   g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v <= v && v > 0)));
@@ -8198,6 +8204,7 @@ function nbRenderEditor() {
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
     ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
       : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 ${_nbAcad === 'eng' ? '영어' : '국어'} 수업이 없는 날이에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
+    <div class="nb-hint" style="margin:-2px 0 8px">✍️ ${d.byName ? `학부모님께 <b>${nbEsc(d.byName)}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(nbMyName())}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>
     <details class="nb-info" ${nbCourse(s, _nbAcad) ? '' : 'open'}>
       <summary>기본 정보 <small id="nbInfoSum">${nbEsc(nbStage(s, _nbAcad))}</small><span class="nb-editpill">✏️ 눌러서 수정</span></summary>
       <div class="nb-info-grid">
@@ -8214,7 +8221,7 @@ function nbRenderEditor() {
     <div class="nb-sec"><h3>과제 <span class="nb-hint">${isEng ? 'IBT 과제' : '과제'}는 기본 · 나머지는 ✕로 숨기거나 추가해요</span></h3>
       ${isEng ? '' : `<div class="nb-item"><span>읽은 책</span><input class="nb-field" data-k="read" value="${nbEsc(d.read || '')}" placeholder="필요할 때만 (예: 마당을 나온 암탉)"></div>`}
       ${nbKindHtml(s, d, 'task')}
-      <div class="nb-item"><span>칭찬 스티커</span>${nbStars(d.stars)}</div>
+      <div class="nb-item" id="nbAttRow"><span>${isEng ? 'Class Attitude' : '수업 태도'}<small class="nb-hint" style="display:block;font-weight:400">꼭 매겨요 · 별 1~5</small></span>${nbStars(d.stars)}</div>
       ${(d.note || '').trim() ? `<div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>` : ''}
       <div class="nb-item nb-notice"><span>📒 알림장</span>
         <div><textarea class="nb-field nb-notice-ta" data-k="notice" rows="4" maxlength="300" oninput="nbGrow(this)" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
@@ -8418,7 +8425,7 @@ function nbMessage(s, d, acad) {
       const lab = nbTaskLabel(k, ebk), bk = '';
       L.push(`${ico} ${E(lab)}${bk}: ${(EN ? NB_EVAL_MSG_EN : NB_EVAL_MSG)[v]}`);
     });
-    if (+d.stars > 0) L.push(EN ? '⭐ Stickers × ' + d.stars : '⭐ 칭찬 스티커 ' + d.stars + '개');
+    if (+d.stars > 0) L.push(!d._hist || d.att ? `⭐ ${attLbl(EN, 1)}: ${attStarsTxt(d.stars)}` : (EN ? '⭐ Stickers × ' + d.stars : '⭐ 칭찬 스티커 ' + d.stars + '개'));
     const tl = d._hist && d.testList ? d.testList.map(([l, v]) => [l, v, /Speech/.test(l) ? '🎤' : '📝']) : nbTestList(s, d);
     tl.forEach(([lab, val, ico]) => L.push(`${ico} ${E(lab)} : ${EN ? enVal(val) : val}`));
     // 예전 화면에서 저장한 리뷰(점수 칸 하나)는 그 점수를 그대로 보여줌
@@ -8439,6 +8446,7 @@ function nbMessage(s, d, acad) {
   { const nt = String(d.notice || '').trim(); if (nt) { L.push('', '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
+  { const who = d._hist ? d.byName : (d.byName || nbMyName()); if (who) L.push('— ' + who); }
   return L.join('\n');
 }
 function nbRenderPreview() {
@@ -8459,6 +8467,21 @@ function nbSave(silent) {
   nbTasksOf(s).forEach(k => { const v = d['t_' + k]; if (v) { taskVals[k] = v; if (v !== 'none' && k !== 'write') evalVals.push(v); } });
   const level = nbDeriveLevel(evalVals);
   const anyTask = Object.keys(taskVals).length > 0;   // '없음'(오늘 과제 없음)도 고른 것
+  // 수업 태도는 꼭 매기기 — 무언가 적었는데 별이 없으면 저장 안 함 (전부 비우고 저장 = 기록 지우기는 그대로 됨)
+  const anyInput = anyTask || !!(d.read || '').trim() || !!d.comment.trim() || !!(d.notice || '').trim() || d.tags.length || d.images.length
+    || nbPhrList(d, 'good').length || nbPhrList(d, 'home').length || nbShown(s, 'test').some(k => String(d['x_' + k] || '').trim());
+  if (anyInput && !(+d.stars > 0)) {
+    showToast(acad === 'eng' ? 'Class Attitude 별을 매겨 주세요' : '수업 태도 별을 매겨 주세요');
+    const row = document.getElementById('nbAttRow');
+    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.style.outline = '2px solid #E0A200'; row.style.borderRadius = '10px'; setTimeout(() => { row.style.outline = ''; }, 2500); }
+    return false;
+  }
+  // 쓴 선생님 — 처음 쓴 사람을 담당으로 유지, 내가 쓴 기록이면 지금 이름으로
+  const _hOld = ((hwDB[date] || {})[sid] || {})[acad], _rOld = ((rvDB[date] || {})[sid] || {})[acad];
+  const _old = (_rOld && _rOld.by ? _rOld : null) || (_hOld && _hOld.by ? _hOld : null);
+  const byUid = (_old && _old.by) || snUid() || null;
+  const byName = byUid && byUid === snUid() ? (nbMyName() || (_old && _old.byName) || '') : ((_old && _old.byName) || '');
+  d.byName = byName;
   // 칭찬 스티커는 과제와 상관없이 줄 수 있음 — 과제 기록 칸에 같이 저장되므로 스티커만 있어도 기록을 만듦
   // 과제 (과목별로 따로 저장 — 학부모 페이지가 eng/kor 둘 다 읽음)
   {
@@ -8468,7 +8491,7 @@ function nbSave(silent) {
     if (acad === 'eng' && old && old.comp !== undefined && !old.eng && !old.kor) day[sid] = {};
     if (level || anyTask || +d.stars > 0) {
       day[sid] = day[sid] || {};
-      day[sid][acad] = { comp: level ? level !== 'none' : anyTask, level: level || '', stars: +d.stars || 0, note: d.note.trim(),
+      day[sid][acad] = { comp: level ? level !== 'none' : anyTask, level: level || '', stars: +d.stars || 0, att: +d.stars > 0 ? 1 : null, by: byUid, byName, note: d.note.trim(),
         tasks: taskVals,
         taskList: Object.keys(taskVals).filter(k => k !== 'write' && taskVals[k] !== 'none').map(k => {
           return [nbTaskLabel(k, nbHasBook(k) ? nbExtraBook(s, k) : '', acad), taskVals[k]];
@@ -8517,7 +8540,7 @@ function nbSave(silent) {
       ...(() => { const same = _jOld && (_jOld.journal || '').trim() === d.journal.trim();
         if (!d.journal.trim()) return { journalBy: null, journalSeen: null };
         return same ? { journalBy: _jOld.journalBy || null, journalSeen: _jOld.journalSeen || null } : { journalBy: snUid() || null, journalSeen: null }; })(),
-      good: goods, home: homes,
+      good: goods, home: homes, by: byUid, byName,
       images: d.images.slice(0, 1).map(i => ({ data: i.data, name: i.name || '' })),
       imgData: d.images[0]?.data || null, imgName: d.images[0]?.name || '',
       ts: now
@@ -9164,7 +9187,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const EN = acad === 'eng', E = EN ? enLab : (x => x);
   tasks.forEach(([lab, v]) => { const e = (EN ? P_EVAL_EN : P_EVAL)[v]; if (e) parts.push(`<div class="p-fb-line"><span>${nbEsc(E(lab))}</span><em class="p-ev ${e[1]}">${e[0]}</em></div>`); });
   if (h.tasks && h.tasks.write === 'y') parts.push(`<div class="p-fb-line"><span>✍️ 글쓰기 수업도 함께 했어요</span><b>${nbEsc(h.writeText || '')}</b></div>`);
-  if (+h.stars > 0) parts.push(`<div class="p-fb-line"><span>${EN ? 'Stickers' : '칭찬 스티커'}</span><div class="p-stars">${pStarsHtml(+h.stars)}</div></div>`);
+  if (+h.stars > 0) parts.push(`<div class="p-fb-line"><span>${attLbl(EN, h.att)}</span><div class="p-stars">${pStarsHtml(+h.stars)}</div></div>`);
   // 테스트
   if (Array.isArray(r.testList) && r.testList.length) r.testList.forEach(([lab, v]) => parts.push(`<div class="p-fb-line"><span>📝 ${nbEsc(E(lab))}</span><b>${nbEsc(EN ? enVal(v) : v)}</b></div>`));
   else if (!o.noScore && r.score !== undefined && r.score !== null) parts.push(`<div class="p-fb-line"><span>📝 ${EN ? 'Test' : '테스트'}</span><b>${r.score} / ${r.total || 100}${EN ? '' : '점'}</b></div>`);
@@ -9174,7 +9197,9 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 ${EN ? 'At home' : '가정에서'}</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const cmt = String(r.comment || '').trim() ? `<div class="p-rv-comment p-rv-free">${nbEsc(String(r.comment).trim())}</div>` : '';
   const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 알림장</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
-  return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r));
+  const who = r.byName || h.byName;
+  const by = who ? `<div class="p-rv-by">✍️ ${EN ? 'Teacher' : '담당'} · ${nbEsc(who)}</div>` : '';
+  return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r)) + by;
 }
 /* 테스트지 사진 — 누르면 크게 */
 function rvImgList(r) {
@@ -9594,9 +9619,9 @@ function pTodayCardHtml(s, today, acads) {
     <div class="ph-big3">
       <div><em>${EN ? 'Homework' : '과제'}</em><strong class="${lv ? lv[1] : ''}">${lv ? lv[0] : '—'}</strong></div>
       <div><em>${score ? nbEsc(score[0]) : (EN ? 'Test' : '테스트')}</em><strong>${score ? nbEsc(score[1]) : '—'}</strong></div>
-      <div><em>${EN ? 'Stickers' : '스티커'}</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
+      <div><em>${h.att ? (EN ? 'Attitude' : '수업 태도') : (EN ? 'Stickers' : '스티커')}</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
     </div>
-    ${memo ? `<div class="ph-memo"><i>선생님 한마디</i>${nbEsc(memo)}</div>` : ''}
+    ${memo ? `<div class="ph-memo"><i>${EN ? `Note from ${nbEsc(r.byName || h.byName || 'Teacher')}` : `${nbEsc(r.byName || h.byName || '선생님')} 한마디`}</i>${nbEsc(memo)}</div>` : ''}
     <details class="ph-more ph-detail"><summary>${rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기'}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
 }
 /* 학부모 원비 칸 — 미납이라는 말은 안 씀 (납부 처리 누락일 수도 있어서) */
@@ -9691,17 +9716,17 @@ function pTileData(s) {
   const t = series.slice().sort((a, b) => b.pts[b.pts.length - 1].date.localeCompare(a.pts[a.pts.length - 1].date))[0] || null;
   const hist = nbHistEntries({ sid: s.id });
   const ym = todayISO().slice(0, 7);
-  let fbN = 0, stars = 0, hwDays = 0, hwDone = 0;
+  let fbN = 0, stars = 0, attSum = 0, attN = 0, hwDays = 0, hwDone = 0;
   const days = {};
   hist.forEach(e => {
     if (!e.date.startsWith(ym)) return;
     fbN++;
     const { h } = pDayParts(e.date, s.id, e.acad);
-    stars += +h.stars || 0;
+    if (h.att && +h.stars > 0) { attSum += +h.stars; attN++; } else stars += +h.stars || 0;
     if (h.level) { const d = days[e.date] = days[e.date] || []; d.push(h.level); }
   });
   Object.values(days).forEach(lv => { hwDays++; if (lv.every(x => x === 'high')) hwDone++; });
-  return { t, testDate: t ? t.pts[t.pts.length - 1].date : '', fbDate: hist[0] ? hist[0].date : '', fbN, stars, hwDays, hwDone, two: !!(s.eng && s.kor) };
+  return { t, testDate: t ? t.pts[t.pts.length - 1].date : '', fbDate: hist[0] ? hist[0].date : '', fbN, stars, att: attN ? Math.round(attSum / attN * 10) / 10 : 0, hwDays, hwDone, two: !!(s.eng && s.kor) };
 }
 function pTilesHtml(s) {
   const d = pTileData(s), seen = pSeenGet(), M = +todayISO().slice(5, 7);
@@ -9720,7 +9745,7 @@ function pTilesHtml(s) {
   // 지난 피드백: 이번 달 개수 + 스티커 + 마지막 날
   const lastLbl = d.fbDate ? (() => { const x = new Date(d.fbDate + 'T00:00:00'); return `${x.getMonth() + 1}/${x.getDate()}(${NB_DOW[x.getDay()]})`; })() : '';
   const h = d.fbDate
-    ? `<span class="ph-tv"><em>${M}월 피드백</em><strong>${d.fbN}<small>개</small>${d.stars ? `<span class="star">★${d.stars}</span>` : ''}</strong></span><span class="ph-tl">최근 ${lastLbl}</span>`
+    ? `<span class="ph-tv"><em>${M}월 피드백</em><strong>${d.fbN}<small>개</small>${d.att ? `<span class="star">태도 ★${d.att}</span>` : d.stars ? `<span class="star">★${d.stars}</span>` : ''}</strong></span><span class="ph-tl">최근 ${lastLbl}</span>`
     : '<span class="ph-tv none">수업 피드백이<br>날짜별로 모여요</span>';
   return `<button class="ph-tile grow" onclick="pOpen('growth')"><span class="ph-th"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>성장 기록${go}</span>${dot('growth', d.testDate)}${g}</button>
     <button class="ph-tile hist" onclick="pOpen('history')"><span class="ph-th"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>지난 피드백${go}</span>${dot('history', d.fbDate)}${h}</button>`;
@@ -9793,27 +9818,30 @@ function pRenderGrowth(s) {
   const ym = _pCalMonth || todayISO().slice(0, 7);
   const [Y, M] = ym.split('-').map(Number);
   const days = new Date(Y, M, 0).getDate(), first = (new Date(Y, M - 1, 1).getDay() + 6) % 7;
-  let done = 0, part = 0, miss = 0, rec = 0, stars = 0, cells = '';
+  let done = 0, part = 0, miss = 0, rec = 0, stars = 0, attSum = 0, attN = 0, cells = '';
+  const cEN = ac === 'eng';
   for (let d = 1; d <= days; d++) {
     const date = `${ym}-${String(d).padStart(2, '0')}`;
-    let dayStars = 0;
-    const lv = [ac].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) dayStars += +h.stars || 0; return h && h.level; }).filter(Boolean);
-    stars += dayStars;
+    let dayStars = 0, dayAtt = 0;
+    const lv = [ac].map(ac => { const h = nbAt(date, ac, () => nbHWRec(s.id, ac)); if (h) { if (h.att && +h.stars > 0) dayAtt = +h.stars; else dayStars += +h.stars || 0; } return h && h.level; }).filter(Boolean);
+    stars += dayStars; if (dayAtt) { attSum += dayAtt; attN++; }
     let c = '';
     if (lv.length) { rec++; c = lv.includes('none') ? 'm' : lv.every(x => x === 'high') ? 'd' : 'p'; if (c === 'd') done++; else if (c === 'p') part++; else miss++; }
-    cells += `<span class="${c}${date === todayISO() ? ' today' : ''}"><i>${d}</i>${dayStars ? `<em>★${dayStars > 1 ? dayStars : ''}</em>` : ''}</span>`;
+    cells += `<span class="${c}${date === todayISO() ? ' today' : ''}"><i>${d}</i>${dayAtt ? `<em>★${dayAtt}</em>` : dayStars ? `<em>★${dayStars > 1 ? dayStars : ''}</em>` : ''}</span>`;
   }
   // 요약: '0일 모두 완료'처럼 0이 크게 보이지 않게 — 기록한 날 중 완료·일부·미제출 비율로
   const seg = (n, cls) => n ? `<i class="${cls}" style="flex:${n}"></i>` : '';
+  const attAvg = attN ? Math.round(attSum / attN * 10) / 10 : 0;
+  const starSum = attAvg ? `<span class="star">${cEN ? 'Attitude avg' : '수업 태도 평균'} ★${attAvg}</span>` : stars ? `<span class="star">★${stars} 스티커</span>` : '';
   const sum = rec
-    ? `<div class="ph-calsum2"><div class="t"><b>과제 ${rec}일</b> 중${stars ? `<span class="star">★${stars} 스티커</span>` : ''}</div>
+    ? `<div class="ph-calsum2"><div class="t"><b>과제 ${rec}일</b> 중${starSum}</div>
         <div class="n">${done ? `<span><i class="d"></i>완료 ${done}</span>` : ''}${part ? `<span><i class="p"></i>일부 ${part}</span>` : ''}${miss ? `<span><i class="m"></i>미제출 ${miss}</span>` : ''}</div>
         <div class="bar">${seg(done, 'd')}${seg(part, 'p')}${seg(miss, 'm')}</div></div>`
-    : `<div class="ph-calsum2"><div class="t"><span class="none">아직 이번 달 과제 기록이 없어요</span>${stars ? `<span class="star">★${stars} 스티커</span>` : ''}</div></div>`;
+    : `<div class="ph-calsum2"><div class="t"><span class="none">아직 이번 달 과제 기록이 없어요</span>${starSum}</div></div>`;
   const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="이전 달">‹</button><h3>${M}월 ${acads.length > 1 ? acName + ' ' : ''}과제</h3><button onclick="pCalMove(1)" aria-label="다음 달">›</button></div>
     ${sum}
     <div class="ph-cal">${['월','화','수','목','금','토','일'].map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
-    <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span><span><em class="star">★</em> 칭찬 스티커</span></div></div>`;
+    <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span><span><em class="star">★</em> ${attAvg || !stars ? (cEN ? 'Class Attitude' : '수업 태도') : '칭찬 스티커'}</span></div></div>`;
   box.innerHTML = pSubHead('성장 기록') + acSeg + (series.length
     ? `<div class="ph-card"><h3>최근 테스트 <small>누르면 흐름을 볼 수 있어요</small></h3><div class="ph-tgrid">${cards}</div></div>${bars}`
     : `<div class="ph-card"><div class="ph-empty big">아직 ${acads.length > 1 ? acName + ' ' : ''}테스트 기록이 없어요</div></div>`) + cal;
@@ -9831,6 +9859,7 @@ function pRenderHistory(s) {
 }
 
 /* ── 오늘 탭 ── */
+function hwRecEngOf(s, today) { const x = (hwDB[today] || {})[s.id] || {}; return x.eng || null; }
 function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
   // 등하원 상태
   let stMain = '아직 등원 전이에요', bCls = 'p-bn', bTxt = '미등원';
@@ -9858,7 +9887,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
     const hwBadge = hwGradeInfo ? `<span class="p-hw-badge ${hwGradeInfo.cls}">${hwGradeInfo.lbl}</span>` : '';
     // 스티커는 관리자가 부여한 경우(stars>0)에만 표시
     const starsBlock = stars > 0 ? `<div>
-        <div class="p-sticker-lbl">오늘 스티커</div>
+        <div class="p-sticker-lbl">${hwRec.att ? attLbl(hwRec === hwRecEngOf(s, today), 1) : '오늘 스티커'}</div>
         <div class="p-stars" style="margin-top:5px">${starSVG}</div>
       </div>` : '';
     const badgeBlock = hwBadge ? `<div><div class="p-sticker-lbl">과제 이행도</div><div style="margin-top:5px">${hwBadge}</div></div>` : '';
@@ -10602,7 +10631,7 @@ function pvPubStudent(s) {
   if (s.enr) o.enr = s.enr;
   return pvClean(o);
 }
-function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; delete r.journalBy; delete r.journalSeen; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
+function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; delete r.journalBy; delete r.journalSeen; delete r.by; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
 function pvDay(src, date, sid) {
   const d = (src[date] || {})[sid]; if (!d) return null;
   if (d.eng === undefined && d.kor === undefined) return { eng: pvOne(d) };     // 예전 형식 = 영어
