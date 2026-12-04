@@ -73,13 +73,14 @@ exports.pushFeedback = onValueWritten({ ref: '/pv/{t}/rv/{date}', ...DB }, async
     if (!b && await once(`${t}/${date}_${acad}_fb`)) {
       const note = (a.notice || '').trim();
       if (note) await once(`${t}/${date}_${acad}_nt`);   // 알림장도 같이 왔으면 한 번에
-      await sendTo(t, `📝 ${name} ${subj} 수업 피드백`, note ? `${md} 피드백이 올라왔어요. 📒 알림장도 확인해 주세요.` : `${md} 수업 피드백이 올라왔어요.`, `fb_${date}_${acad}`);
+      if (acad === 'eng') await sendTo(t, `📝 ${name} · English Class Feedback`, note ? `${md} feedback is up. 📒 Please check the notice, too.` : `${md} class feedback is up.`, `fb_${date}_${acad}`);
+      else await sendTo(t, `📝 ${name} ${subj} 수업 피드백`, note ? `${md} 피드백이 올라왔어요. 📒 알림장도 확인해 주세요.` : `${md} 수업 피드백이 올라왔어요.`, `fb_${date}_${acad}`);
       continue;
     }
     // 피드백은 이미 있었고 알림장이 새로 생김
     const nNew = (a.notice || '').trim(), nOld = ((b && b.notice) || '').trim();
     if (nNew && !nOld && await once(`${t}/${date}_${acad}_nt`)) {
-      await sendTo(t, `📒 ${name} ${subj} 알림장`, nNew.length > 60 ? nNew.slice(0, 60) + '…' : nNew, `nt_${date}_${acad}`);
+      await sendTo(t, acad === 'eng' ? `📒 ${name} · English Notice` : `📒 ${name} ${subj} 알림장`, nNew.length > 60 ? nNew.slice(0, 60) + '…' : nNew, `nt_${date}_${acad}`);
     }
   }
 });

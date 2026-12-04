@@ -8399,15 +8399,18 @@ function enLab(lab) {
   return t.replace(/\s(\d+)회$/, ' #$1');
 }
 function enVal(v) { return v === '봤어요' ? 'Completed' : v; }
+const EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const EN_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function enMD(iso) { const d = new Date(iso + 'T00:00:00'); return EN_MON[d.getMonth()] + ' ' + d.getDate(); }
 const NB_EVAL_MSG_EN = { done: '✅ Done', part: '🔺 Partly done', miss: '❌ Not done' };
 /* ── 오른쪽: 완성 문자 ── */
 function nbMessage(s, d, acad) {
   const EN = acad === 'eng', E = EN ? enLab : (x => x);
   const dt = new Date(_nbDate + 'T00:00:00');
-  const L = [`[${acad === 'eng' ? acInfo().brandEng : acInfo().brandKor} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
+  const L = [EN ? `[${acInfo().brandEng} · ${EN_MON[dt.getMonth()]} ${dt.getDate()} Class]` : `[${acInfo().brandKor} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
   const course = nbCourse(s, acad), book = nbBook(s, acad);
-  L.push(s.name + (course ? ` (${course} 과정)` : ''));
-  if (book) L.push('📗 교재: ' + book);
+  L.push(s.name + (course ? (EN ? ` (${course})` : ` (${course} 과정)`) : ''));
+  if (book) L.push((EN ? '📗 Book: ' : '📗 교재: ') + book);
   let realTasks = [];
   if (acad === 'kor' && (d.read || '').trim()) L.push('📚 읽은 책: ' + d.read.trim());
   {
@@ -8418,7 +8421,7 @@ function nbMessage(s, d, acad) {
     taskKeys.forEach(k => {
       const v = d['t_' + k];
       if (!v || v === 'none') return;
-      if (k === 'write') { const w = (d.writeText || '').trim(); L.push(`✍️ 오늘은 글쓰기 수업도 함께 했어요.${w ? ` (${w})` : ''}`); return; }
+      if (k === 'write') { const w = (d.writeText || '').trim(); L.push(`${EN ? '✍️ Writing class today, too.' : '✍️ 오늘은 글쓰기 수업도 함께 했어요.'}${w ? ` (${w})` : ''}`); return; }
       realTasks.push(v);
       const [, , ico] = nbTypeOf('task', k);
       const ebk = (d._hist ? (k === 'extra2' ? d.extraBook2 : k === 'vocab' ? d.vocabBook : d.extraBook) : nbExtraBook(s, k)) || '';
@@ -8443,7 +8446,7 @@ function nbMessage(s, d, acad) {
   if (plain) L.push(EN ? 'Well done! 오늘도 성실하게 잘 해 왔어요. 😊' : '오늘도 성실하게 잘 해 왔어요. 😊');
   block('👍', EN ? 'Good job' : '잘한 점', goods);
   block('🏠', EN ? 'At home' : '가정에서', homes);
-  { const nt = String(d.notice || '').trim(); if (nt) { L.push('', '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
+  { const nt = String(d.notice || '').trim(); if (nt) { L.push('', EN ? '📒 Notice' : '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
   { const who = d._hist ? d.byName : (d.byName || nbMyName()); if (who) L.push('— ' + who); }
@@ -9186,7 +9189,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   if (r.read) parts.push(`<div class="p-fb-line"><span>📚 읽은 책</span><b>${nbEsc(r.read)}</b></div>`);
   const EN = acad === 'eng', E = EN ? enLab : (x => x);
   tasks.forEach(([lab, v]) => { const e = (EN ? P_EVAL_EN : P_EVAL)[v]; if (e) parts.push(`<div class="p-fb-line"><span>${nbEsc(E(lab))}</span><em class="p-ev ${e[1]}">${e[0]}</em></div>`); });
-  if (h.tasks && h.tasks.write === 'y') parts.push(`<div class="p-fb-line"><span>✍️ 글쓰기 수업도 함께 했어요</span><b>${nbEsc(h.writeText || '')}</b></div>`);
+  if (h.tasks && h.tasks.write === 'y') parts.push(`<div class="p-fb-line"><span>${EN ? '✍️ Writing class, too' : '✍️ 글쓰기 수업도 함께 했어요'}</span><b>${nbEsc(h.writeText || '')}</b></div>`);
   if (+h.stars > 0) parts.push(`<div class="p-fb-line"><span>${attLbl(EN, h.att)}</span><div class="p-stars">${pStarsHtml(+h.stars)}</div></div>`);
   // 테스트
   if (Array.isArray(r.testList) && r.testList.length) r.testList.forEach(([lab, v]) => parts.push(`<div class="p-fb-line"><span>📝 ${nbEsc(E(lab))}</span><b>${nbEsc(EN ? enVal(v) : v)}</b></div>`));
@@ -9196,7 +9199,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 ${EN ? 'Good job' : '잘한 점'}</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 ${EN ? 'At home' : '가정에서'}</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const cmt = String(r.comment || '').trim() ? `<div class="p-rv-comment p-rv-free">${nbEsc(String(r.comment).trim())}</div>` : '';
-  const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 알림장</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
+  const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 ${EN ? 'Notice' : '알림장'}</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const who = r.byName || h.byName;
   const by = who ? `<div class="p-rv-by">✍️ ${EN ? 'Teacher' : '담당'} · ${nbEsc(who)}</div>` : '';
   return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r)) + by;
@@ -9603,11 +9606,11 @@ function pTodayCardHtml(s, today, acads) {
   const ac = _pAcadSel;
   const seg = acads.length > 1 ? `<div class="ph-seg">${acads.map(a => `<button class="${a === ac ? 'on' : ''}" onclick="pSelAcad('${a}')">${a === 'eng' ? '영어' : '국어'}</button>`).join('')}</div>` : '';
   const saved = nbAt(today, ac, () => nbSaved(s.id, ac));
-  if (!saved) return `<h3>오늘 수업</h3>${seg}<div class="ph-empty big">오늘 피드백은 수업이 끝나면 올라와요</div>`;
+  const EN = ac === 'eng';
+  if (!saved) return `<h3>${EN ? "Today's Class" : '오늘 수업'}</h3>${seg}<div class="ph-empty big">${EN ? "Today's feedback will be posted after class." : '오늘 피드백은 수업이 끝나면 올라와요'}</div>`;
   const { h, r } = pDayParts(today, s.id, ac);
   const ts = r.ts || h.ts;
-  const time = ts ? new Date(ts).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : '';
-  const EN = ac === 'eng';
+  const time = ts ? new Date(ts).toLocaleTimeString(EN ? 'en-US' : 'ko-KR', { hour: 'numeric', minute: '2-digit' }) : '';
   const lv0 = P_LEVEL[h.level] || (!h.level && h.tasks && Object.keys(h.tasks).some(k => k !== 'write') && Object.entries(h.tasks).every(([k, v]) => k === 'write' || v === 'none') ? ['없음', ''] : null);
   const LV_EN = { '완료': 'Done', '일부': 'Partly', '미제출': 'Not done', '없음': 'None' };
   const lv = lv0 && EN ? [LV_EN[lv0[0]] || lv0[0], lv0[1]] : lv0;
@@ -9615,14 +9618,14 @@ function pTodayCardHtml(s, today, acads) {
   const score = t0 ? (EN ? [enLab(t0[0]).replace(/\s*#\d+$/, '').replace(/ Test$/, ''), enVal(t0[1]) === 'Completed' ? 'Done' : t0[1]] : [t0[0].replace(/\s*\d+회$/, ''), t0[1]])
     : (r.score !== undefined && r.score !== null ? [EN ? 'Test' : '테스트', `${r.score}/${r.total || 100}`] : null);
   const memo = (r.comment || '').trim() || (r.good || [])[0] || '';
-  return `<h3>오늘 수업 ${time ? `<small>${time} 도착</small>` : ''}</h3>${seg}
+  return `<h3>${EN ? "Today's Class" : '오늘 수업'} ${time ? `<small>${EN ? 'Posted ' + time : time + ' 도착'}</small>` : ''}</h3>${seg}
     <div class="ph-big3">
       <div><em>${EN ? 'Homework' : '과제'}</em><strong class="${lv ? lv[1] : ''}">${lv ? lv[0] : '—'}</strong></div>
       <div><em>${score ? nbEsc(score[0]) : (EN ? 'Test' : '테스트')}</em><strong>${score ? nbEsc(score[1]) : '—'}</strong></div>
       <div><em>${h.att ? (EN ? 'Attitude' : '수업 태도') : (EN ? 'Stickers' : '스티커')}</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
     </div>
     ${memo ? `<div class="ph-memo"><i>${EN ? `Note from ${nbEsc(r.byName || h.byName || 'Teacher')}` : `${nbEsc(r.byName || h.byName || '선생님')} 한마디`}</i>${nbEsc(memo)}</div>` : ''}
-    <details class="ph-more ph-detail"><summary>${rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기'}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
+    <details class="ph-more ph-detail"><summary>${EN ? (rvImgList(r).length ? 'See details · Photo' : 'See details') : (rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기')}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
 }
 /* 학부모 원비 칸 — 미납이라는 말은 안 씀 (납부 처리 누락일 수도 있어서) */
 function pFeeHtml(s) {
@@ -9679,13 +9682,14 @@ function pNoteList(s, today) {
 function pNoteHtml(s, today, acads) {
   const list = pNoteList(s, today); if (!list.length) return '';
   const dow = ['일','월','화','수','목','금','토'];
-  const due = n => { if (!n) return ''; if (n === today) return '오늘 수업까지'; const d = new Date(n + 'T00:00:00'); return `${dow[d.getDay()]}요일(${d.getMonth()+1}/${d.getDate()}) 수업까지`; };
-  return `<div class="ph-card ph-note"><h3>📒 알림장</h3>${list.map(n => {
-    const ack = _pAck[n.key];
+  const due = (n, EN) => { if (!n) return ''; if (n === today) return EN ? "By today's class" : '오늘 수업까지'; const d = new Date(n + 'T00:00:00'); return EN ? `By ${EN_DOW[d.getDay()]} (${d.getMonth()+1}/${d.getDate()}) class` : `${dow[d.getDay()]}요일(${d.getMonth()+1}/${d.getDate()}) 수업까지`; };
+  const allEN = list.every(n => n.ac === 'eng');
+  return `<div class="ph-card ph-note"><h3>📒 ${allEN ? 'Notice' : '알림장'}</h3>${list.map(n => {
+    const ack = _pAck[n.key], EN = n.ac === 'eng';
     return `<div class="ph-note-one">
-      <div class="ph-note-h">${list.length > 1 || (s.eng && s.kor) ? `<span class="pg-ac ${n.ac}">${n.ac === 'eng' ? '영어' : '국어'}</span>` : ''}<small>${due(n.next)}</small></div>
+      <div class="ph-note-h">${list.length > 1 || (s.eng && s.kor) ? `<span class="pg-ac ${n.ac}">${n.ac === 'eng' ? '영어' : '국어'}</span>` : ''}<small>${due(n.next, EN)}</small></div>
       <div class="ph-note-t">${n.text.split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>
-      ${ack ? `<div class="ph-note-ok">✓ 확인했어요</div>` : _pToken ? `<button class="ph-note-btn" onclick="pAckNote('${n.key}')">✓ 확인했어요</button>` : ''}
+      ${ack ? `<div class="ph-note-ok">${EN ? '✓ Checked' : '✓ 확인했어요'}</div>` : _pToken ? `<button class="ph-note-btn" onclick="pAckNote('${n.key}')">${EN ? '✓ Got it' : '✓ 확인했어요'}</button>` : ''}
     </div>`; }).join('')}</div>`;
 }
 function pAckNote(key) {
@@ -9832,16 +9836,16 @@ function pRenderGrowth(s) {
   // 요약: '0일 모두 완료'처럼 0이 크게 보이지 않게 — 기록한 날 중 완료·일부·미제출 비율로
   const seg = (n, cls) => n ? `<i class="${cls}" style="flex:${n}"></i>` : '';
   const attAvg = attN ? Math.round(attSum / attN * 10) / 10 : 0;
-  const starSum = attAvg ? `<span class="star">${cEN ? 'Attitude avg' : '수업 태도 평균'} ★${attAvg}</span>` : stars ? `<span class="star">★${stars} 스티커</span>` : '';
+  const starSum = attAvg ? `<span class="star">${cEN ? 'Attitude avg' : '수업 태도 평균'} ★${attAvg}</span>` : stars ? `<span class="star">★${stars} ${cEN ? 'Stickers' : '스티커'}</span>` : '';
   const sum = rec
-    ? `<div class="ph-calsum2"><div class="t"><b>과제 ${rec}일</b> 중${starSum}</div>
-        <div class="n">${done ? `<span><i class="d"></i>완료 ${done}</span>` : ''}${part ? `<span><i class="p"></i>일부 ${part}</span>` : ''}${miss ? `<span><i class="m"></i>미제출 ${miss}</span>` : ''}</div>
+    ? `<div class="ph-calsum2"><div class="t"><b>${cEN ? `Homework · ${rec} day${rec > 1 ? 's' : ''}` : `과제 ${rec}일`}</b>${cEN ? '' : ' 중'}${starSum}</div>
+        <div class="n">${done ? `<span><i class="d"></i>${cEN ? 'Done' : '완료'} ${done}</span>` : ''}${part ? `<span><i class="p"></i>${cEN ? 'Partly' : '일부'} ${part}</span>` : ''}${miss ? `<span><i class="m"></i>${cEN ? 'Not done' : '미제출'} ${miss}</span>` : ''}</div>
         <div class="bar">${seg(done, 'd')}${seg(part, 'p')}${seg(miss, 'm')}</div></div>`
-    : `<div class="ph-calsum2"><div class="t"><span class="none">아직 이번 달 과제 기록이 없어요</span>${starSum}</div></div>`;
-  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="이전 달">‹</button><h3>${M}월 ${acads.length > 1 ? acName + ' ' : ''}과제</h3><button onclick="pCalMove(1)" aria-label="다음 달">›</button></div>
+    : `<div class="ph-calsum2"><div class="t"><span class="none">${cEN ? 'No homework records this month yet' : '아직 이번 달 과제 기록이 없어요'}</span>${starSum}</div></div>`;
+  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="${cEN ? 'Previous month' : '이전 달'}">‹</button><h3>${cEN ? `${EN_MON[M - 1]} Homework` : `${M}월 ${acads.length > 1 ? acName + ' ' : ''}과제`}</h3><button onclick="pCalMove(1)" aria-label="${cEN ? 'Next month' : '다음 달'}">›</button></div>
     ${sum}
-    <div class="ph-cal">${['월','화','수','목','금','토','일'].map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
-    <div class="ph-legend"><span><i class="d"></i>모두 완료</span><span><i class="p"></i>일부</span><span><i class="m"></i>미제출 있음</span><span><em class="star">★</em> ${attAvg || !stars ? (cEN ? 'Class Attitude' : '수업 태도') : '칭찬 스티커'}</span></div></div>`;
+    <div class="ph-cal">${(cEN ? ['M','T','W','T','F','S','S'] : ['월','화','수','목','금','토','일']).map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
+    <div class="ph-legend"><span><i class="d"></i>${cEN ? 'All done' : '모두 완료'}</span><span><i class="p"></i>${cEN ? 'Partly' : '일부'}</span><span><i class="m"></i>${cEN ? 'Not done' : '미제출 있음'}</span><span><em class="star">★</em> ${attAvg || !stars ? (cEN ? 'Class Attitude' : '수업 태도') : (cEN ? 'Stickers' : '칭찬 스티커')}</span></div></div>`;
   box.innerHTML = pSubHead('성장 기록') + acSeg + (series.length
     ? `<div class="ph-card"><h3>최근 테스트 <small>누르면 흐름을 볼 수 있어요</small></h3><div class="ph-tgrid">${cards}</div></div>${bars}`
     : `<div class="ph-card"><div class="ph-empty big">아직 ${acads.length > 1 ? acName + ' ' : ''}테스트 기록이 없어요</div></div>`) + cal;
@@ -10079,7 +10083,7 @@ function buildPRvCard(r, sid) {
   const barColor   = isEng ? '#FFD600' : '#3D4F7C';
   const labelColor = isEng ? '#A08B00' : '#3D4F7C';
   const acadLabel  = isEng
-    ? '<span style="color:#FFD600;font-size:11px;line-height:1">●</span> 영어'
+    ? '<span style="color:#FFD600;font-size:11px;line-height:1">●</span> English'
     : '<span style="color:#3D4F7C;font-size:11px;line-height:1">●</span> 국어';
   const tagsHtml = (r.tags||[]).map(t=>`<span class="p-rv-tag">${t}</span>`).join('');
   const RV_KEY_LS = 'muem_rv_v1';
@@ -10092,7 +10096,7 @@ function buildPRvCard(r, sid) {
   else if (r.imgData) { firstImg = r.imgData; }
   const imgHtml = firstImg ? `<div style="margin-top:10px">
     <img src="${firstImg}" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#FAFAFA" onclick="event.stopPropagation();imgView([this.src],0)">
-    <div style="text-align:center;font-size:12.5px;color:var(--t4);margin-top:4px">사진을 누르면 크게 볼 수 있어요</div>
+    <div style="text-align:center;font-size:12.5px;color:var(--t4);margin-top:4px">${isEng ? 'Tap the photo to enlarge' : '사진을 누르면 크게 볼 수 있어요'}</div>
   </div>` : '';
   const scorePill = (r.score !== undefined && r.score !== null)
     ? `<span class="p-rv-score-pill"><span class="p-rv-score-big">${r.score}</span><span class="p-rv-score-of">/ ${r.total||100}</span></span>`
@@ -10100,7 +10104,7 @@ function buildPRvCard(r, sid) {
   return `<div class="p-rv-card" style="border-left:4px solid ${barColor};margin-bottom:11px">
     <div class="p-rv-head" onclick="togglePRvCard(this)">
       <div class="p-rv-head-left">
-        <span class="p-rv-date">${parseInt(mo)}월 ${parseInt(dd)}일</span>
+        <span class="p-rv-date">${isEng ? enMD(r.date) : `${parseInt(mo)}월 ${parseInt(dd)}일`}</span>
         ${scorePill}
         <span class="p-rv-acad-badge" style="color:${labelColor}">${acadLabel}</span>
       </div>
@@ -10631,7 +10635,9 @@ function pvPubStudent(s) {
   if (s.enr) o.enr = s.enr;
   return pvClean(o);
 }
-function pvOne(d) { if (!d) return null; const r = { ...d }; delete r.journal; delete r.journalOk; delete r.journalBy; delete r.journalSeen; delete r.by; if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }   // 수업 일지는 학부모 칸에 안 넣음
+/* 학부모 칸에 절대 안 보내는 칸 — 수업 일지, 선생님만 보는 메모(note), 쓴 사람 uid */
+const PV_PRIVATE = ['journal', 'journalOk', 'journalBy', 'journalSeen', 'note', 'by'];
+function pvOne(d) { if (!d) return null; const r = { ...d }; PV_PRIVATE.forEach(k => delete r[k]); if (Array.isArray(r.images) && r.images.length > 1) r.images = [r.images[0]]; return r; }
 function pvDay(src, date, sid) {
   const d = (src[date] || {})[sid]; if (!d) return null;
   if (d.eng === undefined && d.kor === undefined) return { eng: pvOne(d) };     // 예전 형식 = 영어
