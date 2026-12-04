@@ -4989,6 +4989,8 @@ function renderSet(fresh) {
         ${infoRow('brandEng', '영어 문자 머리말', '뮤엠영어대치')}${infoRow('brandKor', '국어 문자 머리말', '폴리오국어논술대치')}${infoRow('short', '알림 머리말', '뮤엠대치')}
       </div>
       <p class="nb-note">문자 머리말은 피드백 문자 맨 위 [ ] 안에 들어가요. 예: [${setEsc(d.academy.brandEng)} · 11월 30일 수업]</p>
+      <div class="set-grid" style="margin-top:10px">${infoRow('tEng', '영어 담당 선생님', '예: 엘라 선생님')}${infoRow('tKor', '국어 담당 선생님', '예: 원장 김OO')}</div>
+      <p class="nb-note">적어 두면 그 과목 피드백에는 누가 로그인해서 쓰든 이 이름이 학부모님께 보여요. 비워 두면 쓴 사람이 선생님 방에서 정한 이름이 나가요 (과목마다 선생님이 여러 명일 때).</p>
     </div>
     <div class="nb-card set-card"><h3>과정 목록 <span class="nb-hint">한 줄에 하나씩 · 목록에서 빼도 그 과정인 학생 정보는 '(예전)'으로 남아요</span></h3>
       <div class="set-grid2"><label class="set-f"><span>영어</span>${ta('setCourseEng', d.courses.eng, 12)}</label><label class="set-f"><span>국어</span>${ta('setCourseKor', d.courses.kor, 12)}</label></div>
@@ -5172,7 +5174,7 @@ function renderSG() {
 const SG_DEFAULTS = [
   ['sg_login', 'all', '로그인·앱처럼 쓰기', '· 직원 주소: **mumacademy.kr/?staff**\n· 폰에서는 이 주소를 열고 "홈 화면에 추가"를 해 두면 앱처럼 열려요.\n· 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"를 눌러 메일로 바꿔요.\n· 학원 기기가 아닌 내 폰이라면, 그만둘 때 꼭 로그아웃해 주세요 (설정·관리 → 로그아웃).'],
   ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
-  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 선생님 방에서 [내 이름 정하기]를 해 두면 학부모님 피드백에 쓴 선생님 이름이 보여요.'],
+  ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 학부모님 피드백에 보이는 선생님 이름: 설정 > 학원 정보의 [영어/국어 담당 선생님]이 먼저, 비어 있으면 선생님 방 [내 이름 정하기] 이름.'],
   ['sg_jr', 'all', '수업 일지 확인', '· 수업 일지는 학부모에게 보이지 않아요. 선생님끼리 수업 내용을 남기는 곳이에요.\n· 다른 선생님이 쓴 일지는 읽고 [확인 ✓]를 눌러 주세요. 확인 안 한 일지는 배지 숫자로 떠요.'],
   ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
   ['sg_sn', 'all', '선생님 방', '· 원장님·선생님끼리만 보는 게시판이에요. 학부모에게는 안 보여요.\n· 아이를 골라 글을 쓰면 그 아이 이야기로 묶여요.\n· 처음 한 번 [내 이름 정하기]를 눌러 이름을 적어 주세요.'],
@@ -7613,7 +7615,7 @@ const NB_HOME = {
   kor: ['과제를 미리 해 두도록 한 번만 챙겨 주세요.','읽은 책 이야기를 한 번 나눠 주세요.','다 쓴 글을 같이 읽어 보고 칭찬 한마디 해 주세요.','교재 과제를 한 번만 같이 확인해 주세요.','지금처럼 꾸준히만 지켜봐 주시면 충분해요.']
 };
 /* ── 학원 정보 (문자 머리말·지점 이름·전화) — 설정이 없으면 대치캠퍼스 값 ── */
-const AC_DEFAULT = { fullName: '뮤엠영어 · 폴리오국어논술', campus: '대치캠퍼스', phone: '02-555-0904', brandEng: '뮤엠영어대치', brandKor: '폴리오국어논술대치', short: '뮤엠대치' };
+const AC_DEFAULT = { fullName: '뮤엠영어 · 폴리오국어논술', campus: '대치캠퍼스', phone: '02-555-0904', brandEng: '뮤엠영어대치', brandKor: '폴리오국어논술대치', short: '뮤엠대치', tEng: '', tKor: '' };
 function acInfo() {
   const a = (appSettings && appSettings.academy) || {};
   const out = {};
@@ -8175,6 +8177,8 @@ function attLbl(EN, att) { return att ? (EN ? 'Class Attitude' : '수업 태도'
 function attStarsTxt(n) { n = Math.max(0, Math.min(5, +n || 0)); return '★'.repeat(n) + '☆'.repeat(5 - n); }
 /* 리뷰 쓴 선생님 이름 — 선생님 방에서 정한 이름 */
 function nbMyName() { return (_snNames && _snNames[snUid()]) || ''; }
+/* 과목 담당 선생님 (설정 > 학원 정보) — 정해 두면 로그인한 사람과 상관없이 이 이름 */
+function nbSubjName(acad) { return String(acInfo()[acad === 'eng' ? 'tEng' : 'tKor'] || '').trim(); }
 const NB_STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
 function nbStars(v) {
   v = +v || 0;
@@ -8204,7 +8208,7 @@ function nbRenderEditor() {
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
     ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
       : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 ${_nbAcad === 'eng' ? '영어' : '국어'} 수업이 없는 날이에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
-    <div class="nb-hint" style="margin:-2px 0 8px">✍️ ${d.byName ? `학부모님께 <b>${nbEsc(d.byName)}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(nbMyName())}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>
+    <div class="nb-hint" style="margin:-2px 0 8px">✍️ ${nbSubjName(_nbAcad) ? `학부모님께 <b>${nbEsc(nbSubjName(_nbAcad))}</b> 이름으로 보여요 (${isEng ? '영어' : '국어'} 담당 · 설정에서 바꿔요)` : d.byName ? `학부모님께 <b>${nbEsc(d.byName)}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(nbMyName())}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>
     <details class="nb-info" ${nbCourse(s, _nbAcad) ? '' : 'open'}>
       <summary>기본 정보 <small id="nbInfoSum">${nbEsc(nbStage(s, _nbAcad))}</small><span class="nb-editpill">✏️ 눌러서 수정</span></summary>
       <div class="nb-info-grid">
@@ -8449,7 +8453,7 @@ function nbMessage(s, d, acad) {
   { const nt = String(d.notice || '').trim(); if (nt) { L.push('', EN ? '📒 Notice' : '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
-  { const who = d._hist ? d.byName : (d.byName || nbMyName()); if (who) L.push('— ' + who); }
+  { const who = d._hist ? d.byName : (nbSubjName(acad) || d.byName || nbMyName()); if (who) L.push('— ' + who); }
   return L.join('\n');
 }
 function nbRenderPreview() {
@@ -8483,7 +8487,7 @@ function nbSave(silent) {
   const _hOld = ((hwDB[date] || {})[sid] || {})[acad], _rOld = ((rvDB[date] || {})[sid] || {})[acad];
   const _old = (_rOld && _rOld.by ? _rOld : null) || (_hOld && _hOld.by ? _hOld : null);
   const byUid = (_old && _old.by) || snUid() || null;
-  const byName = byUid && byUid === snUid() ? (nbMyName() || (_old && _old.byName) || '') : ((_old && _old.byName) || '');
+  const byName = nbSubjName(acad) || (byUid && byUid === snUid() ? (nbMyName() || (_old && _old.byName) || '') : ((_old && _old.byName) || ''));
   d.byName = byName;
   // 칭찬 스티커는 과제와 상관없이 줄 수 있음 — 과제 기록 칸에 같이 저장되므로 스티커만 있어도 기록을 만듦
   // 과제 (과목별로 따로 저장 — 학부모 페이지가 eng/kor 둘 다 읽음)
