@@ -1495,6 +1495,9 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-rv-tags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
 .p-rv-tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--sand);color:var(--t2);border:none}
 .p-rv-comment{font-size:15px;line-height:1.7;color:rgba(26,26,26,.65);padding-top:9px;border-top:1px solid var(--bd)}
+.p-rv-free{white-space:pre-line}   /* 선생님 코멘트: 적은 줄바꿈 그대로 */
+/* 학부모 화면: 한글을 글자 중간이 아니라 단어(띄어쓰기) 단위로 줄바꿈 · 아주 긴 영어/링크만 넘치지 않게 끊기 */
+body.parent-mode{word-break:keep-all;overflow-wrap:break-word}
 /* 월별 필터 */
 .p-rv-month-row{display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;margin-bottom:4px;scrollbar-width:none}
 .p-rv-month-row::-webkit-scrollbar{display:none}
@@ -9169,7 +9172,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const tags = (r.tags || []).length ? `<div class="p-rv-tags">${r.tags.map(t => `<span class="p-rv-tag">${nbEsc(t)}</span>`).join('')}</div>` : '';
   const good = (r.good || []).length ? `<div class="p-rv-comment"><b>👍 ${EN ? 'Good job' : '잘한 점'}</b><br>${r.good.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const home = (r.home || []).length ? `<div class="p-rv-comment"><b>🏠 ${EN ? 'At home' : '가정에서'}</b><br>${r.home.map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
-  const cmt = r.comment ? `<div class="p-rv-comment">${nbEsc(r.comment)}</div>` : '';
+  const cmt = String(r.comment || '').trim() ? `<div class="p-rv-comment p-rv-free">${nbEsc(String(r.comment).trim())}</div>` : '';
   const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 알림장</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r));
 }
