@@ -2901,6 +2901,10 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
   .nb-item{grid-template-columns:minmax(0,1fr)}
   .nb-title{font-size:21px}
 }
+/* 피드백 모아보기 — 날짜로 찾기 */
+.fh-day{display:flex;align-items:center;gap:4px}
+.fh-day .nb-inp{flex:0 0 auto;width:auto;min-width:0;padding:6px 8px}
+.fh-day .nb-inp.on{border-color:#3D4F7C;box-shadow:0 0 0 2px rgba(61,79,124,.15)}
 /* 결석·보강 (12-05) */
 .am-ov{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
 .am-ov2{z-index:9010}
@@ -3522,6 +3526,11 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <button class="nb-chip fh-per" data-p="7" aria-pressed="true" onclick="fhSet('per','7')">최근 7일</button>
             <button class="nb-chip fh-per" data-p="30" aria-pressed="false" onclick="fhSet('per','30')">최근 30일</button>
             <button class="nb-chip fh-per" data-p="all" aria-pressed="false" onclick="fhSet('per','all')">전체</button>
+          </div>
+          <div class="fh-day" role="group" aria-label="날짜로 찾기">
+            <button type="button" class="nb-chip" onclick="fhDayShift(-1)" aria-label="하루 전">‹</button>
+            <input id="fhDate" type="date" class="nb-inp" title="날짜로 찾기" onchange="fhPickDay(this.value)">
+            <button type="button" class="nb-chip" onclick="fhDayShift(1)" aria-label="하루 뒤">›</button>
           </div>
         </div>
         <div id="retPanel" style="display:none;margin-bottom:12px"></div>
@@ -8919,22 +8928,42 @@ function openFH(navEl) {
 }
 function fhSet(k, v) {
   if (k === 'acad') { _fhAcad = v; document.querySelectorAll('.fh-acad').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === v)); }
-  else { _fhPer = v; document.querySelectorAll('.fh-per').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === v)); }
+  else {
+    _fhPer = v; document.querySelectorAll('.fh-per').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === v));
+    const di = document.getElementById('fhDate'); if (di && v !== 'day') { di.value = ''; di.classList.remove('on'); }
+  }
   renderFH();
+}
+/* 날짜로 찾기 — 고른 하루만 (‹ › 로 하루씩) */
+let _fhDay = '';
+function fhPickDay(v) {
+  if (!v) { fhSet('per', '7'); return; }
+  _fhDay = v;
+  const di = document.getElementById('fhDate'); if (di) { di.value = v; di.max = todayISO(); di.classList.add('on'); }
+  fhSet('per', 'day');
+}
+function fhDayShift(n) {
+  const d = new Date((_fhPer === 'day' && _fhDay ? _fhDay : todayISO()) + 'T00:00:00');
+  if (_fhPer === 'day' && _fhDay) d.setDate(d.getDate() + n);
+  const v = localISO(d);
+  if (v > todayISO()) { showToast('오늘보다 뒤 날짜는 없어요'); return; }
+  fhPickDay(v);
 }
 function renderFH() {
   const box = document.getElementById('fhList'); if (!box) return;
   const q = (document.getElementById('fhQ')?.value || '').trim();
   let from = '';
   if (_fhPer === 'today') from = todayISO();
+  else if (_fhPer === 'day') from = _fhDay;
   else if (_fhPer !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+_fhPer - 1)); from = localISO(d); }
   let list = nbHistEntries({ from, acad: _fhAcad === 'all' ? null : _fhAcad });
+  if (_fhPer === 'day') list = list.filter(e => e.date === _fhDay);
   const name = sid => stuNameById(sid, '(지워진 학생)');
   if (q) list = list.filter(e => name(e.sid).includes(q));
   const cnt = document.getElementById('fhCount');
-  if (cnt) cnt.textContent = `피드백 ${list.length}개`;
+  if (cnt) cnt.textContent = (_fhPer === 'day' ? nbDateLbl(_fhDay) + ' · ' : '') + `피드백 ${list.length}개`;
   if (!list.length) {
-    box.innerHTML = `<div class="nb-card nb-empty"><h2>저장된 피드백이 없어요</h2><p>수업 피드백 화면에서 저장하면 여기에 모여요.${_fhPer !== 'all' ? '<br>기간을 바꿔 보세요.' : ''}</p></div>`;
+    box.innerHTML = `<div class="nb-card nb-empty"><h2>저장된 피드백이 없어요</h2><p>${_fhPer === 'day' ? nbDateLbl(_fhDay) + '에 저장한 피드백이 없어요.<br>‹ › 로 다른 날을 보거나 기간을 눌러 보세요.' : '수업 피드백 화면에서 저장하면 여기에 모여요.' + (_fhPer !== 'all' ? '<br>기간을 바꿔 보세요.' : '')}</p></div>`;
     return;
   }
   let html = '', last = '';
