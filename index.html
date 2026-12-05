@@ -5644,7 +5644,10 @@ function rvDoneToday(s) {
   const dow = ['일','월','화','수','목','금','토'][new Date(t + 'T00:00:00').getDay()];
   const sched = s.schedule || {};
   const mk = (typeof _nbMakeup !== 'undefined' && _nbMakeup[t]) || {};
-  if (Object.keys(sched).length && !(sched[dow] && sched[dow].time) && !mk[s.id]) return null;
+  if (Object.keys(sched).length && !(sched[dow] && sched[dow].time) && !mk[s.id]) {
+    // 수업 없는 날인데 보강 표시 없이 피드백을 쓴 경우(예: 어제 결석 → 오늘 보강)도 ✓ 보이게
+    return ['eng', 'kor'].filter(a => s[a]).some(a => nbAt(t, a, () => nbSaved(s.id, a))) ? true : null;
+  }
   const ac = dayAcadOf(s, t);
   const acads = [ac.eng && 'eng', ac.kor && 'kor'].filter(Boolean);
   if (!acads.length) acads.push('eng');
