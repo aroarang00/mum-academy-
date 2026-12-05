@@ -2224,13 +2224,14 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
   /* ── 출석부 상단 컴팩트 레이아웃 ── */
   .att-hero{flex-wrap:wrap;padding:12px 14px;gap:9px 8px;align-items:center}
   .att-hero-left{display:contents}
-  .att-hero-date{flex:1;min-width:0}
+  .att-hero-date{flex:1 0 100%;min-width:0}
   /* 날짜 한 줄만 표시 */
   .att-date-day,.att-date-main,.att-date-sub{display:none}
   .att-date-oneline{display:block;font-size:14.5px;font-weight:800;
     color:var(--blue-dk);white-space:nowrap;letter-spacing:-.01em}
   /* 날짜·버튼 한 줄 */
-  .att-date-right{display:flex;gap:5px;align-items:center}
+  .att-date-right{display:flex;gap:5px;align-items:center;width:100%;min-width:0}
+  .att-date-right .att-date-inp{flex:1 1 auto;min-width:0}
   .att-date-right .btn{padding:6px 9px;font-size:11px}
   .att-date-inp{padding:5px 7px;font-size:11px}
   /* 통계 가로 한 줄 균등 */
