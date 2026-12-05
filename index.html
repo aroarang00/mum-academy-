@@ -2901,6 +2901,47 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
   .nb-item{grid-template-columns:minmax(0,1fr)}
   .nb-title{font-size:21px}
 }
+/* 결석·보강 (12-05) */
+.am-ov{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
+.am-ov2{z-index:9010}
+.am-box{background:#fff;border-radius:16px;padding:18px;width:520px;max-width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.28);color:var(--t1)}
+.am-box2{width:340px}
+.am-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.am-title{font-size:16px;font-weight:800;flex:1}
+.am-x,.am-back{border:none;background:var(--sf);border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--t2)}
+.am-mon{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+.am-mon button{border:1px solid var(--bd);background:#fff;border-radius:9px;width:34px;height:30px;font-size:16px;cursor:pointer}
+.am-mon b{font-size:15px}
+.am-sum{background:var(--sf);border-radius:11px;padding:10px 12px;font-size:13.5px;text-align:center;margin-bottom:10px}
+.am-sum b{font-size:16px;margin:0 2px}
+.am-red{color:#D93A3A}
+.am-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12.5px;color:var(--t3)}
+.am-tools label,.am-share{display:flex;align-items:center;gap:6px;cursor:pointer}
+.am-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.am-tbl th{font-size:11px;color:var(--t4);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--bd);text-align:center}
+.am-tbl td{padding:9px 4px;border-bottom:1px solid var(--bd);text-align:center}
+.am-tbl tbody tr{cursor:pointer}
+.am-tbl tbody tr:hover{background:var(--sf)}
+.am-tbl td.am-nm{text-align:left;font-weight:700}
+.am-nm small{font-weight:500;color:var(--t4);font-size:11px}
+.am-tbl input,.am-share input{width:18px;height:18px;cursor:pointer}
+.am-list{display:flex;flex-direction:column;gap:8px}
+.am-row{border:1px solid var(--bd);border-left:4px solid #D93A3A;border-radius:11px;padding:10px 12px}
+.am-row.done{border-left-color:#2E9E5B}
+.am-d{font-size:14px}
+.am-mk{font-size:12.5px;color:#2E7D4F;margin-top:3px}
+.am-mk small{color:var(--t4)}
+.am-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.am-b{border:1px solid var(--bd);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--t2)}
+.am-b-mk{background:#3D4F7C;border-color:#3D4F7C;color:#fff}
+.am-empty{text-align:center;color:var(--t4);font-size:13px;padding:26px 0}
+.am-note{font-size:11.5px;color:var(--t4);line-height:1.6;margin-top:10px}
+.am-share{margin-top:12px;font-size:13px;font-weight:700;background:#FFF8DC;border-radius:10px;padding:10px 12px}
+.am-seg{display:flex;flex-direction:column;gap:8px;margin-top:12px;font-size:13.5px}
+.am-seg label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.am-inp{width:100%;padding:8px;border:1.5px solid #3D4F7C;border-radius:8px;font:inherit;font-size:14px;text-align:center;box-sizing:border-box}
+.am-pbtns{display:flex;gap:8px;margin-top:14px}
+.am-pbtns .am-b{flex:1;padding:10px}
 
 </style>
 <!-- 앱 아이콘 -->
@@ -3307,6 +3348,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           <div class="att-date-right">
             <input type="date" class="att-date-inp" id="attPicker" onchange="onAttDate()">
             <button class="btn btn-ghost btn-sm" onclick="setAttToday()">오늘</button>
+            <button class="btn btn-ghost btn-sm" onclick="openAM()">결석·보강</button>
             <button class="btn btn-kiosk btn-sm" onclick="openKiosk()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
               키오스크
@@ -3917,6 +3959,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <input type="date" id="fEnr">
           </div>
         </div>
+        <div class="f-col" id="fAmRow" style="display:none"><button type="button" class="btn btn-ghost btn-sm" onclick="if(editingId!=null)openAM(editingId)">결석·보강 보기</button></div>
         <div class="f-col"><label>메모</label><textarea id="fNote" placeholder="학습 특성, 알레르기, 기타 전달사항"></textarea></div>
         <div class="f-col" style="margin-top:10px">
           <label style="display:flex;align-items:center;gap:5px">
@@ -5729,6 +5772,7 @@ function buildCard(s) {
 ═══════════════════════════════════ */
 function openAddModal() {
   editingId = null;
+  { const r = document.getElementById('fAmRow'); if (r) r.style.display = 'none'; }
   document.getElementById('mTitle').textContent = '학생 추가';
   document.getElementById('mSaveBtn').textContent = '학생 추가';
   fillCourseSelect('fELv', 'eng', '');
@@ -5784,6 +5828,7 @@ function openAddModal() {
 }
 function openEditModal(id) {
   editingId = id;
+  { const r = document.getElementById('fAmRow'); if (r) r.style.display = ''; }
   const s = db.students.find(x => x.id === id); if (!s) return;
   document.getElementById('mTitle').textContent = '학생 정보 수정';
   document.getElementById('mSaveBtn').textContent = '저장하기';
@@ -6411,12 +6456,12 @@ function adminMark(sid, type, e) {
   const now = nowHHMM();
   if (type === 'in') {
     if (rec.inTime) { rec.inTime = ''; }
-    else { rec.inTime = now; rec.absent = false; }
+    else { rec.inTime = now; rec.absent = false; delete rec.mk; }
   } else if (type === 'out') {
     if (rec.outTime) { rec.outTime = ''; }
     else { rec.outTime = now; }
   } else if (type === 'abs') {
-    if (rec.absent) { rec.absent = false; }
+    if (rec.absent) { rec.absent = false; delete rec.mk; }
     else { rec.absent = true; rec.inTime = ''; rec.outTime = ''; }
   } else if (type === 'cancel') {
     // 등원 취소 — 등원 시간 지우기
@@ -6425,8 +6470,194 @@ function adminMark(sid, type, e) {
     } else return;
   }
   saveAtt();
+  if (type === 'abs' || type === 'in') amPvSync(sid);
   renderAttList();
   try { renderTodaySchedule(); } catch(e) {}
+}
+
+/* ══ 결석·보강 (12-05) ══
+   결석 = 출석부에서 결석 처리한 날 (att[날짜][id].absent, 등원 시간 없음) — 체크 안 한 날은 결석으로 안 셈
+   보강 완료 = 같은 칸의 mk = { d: 보강한 날, t: 'sep'(따로 보강) | 'reg'(정규 수업 때 같이) , auto: 1(피드백 저장으로 자동) }
+   출석 기록과 함께 저장되므로 출석 보관 기간(기본 6개월)만큼 남음.
+   학부모에게 월 결산 보이기 = 학생 칸 absShare[YYYY-MM]=true (원장님) → pv/{토큰}/am/{월} = { abs, done } 숫자만 보냄 */
+const AM_DOW = ['일','월','화','수','목','금','토'];
+function amMd(d) { return `${+d.slice(5, 7)}/${+d.slice(8, 10)} (${AM_DOW[new Date(d + 'T00:00:00').getDay()]})`; }
+function amAbsList(sid, month) {
+  return Object.keys(attDB || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && (!month || d.startsWith(month)))
+    .sort().map(d => ({ date: d, rec: (attDB[d] || {})[sid] })).filter(x => x.rec && x.rec.absent && !x.rec.inTime);
+}
+function amCounts(sid, month) {
+  const l = amAbsList(sid, month), done = l.filter(x => x.rec.mk && x.rec.mk.d).length;
+  return { abs: l.length, done, left: l.length - done };
+}
+let _amMonth = todayISO().slice(0, 7), _amSid = null, _amOnlyAbs = true;
+function openAM(sid) {
+  _amSid = sid == null ? null : sid;
+  if (!document.getElementById('amOverlay')) {
+    const ov = document.createElement('div');
+    ov.id = 'amOverlay'; ov.className = 'am-ov';
+    ov.innerHTML = '<div class="am-box" id="amBox"></div>';
+    ov.addEventListener('click', e => { if (e.target === ov) closeAM(); });
+    document.body.appendChild(ov);
+  }
+  renderAM();
+}
+function closeAM() { document.getElementById('amOverlay')?.remove(); document.getElementById('amPop')?.remove(); }
+function amShiftMonth(n) {
+  const d = new Date(_amMonth + '-01T00:00:00'); d.setMonth(d.getMonth() + n);
+  _amMonth = localISO(d).slice(0, 7); renderAM();
+}
+function renderAM() {
+  const box = document.getElementById('amBox'); if (!box) return;
+  const [y, m] = _amMonth.split('-');
+  const head = `<div class="am-head">
+      ${_amSid != null ? `<button class="am-back" onclick="_amSid=null;renderAM()">‹ 전체</button>` : ''}
+      <div class="am-title">${_amSid != null ? nbEsc(((db.students || []).find(x => x.id == _amSid) || {}).name || '') + ' · ' : ''}결석·보강</div>
+      <button class="am-x" onclick="closeAM()">✕</button></div>
+    <div class="am-mon"><button onclick="amShiftMonth(-1)">‹</button><b>${y}년 ${+m}월</b><button onclick="amShiftMonth(1)">›</button></div>`;
+  box.innerHTML = head + (_amSid != null ? amStudentHtml(_amSid) : amTableHtml());
+}
+function amTableHtml() {
+  const owner = !_mumTeacher;
+  let rows = (db.students || []).filter(s => isEnrolled(s) || amCounts(s.id, _amMonth).abs).map(s => ({ s, c: amCounts(s.id, _amMonth) }));
+  const tot = rows.reduce((a, r) => (a.abs += r.c.abs, a.done += r.c.done, a), { abs: 0, done: 0 });
+  if (_amOnlyAbs) rows = rows.filter(r => r.c.abs);
+  rows.sort((a, b) => b.c.left - a.c.left || b.c.abs - a.c.abs || a.s.name.localeCompare(b.s.name, 'ko'));
+  const shareCnt = rows.filter(r => (r.s.absShare || {})[_amMonth]).length;
+  return `<div class="am-sum">결석 <b>${tot.abs}</b> · 보강 완료 <b>${tot.done}</b> · 보강 남음 <b class="${tot.abs - tot.done ? 'am-red' : ''}">${tot.abs - tot.done}</b></div>
+    <div class="am-tools">
+      <label><input type="checkbox" ${_amOnlyAbs ? 'checked' : ''} onchange="_amOnlyAbs=this.checked;renderAM()"> 결석 있는 아이만</label>
+      ${owner && rows.length ? `<button class="btn btn-ghost btn-sm" onclick="amShareAll(${shareCnt < rows.length})">${shareCnt < rows.length ? '학부모에게 모두 보이기' : '학부모에게 모두 숨기기'}</button>` : ''}
+    </div>
+    ${rows.length ? `<table class="am-tbl"><thead><tr><th>이름</th><th>결석</th><th>보강 완료</th><th>남음</th>${owner ? '<th>학부모에게<br>보이기</th>' : ''}</tr></thead><tbody>
+      ${rows.map(({ s, c }) => `<tr onclick="openAM(${s.id})">
+        <td class="am-nm">${nbEsc(s.name)}${s.status ? ` <small>${s.status === 'pause' ? '휴원' : '퇴원'}</small>` : ''}</td>
+        <td>${c.abs}</td><td>${c.done}</td><td class="${c.left ? 'am-red' : ''}">${c.left}</td>
+        ${owner ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${(s.absShare || {})[_amMonth] ? 'checked' : ''} onchange="amShare(${s.id},this.checked)"></td>` : ''}
+      </tr>`).join('')}</tbody></table>`
+      : `<div class="am-empty">${_amOnlyAbs ? '이번 달 결석한 아이가 없어요' : '학생이 없어요'}</div>`}
+    <div class="am-note">이름을 누르면 날짜별로 보고 고칠 수 있어요.${owner ? '<br>‘학부모에게 보이기’를 켜면 학부모 화면에 그 달 결석·보강 <b>횟수만</b> 보여요.' : ''}</div>`;
+}
+function amStudentHtml(sid) {
+  const s = (db.students || []).find(x => x.id == sid); if (!s) return '';
+  const l = amAbsList(sid, _amMonth), c = amCounts(sid, _amMonth);
+  const share = (s.absShare || {})[_amMonth];
+  return `<div class="am-sum">결석 <b>${c.abs}</b> · 보강 완료 <b>${c.done}</b> · 보강 남음 <b class="${c.left ? 'am-red' : ''}">${c.left}</b></div>
+    ${l.length ? `<div class="am-list">${l.map(({ date, rec }) => {
+      const mk = rec.mk && rec.mk.d ? rec.mk : null;
+      return `<div class="am-row${mk ? ' done' : ''}">
+        <div class="am-d"><b>${amMd(date)}</b> 결석</div>
+        ${mk ? `<div class="am-mk">보강 완료 · ${amMd(mk.d)} ${mk.t === 'reg' ? '수업 때 같이 함' : '따로 보강'}${mk.auto ? ' <small>(피드백 저장으로 자동)</small>' : ''}</div>
+                <div class="am-btns"><button class="am-b" onclick="amClearMk(${sid},'${date}')">보강 취소</button></div>`
+             : `<div class="am-btns"><button class="am-b" onclick="amPresentPop(${sid},'${date}')">출석으로 바꾸기</button>
+                <button class="am-b am-b-mk" onclick="amMkPop(${sid},'${date}')">보강 완료 ✓</button></div>`}
+      </div>`; }).join('')}</div>`
+      : `<div class="am-empty">이 달에는 결석이 없어요</div>`}
+    ${!_mumTeacher ? `<label class="am-share"><input type="checkbox" ${share ? 'checked' : ''} onchange="amShare(${sid},this.checked)"> 학부모 화면에 ${+_amMonth.slice(5)}월 결석·보강 횟수 보이기</label>` : ''}
+    <div class="am-note">출석 체크를 깜빡해서 결석으로 잘못 찍힌 날은 ‘출석으로 바꾸기’를 눌러 주세요.</div>`;
+}
+/* 작은 선택 창 */
+function amPop(html) {
+  document.getElementById('amPop')?.remove();
+  const p = document.createElement('div'); p.id = 'amPop'; p.className = 'am-ov am-ov2';
+  p.innerHTML = `<div class="am-box am-box2">${html}</div>`;
+  p.addEventListener('click', e => { if (e.target === p) p.remove(); });
+  document.body.appendChild(p);
+}
+function amPresentPop(sid, date) {
+  const s = (db.students || []).find(x => x.id == sid);
+  const t = ((s && s.schedule || {})[AM_DOW[new Date(date + 'T00:00:00').getDay()]] || {}).time || '';
+  amPop(`<div class="am-title">${amMd(date)} 출석으로 바꾸기</div>
+    <div class="am-note" style="margin:8px 0 10px">등원 시간 (모르면 수업 시간 그대로 두세요)</div>
+    <input type="time" id="amTime" class="am-inp" value="${t}">
+    <div class="am-pbtns"><button class="am-b" onclick="document.getElementById('amPop').remove()">취소</button>
+    <button class="am-b am-b-mk" onclick="amSetPresent(${sid},'${date}',document.getElementById('amTime').value)">출석으로 저장</button></div>`);
+}
+function amSetPresent(sid, date, time) {
+  if (!time) { showToast('등원 시간을 넣어 주세요'); return; }
+  const rec = (attDB[date] || {})[sid]; if (!rec) return;
+  rec.absent = false; rec.inTime = time; delete rec.mk;
+  saveAtt(); amAfter(sid);
+  showToast(`${amMd(date)} 출석으로 바꿨어요`);
+}
+function amMkPop(sid, date) {
+  const today = todayISO();
+  amPop(`<div class="am-title">${amMd(date)} 결석 → 보강 완료</div>
+    <div class="am-seg"><label><input type="radio" name="amT" value="sep" checked> 따로 보강한 날</label>
+    <label><input type="radio" name="amT" value="reg"> 정규 수업 때 같이 함</label></div>
+    <div class="am-note" style="margin:8px 0 6px">보강한 날짜</div>
+    <input type="date" id="amMkDate" class="am-inp" value="${today < date ? date : today}" min="${date}">
+    <div class="am-pbtns"><button class="am-b" onclick="document.getElementById('amPop').remove()">취소</button>
+    <button class="am-b am-b-mk" onclick="amSaveMk(${sid},'${date}',(document.querySelector('input[name=amT]:checked')||{}).value,document.getElementById('amMkDate').value)">보강 완료 저장</button></div>`);
+}
+function amSaveMk(sid, date, t, d) {
+  if (!d) { showToast('보강한 날짜를 골라 주세요'); return; }
+  if (d < date) { showToast('결석한 날보다 앞선 날짜예요'); return; }
+  const rec = (attDB[date] || {})[sid]; if (!rec) return;
+  rec.mk = { d, t: t === 'reg' ? 'reg' : 'sep' };
+  saveAtt(); amAfter(sid);
+  showToast('보강 완료로 저장했어요');
+}
+function amClearMk(sid, date) {
+  const rec = (attDB[date] || {})[sid]; if (!rec || !rec.mk) return;
+  if (!confirm(`${amMd(date)} 결석의 보강 완료 표시를 지울까요?`)) return;
+  delete rec.mk; saveAtt(); amAfter(sid);
+  showToast('보강 완료 표시를 지웠어요');
+}
+function amAfter(sid) {
+  document.getElementById('amPop')?.remove();
+  amPvSync(sid);
+  renderAM();
+  try { if (document.getElementById('attendance')?.classList.contains('active')) renderAttList(); } catch(e) {}
+}
+/* 보강으로 넣은 날 피드백을 저장하면 — 아직 보강 안 된 가장 오래된 결석(두 달 안)에 자동으로 보강 완료 */
+function amAutoLink(sid, date) {
+  if (!nbIsMakeup(sid, date)) return;
+  const all = amAbsList(sid);
+  if (all.some(x => x.rec.mk && x.rec.mk.d === date)) return;   // 이 날 보강은 이미 연결됨
+  const c = new Date(date + 'T00:00:00'); c.setDate(c.getDate() - 62); const cut = localISO(c);
+  const t = all.find(x => x.date < date && x.date >= cut && !(x.rec.mk && x.rec.mk.d));
+  if (!t) return;
+  t.rec.mk = { d: date, t: 'sep', auto: 1 };
+  saveAtt(); amPvSync(sid);
+  setTimeout(() => showToast(`보강 완료 — ${amMd(t.date)} 결석과 연결했어요 (출석부 › 결석·보강에서 고칠 수 있어요)`, 4000), 2700);
+}
+/* 학부모에게 월 결산 보이기 (원장님) */
+function amShare(sid, on) {
+  if (_mumTeacher) return;
+  const s = (db.students || []).find(x => x.id == sid); if (!s) return;
+  s.absShare = { ...(s.absShare || {}) };
+  if (on) s.absShare[_amMonth] = true; else delete s.absShare[_amMonth];
+  // 1년 지난 표시는 정리
+  const c = new Date(); c.setFullYear(c.getFullYear() - 1); const cut = localISO(c).slice(0, 7);
+  Object.keys(s.absShare).forEach(k => { if (k < cut) delete s.absShare[k]; });
+  if (!Object.keys(s.absShare).length) s.absShare = null;
+  saveDB(); amPvSync(sid); renderAM();
+  showToast(on ? (s.pvToken ? `${s.name} — 학부모 화면에 ${+_amMonth.slice(5)}월 결석·보강을 보여요` : `${s.name} — 켰어요. 학부모 링크를 만들면 보여요`) : `${s.name} — 학부모 화면에서 숨겼어요`);
+}
+function amShareAll(on) {
+  if (_mumTeacher) return;
+  let rows = (db.students || []).filter(s => isEnrolled(s) || amCounts(s.id, _amMonth).abs);
+  if (_amOnlyAbs) rows = rows.filter(s => amCounts(s.id, _amMonth).abs);
+  if (!rows.length || !confirm(`${rows.length}명 모두 학부모 화면에 ${+_amMonth.slice(5)}월 결석·보강을 ${on ? '보일까요' : '숨길까요'}?`)) return;
+  rows.forEach(s => {
+    s.absShare = { ...(s.absShare || {}) };
+    if (on) s.absShare[_amMonth] = true; else delete s.absShare[_amMonth];
+    if (!Object.keys(s.absShare).length) s.absShare = null;
+  });
+  saveDB(); rows.forEach(s => amPvSync(s.id)); renderAM();
+  showToast(on ? '모두 보이게 했어요' : '모두 숨겼어요');
+}
+/* 학부모 칸에는 켜 둔 달의 숫자(결석·보강 완료)만 — 날짜·메모는 안 보냄 */
+function amPvSync(sid) {
+  const s = (db.students || []).find(x => x.id == sid);
+  if (!s || !s.pvToken || !_fdb || !_staffReady) return;
+  _fdb.ref('pv/' + s.pvToken + '/am').set(amPvData(s)).catch(e => console.warn('학부모 칸 저장 오류:', e));
+}
+function amPvData(s) {
+  const am = {};
+  Object.keys((s && s.absShare) || {}).forEach(m => { if (s.absShare[m]) { const c = amCounts(s.id, m); am[m] = { abs: c.abs, done: c.done }; } });
+  return Object.keys(am).length ? am : null;
 }
 
 /* ═══════════════════════════════════
@@ -8605,6 +8836,7 @@ function nbSave(silent) {
   }
   pushRV();
   pvSyncDay(sid, date);
+  if (has || anyTask || +d.stars > 0) { try { amAutoLink(sid, date); } catch(e) { console.warn('보강 자동 연결 오류:', e); } }
   d.dirty = false;
   nbLocalSave(true);
   nbRenderList();
@@ -9321,6 +9553,7 @@ function pTodayFeedbackHtml(s, today) {
 
 /* ── 학부모가 보낸 메시지: 실시간 (예전엔 로그인할 때 한 번만 읽어서 '확인했습니다'가 안 바뀌었음) ── */
 let _pMsgRef = null, _pMsgCb = null, _pMsgLast = null;
+var _pAm = null;   // 원장님이 보이기로 한 달의 결석·보강 횟수 { 'YYYY-MM': { abs, done } }
 function pWatchMsgs(s) {
   if (_pToken) { pRenderMyMsgs(_pMsgLast); return; }   // 링크로 들어온 학부모는 내 칸(pv)에 같이 옴
   pStopWatchMsgs();
@@ -9914,6 +10147,18 @@ function pRenderHistory(s) {
   if (all.length) renderPRvCardList(selM);
 }
 
+/* 결석·보강 월 결산 — 원장님이 켠 가장 최근 달 하나 (지난달까지) */
+function pAmHtml() {
+  const am = _pAm || {};
+  const c = new Date(); c.setDate(1); c.setMonth(c.getMonth() - 1); const prev = localISO(c).slice(0, 7);
+  const m = Object.keys(am).filter(k => k >= prev && am[k]).sort().pop();
+  if (!m) return '';
+  const a = +am[m].abs || 0, d = Math.min(+am[m].done || 0, a);
+  return `<div class="ph-card"><h3>${+m.slice(5)}월 결석·보강</h3>
+    <div class="ph-row"><span style="width:74px">결석</span><b>${a}회</b></div>
+    ${a ? `<div class="ph-row"><span style="width:74px">보강 완료</span><b>${d}회${a - d ? ` <small>(남은 보강 ${a - d}회)</small>` : ''}</b></div>` : `<div class="ph-row"><b>결석 없이 잘 다녔어요 👏</b></div>`}
+  </div>`;
+}
 /* ── 오늘 탭 ── */
 function hwRecEngOf(s, today) { const x = (hwDB[today] || {})[s.id] || {}; return x.eng || null; }
 function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
@@ -10020,6 +10265,8 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
       </div>
       ${attRateHtml}
     </div>` : ''}
+
+    ${pAmHtml()}
 
     <!-- 설정 -->
     <div class="ph-card ph-set">
@@ -10660,6 +10907,7 @@ function applyPv(v) {
   hwDB = {}; Object.entries(v.hw || {}).forEach(([d, x]) => { if (x) hwDB[d] = { [st.id]: x }; });
   rvDB = {}; Object.entries(v.rv || {}).forEach(([d, x]) => { if (x) rvDB[d] = { [st.id]: x }; });
   _pMsgLast = v.msgs || null;
+  _pAm = v.am || null;
   _pAck = v.ack || {};
   const pvEl = document.getElementById('parentView');
   if (!pvEl || !pvEl.classList.contains('active') || !_pStudent || String(_pStudent.id) !== String(st.id)) enterParentDash(st);
@@ -10747,7 +10995,7 @@ function pvFullSync(s) {
   const hw = {}, rv = {};
   Object.keys(hwDB || {}).forEach(d => { const x = pvDay(hwDB, d, s.id); if (x) hw[d] = x; });
   Object.keys(rvDB || {}).forEach(d => { const x = pvDay(rvDB, d, s.id); if (x) rv[d] = x; });
-  return _fdb.ref('pv/' + s.pvToken).update(pvClean({ s: pvPubStudent(s), hw: Object.keys(hw).length ? hw : null, rv: Object.keys(rv).length ? rv : null, at: Date.now() }));
+  return _fdb.ref('pv/' + s.pvToken).update(pvClean({ s: pvPubStudent(s), hw: Object.keys(hw).length ? hw : null, rv: Object.keys(rv).length ? rv : null, am: amPvData(s), at: Date.now() }));
 }
 let _pvAllTimer = null;
 function pvFullSyncAll() {   // 보관 기간 정리 뒤 — 몰아서 한 번
