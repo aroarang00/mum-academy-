@@ -2958,6 +2958,63 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 .am-inp{width:100%;padding:8px;border:1.5px solid #3D4F7C;border-radius:8px;font:inherit;font-size:14px;text-align:center;box-sizing:border-box}
 .am-pbtns{display:flex;gap:8px;margin-top:14px}
 .am-pbtns .am-b{flex:1;padding:10px}
+/* ══ 수업 피드백·모아보기 휴대폰 화면 (12-10) — 목록 화면 ↔ 입력 화면 ══ */
+.nb-mbar,.nb-dock,.nb-pos-b{display:none}
+#nb .nb-empty{padding:28px 16px}
+@media(max-width:1180px){.nb-pos-r{display:none}.nb-pos-b{display:inline}}
+@media(max-width:980px){
+  #nb .nb-main{grid-template-columns:minmax(0,1fr);gap:12px}
+  #nb .nb-preview{grid-column:1;scroll-margin-top:calc(var(--hh) + 60px)}
+  /* 아이 목록: 상자 안 스크롤(벽) 없이 화면 전체로 스크롤 */
+  #nb .nb-list{position:static;max-height:none;padding:14px}
+  #nb #nbStudents{max-height:none;overflow:visible;gap:0}
+  #nb #nbStudents li+li{border-top:1px solid var(--bd)}
+  #nb #nbStudents button{min-height:58px;padding:10px 6px;border-radius:8px}
+  #nb #nbStudents b{font-size:16px}
+  #nb #nbStudents button[aria-current=true]{background:none}
+  /* 아이를 고르기 전: 목록만 */
+  #nb:not(.nb-has) .nb-editor,#nb:not(.nb-has) .nb-preview{display:none}
+  /* 고른 뒤: 입력 + 완성 문자만 */
+  #nb.nb-has .nb-head,#nb.nb-has .nb-list{display:none}
+  #nb.nb-has .nb-editor>h2,#nb.nb-has .nb-acts{display:none}
+  #nb.nb-has .nb-mbar{display:flex;align-items:center;gap:10px;position:sticky;top:var(--hh);z-index:90;
+    margin:-16px -14px 12px;padding:8px 14px;background:var(--sf);border-bottom:3px solid var(--pen)}
+  .nb-mbar b{flex:1;font-size:18px;font-weight:800;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nb-mback{border:1px solid var(--bd);background:var(--bg);border-radius:12px;padding:8px 14px 8px 10px;min-height:42px;font-weight:700;color:var(--t2);white-space:nowrap}
+  #nb.nb-has .nb-dock{display:flex;gap:8px;position:fixed;left:var(--sw);right:0;bottom:0;z-index:290;
+    padding:10px 14px max(10px,env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--bd)}
+  .nb-dock .nb-btn{flex:1 1 auto;padding:11px 8px;font-size:14px;white-space:nowrap}
+  .nb-dock .nb-btn.pen{flex-grow:2}
+  #nb .nb-chat{min-height:0}
+  #nb.nb-has{padding-bottom:76px}
+  /* 글 쓰는 동안(키보드가 떠 있을 때)은 아래 버튼을 치워 글칸을 가리지 않게 */
+  #nb:has(.nb-editor input:not([type=checkbox]):not([type=file]):focus,.nb-editor textarea:focus) .nb-dock{display:none}
+  body:has(#nb.active.nb-has) #_toast{bottom:160px}
+}
+@media(min-width:681px) and (max-width:980px){#nb.nb-has .nb-mbar{margin:-24px -26px 12px;padding:8px 26px}}
+@media(max-width:680px){
+  #nb.nb-has .nb-dock{left:0;padding-bottom:10px;bottom:calc(59px + max(14px,env(safe-area-inset-bottom)))}
+  /* 제목 줄: 과목 → 날짜 → 모아보기 두 개 나란히 */
+  .nb-head{gap:10px;padding-bottom:12px;margin-bottom:12px}
+  #nb .nb-head-r{width:100%;gap:8px}
+  #nb .nb-tabs{flex:1 1 100%}
+  #nb .nb-tabs button{flex:1;padding:9px 6px;white-space:nowrap}
+  #nb .nb-date{flex:1 1 100%;order:2}
+  #nb .nb-date input{flex:1}
+  #nb .nb-head-r>.nb-btn{flex:1 1 0;order:3;padding:8px 6px;white-space:nowrap}
+  /* 모아보기: 이름+과목 한 줄 / 기간 한 줄 / 날짜 한 줄 */
+  #fh .nb-sub,#jr .nb-sub{display:none}
+  #fh .nb-head>div,#jr .nb-head>div{width:100%}
+  #fh .nb-head-r>.nb-btn,#jr .nb-head-r>.nb-btn{flex:1 1 0;white-space:nowrap;padding:8px 6px}
+  #fh .jr-bar,#jr .jr-bar{gap:8px}
+  #fh .jr-bar>input.nb-inp,#jr .jr-bar>input.nb-inp{flex:1 1 110px;min-width:0}
+  #fh .jr-bar>.nb-filters,#jr .jr-bar>.nb-filters{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+  #fh .jr-bar>.nb-filters[aria-label=기간],#jr .jr-bar>.nb-filters[aria-label=기간],#jr .jr-bar>.nb-filters:last-child,#fh .fh-day{flex:1 1 100%}
+  #fh .jr-bar .nb-chip,#jr .jr-bar .nb-chip{padding:6px 10px;min-height:38px;white-space:nowrap}
+  #fh [aria-label=기간] .nb-chip,#jr [aria-label=기간] .nb-chip,#jr .jr-bar>.nb-filters:last-child .nb-chip{flex:1 1 auto}
+  #fh .fh-day .nb-inp{flex:1 1 auto;min-height:40px}
+  #fh .fh-day .nb-chip{min-width:48px;font-size:16px}
+}
 
 </style>
 <!-- 앱 아이콘 -->
@@ -3621,7 +3678,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="nb-head">
           <div>
             <div class="nb-title"><span id="nbTitleAcad">영어</span> 수업 피드백</div>
-            <div class="nb-sub">아이를 선택하고 버튼으로 채우면, 학부모님께 보낼 문자가 오른쪽에 만들어져요</div>
+            <div class="nb-sub">아이를 선택하고 버튼으로 채우면, 학부모님께 보낼 문자가 <span class="nb-pos-r">오른쪽에</span><span class="nb-pos-b">아래에</span> 만들어져요</div>
           </div>
           <div class="nb-head-r">
             <button class="nb-btn soft sm" onclick="openFH()">피드백 모아보기</button>
@@ -3635,6 +3692,11 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
               <button class="nb-btn soft sm" onclick="nbSetDate(todayISO())">오늘</button>
             </div>
           </div>
+        </div>
+        <!-- 휴대폰: 아이를 고르면 목록 대신 이 줄 + 입력 화면 -->
+        <div class="nb-mbar">
+          <button type="button" class="nb-mback" onclick="nbBackToList()">‹ 목록</button>
+          <b id="nbMName"></b><span class="nb-tag" id="nbMTag"></span>
         </div>
         <div class="nb-main">
           <aside class="nb-card nb-list" aria-label="아이 목록">
@@ -3660,6 +3722,12 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
               <p class="nb-note">저장하면 학부모 페이지에 바로 보여요. 복사한 문자는 카톡에 붙여 넣어 보내세요.</p>
             </div>
           </aside>
+        </div>
+        <!-- 휴대폰: 화면 아래 고정 버튼 -->
+        <div class="nb-dock">
+          <button type="button" class="nb-btn soft" onclick="document.querySelector('#nb .nb-preview').scrollIntoView({behavior:'smooth',block:'start'})">문자 보기</button>
+          <button type="button" class="nb-btn soft" onclick="nbSave()">저장</button>
+          <button type="button" class="nb-btn pen" onclick="nbSaveCopy()">저장하고 복사</button>
         </div>
       </div>
 
@@ -8258,6 +8326,7 @@ function openNB(acad, navEl) {
   document.getElementById('snt-hw')?.classList.add('on');
   const nav = navEl || document.getElementById(acad === 'kor' ? 'nl-rv-kor' : 'nl-hw');
   nav?.classList.add('on');
+  if (nbNarrow()) _nbSid = null;   // 휴대폰에서는 언제나 아이 목록부터
   nbSetAcad(acad || 'eng');
 }
 function nbSetAcad(acad) {
@@ -8380,6 +8449,7 @@ function nbSetMakeup(on) {
   showToast(on ? `${s.name} — 오늘 보강으로 넣었어요` : `${s.name} — 보강에서 뺐어요`);
 }
 function nbRenderList() {
+  nbMbarSync();
   const ul = document.getElementById('nbStudents');
   if (!ul) return;
   const q = (document.getElementById('nbQ')?.value || '').trim();
@@ -8434,9 +8504,37 @@ function nbNoticeAckFill() {
 function nbPick(id) {
   const s = (db.students || []).find(x => String(x.id) === String(id));
   if (!s) return;
+  const wasOpen = _nbSid != null;
   _nbSid = s.id; _nbPastN = 5;
   nbRenderList(); nbRenderEditor(); nbNoticeAckFill();
-  if (innerWidth <= 760) document.getElementById('nbEditor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (nbNarrow()) {   // 휴대폰: 목록 → 입력 화면. 뒤로 가기(버튼·밀기)로 목록에 돌아오게
+    if (!wasOpen) { _nbListY = scrollY; try { history.pushState({ nb: 1 }, ''); } catch (e) {} }
+    window.scrollTo(0, 0);
+  }
+}
+/* 휴대폰·작은 화면 — CSS @media(max-width:980px)와 같은 기준 */
+function nbNarrow() { return matchMedia('(max-width:980px)').matches; }
+let _nbListY = 0;
+function nbCloseEditor() {
+  if (_nbSid == null) return;
+  _nbSid = null;
+  nbRenderList(); nbRenderEditor();
+  window.scrollTo(0, _nbListY);
+}
+function nbBackToList() {
+  if (history.state && history.state.nb) history.back();   // popstate 에서 닫음
+  else nbCloseEditor();
+}
+window.addEventListener('popstate', () => {
+  if (nbNarrow() && document.getElementById('nb')?.classList.contains('active')) nbCloseEditor();
+});
+/* 휴대폰 입력 화면 맨 위 줄 — 아이 이름 + 상태 */
+function nbMbarSync() {
+  const s = (db.students || []).find(x => x.id == _nbSid), tag = document.getElementById('nbMTag');
+  if (!s || !tag) return;
+  document.getElementById('nbMName').textContent = stuName(s);
+  const [cls, lbl] = nbStatus(s.id, _nbAcad);
+  tag.className = 'nb-tag ' + cls; tag.textContent = lbl;
 }
 
 /* ── 가운데: 입력 카드 ── */
@@ -8464,6 +8562,8 @@ function nbRenderEditor() {
   const ed = document.getElementById('nbEditor');
   if (!ed) return;
   const s = (db.students || []).find(x => x.id == _nbSid);
+  document.getElementById('nb')?.classList.toggle('nb-has', !!s);
+  nbMbarSync();
   if (!s) {
     ed.innerHTML = `<div class="nb-empty"><h2>아이를 선택해 주세요</h2><p><span>목록에서 이름을 누르면</span><span>그 아이 피드백 카드가 열려요.</span></p></div>`;
     nbRenderPreview(); return;
