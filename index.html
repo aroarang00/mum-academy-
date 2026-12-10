@@ -2497,10 +2497,22 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .msg-panel-foot{flex-shrink:0;display:flex;gap:8px;padding:8px 16px;border-bottom:1px solid var(--bd)}
 .msg-panel-foot button{padding:7px 12px;border-radius:8px;border:1px solid var(--bd);
   background:#fff;font-size:12px;cursor:pointer;font-family:inherit;color:var(--t2)}
+.msg-panel-foot button.del{background:#E53935;border-color:#E53935;color:#fff;font-weight:700}
+.msg-panel-foot button:disabled{opacity:.4;cursor:default}
+/* 메시지 한 통 = 상자 하나 (왼쪽: 날짜·고르는 칸 / 오른쪽: 내용) */
+.msg-card{display:flex;background:#fff;border:1.5px solid #CFC9BB;border-radius:12px;margin-bottom:14px;overflow:hidden;box-shadow:0 2px 6px rgba(60,48,36,.10)}
+.msg-card.new{border-color:#E8B800}
+.msg-card.picked{border-color:#E53935;box-shadow:0 0 0 1.5px #E53935}
+.msg-side{flex:0 0 62px;display:flex;flex-direction:column;align-items:center;padding:12px 4px;background:#F3F0E8;border-right:1.5px solid #CFC9BB;cursor:pointer;text-align:center}
+.msg-card.new .msg-side{background:#FFF3B0;border-right-color:#E8B800}
+.msg-card.picked .msg-side{background:#FDE7E6;border-right-color:#E53935}
+.msg-side b{font-size:14px;font-weight:800;color:#3C3024;line-height:1.3}
+.msg-side span{font-size:11px;color:#6B6252;line-height:1.45}
+.msg-side input{width:22px;height:22px;margin:9px 0 0;accent-color:#E53935;cursor:pointer}
+.msg-main{flex:1;min-width:0;padding:12px 14px}
+.msg-main .msg-old-preview,.msg-main .msg-old-full,.msg-main .msg-new-text{font-size:13px;color:#3C3024;overflow-wrap:anywhere}
 .msg-sec-lbl{font-size:11px;font-weight:800;color:var(--t4);letter-spacing:.05em;
   margin:0 0 10px;text-transform:uppercase}
-.msg-new-card{background:#FFFCE0;border-left:4px solid #FFD600;border-radius:8px;
-  padding:12px 14px;margin-bottom:10px}
 .msg-new-top{display:flex;align-items:baseline;gap:7px;margin-bottom:5px}
 .msg-new-name{font-size:13px;font-weight:800;color:#3C3024}
 .msg-new-time{font-size:10.5px;color:#8B7000}
@@ -2509,10 +2521,8 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .msg-new-btns button{flex:1;padding:7px;border-radius:7px;font-size:11.5px;
   font-weight:700;cursor:pointer;font-family:inherit;border:none}
 .msg-btn-reply{background:#3D4F7C;color:#fff}
-.msg-btn-read{background:#fff;border:1px solid #D8C98A;color:#8B7000}
-.msg-old-item{border:0.5px solid #E8E8E6;border-radius:8px;padding:10px 12px;
-  margin-bottom:8px;background:#fff;cursor:pointer;opacity:.72;transition:opacity .15s}
-.msg-old-item:hover,.msg-old-item.expanded{opacity:1}
+.msg-new-btns .msg-btn-read{background:#fff;border:1.5px solid #D8C98A;color:#8B7000}
+.msg-old-item{cursor:pointer}
 .msg-old-top{display:flex;align-items:baseline;gap:6px}
 .msg-old-name{font-size:12.5px;font-weight:700;color:var(--t2)}
 .msg-old-time{font-size:10px;color:var(--t4)}
@@ -5247,7 +5257,7 @@ const SG_DEFAULTS = [
   ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n4. 위쪽 [결석·보강]에서 달마다 결석·보강 횟수를 보고, 지난 결석을 출석으로 바꾸거나 보강 완료를 체크해요.\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
   ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 학부모 메시지·선생님 방 새 글 알림: 선생님 방 [🔕 알림 켜기] (아이폰은 mumacademy.kr/?staff 를 홈 화면에 추가한 아이콘에서).\n· 학부모님 피드백에 보이는 선생님 이름: 설정 > 학원 정보의 [영어/국어 담당 선생님]이 먼저, 비어 있으면 선생님 방 [내 이름 정하기] 이름.'],
   ['sg_jr', 'all', '수업 일지 확인', '· 수업 일지는 학부모에게 보이지 않아요. 선생님끼리 수업 내용을 남기는 곳이에요.\n· 다른 선생님이 쓴 일지는 읽고 [확인 ✓]를 눌러 주세요. 확인 안 한 일지는 배지 숫자로 떠요.'],
-  ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
+  ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 날짜 아래 네모 칸을 누르면 지울 메시지만 골라서 지울 수 있어요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
   ['sg_sn', 'all', '선생님 방', '· 원장님·선생님끼리만 보는 게시판이에요. 학부모에게는 안 보여요.\n· 아이를 골라 글을 쓰면 그 아이 이야기로 묶여요.\n· 처음 한 번 [내 이름 정하기]를 눌러 이름을 적어 주세요.'],
   ['sg_link', 'owner', '학부모 링크 보내기', '1. 학생·원비 관리 → [학부모 링크] → 아이마다 [링크 만들기] / [링크 복사].\n2. 그 아이 학부모님 카톡에만 붙여 넣어 보내요.\n· **휴원·퇴원으로 바꾸면 링크가 바로 닫혀요** (알림도 끊겨요).\n· 다시 재원으로 바꾸면 새 링크가 자동으로 만들어져요 → [링크 복사]로 다시 보내 주세요.'],
   ['sg_fee', 'owner', '원비 납부 처리', '· 학생·원비 관리 맨 위 "원비 알림"에 미납·납부일 가까운 아이가 떠요.\n· 받았으면 그 줄의 [오늘 납부 처리]를 눌러요.'],
@@ -7825,10 +7835,7 @@ const _rvModalsHtmlPlaceholder = `
     <div class="msg-panel-title">학부모 메시지<span class="msg-panel-badge zero" id="msgPanelBadge">0</span></div>
     <button class="msg-panel-x" onclick="closeMsgAlert()">×</button>
   </div>
-  <div class="msg-panel-foot">
-    <button onclick="markAllMsgRead()">모두 읽음</button>
-    <button onclick="deleteReadMsgs()">읽은 메시지 삭제</button>
-  </div>
+  <div class="msg-panel-foot" id="msgPanelFoot"></div>
   <div class="msg-panel-body" id="msgAlertList">
     <div class="msg-alert-empty">메시지가 없습니다</div>
   </div>
@@ -11959,6 +11966,7 @@ function removeRVImg(idx) {
 /* ── 관리자 메시지 알림 ── */
 let _msgData = {};
 let _msgPopupOpen = false;
+const _msgPick = new Set();
 let _msgLastCount = 0; // 이전 메시지 수 (새 메시지 감지용)
 let _msgFirstLoad = true; // 최초 로드 여부
 
@@ -12043,7 +12051,14 @@ function openMsgAlert() {
   const list  = document.getElementById('msgAlertList');
   if (!popup || !list) return;
   const esc = t => String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const fmtT = ts => { const d = new Date(tsNum(ts)); return `${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  const card = (key, m, isNew, inner) => {
+    const d = new Date(tsNum(m.ts)), on = _msgPick.has(key);
+    return `<div class="msg-card${isNew ? ' new' : ''}${on ? ' picked' : ''}">
+        <label class="msg-side"><b>${d.getMonth()+1}.${d.getDate()}</b><span>${'일월화수목금토'[d.getDay()]}요일</span><span>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span>
+          <input type="checkbox" aria-label="이 메시지 고르기"${on ? ' checked' : ''} onchange="msgPickToggle('${key}',this)"></label>
+        <div class="msg-main">${inner}</div>
+      </div>`;
+  };
 
   const msgs = Object.entries(_msgData).sort((a,b) => tsNum(b[1].ts) - tsNum(a[1].ts));
   const unread = msgs.filter(([k,m]) => !m.read);
@@ -12056,44 +12071,34 @@ function openMsgAlert() {
     // 새 메시지 (미확인)
     if (unread.length) {
       html += `<div class="msg-sec-lbl">새 메시지 ${unread.length}건</div>`;
-      html += unread.map(([key, m]) => `
-        <div class="msg-new-card">
-          <div class="msg-new-top">
-            <span class="msg-new-name">${esc(msgFrom(m))} 학부모</span>
-            <span class="msg-new-time">${fmtT(m.ts)}</span>
-          </div>
+      html += unread.map(([key, m]) => card(key, m, true, `
+          <div class="msg-new-top"><span class="msg-new-name">${esc(msgFrom(m))} 학부모</span></div>
           <div class="msg-new-text">${esc(m.msg)}</div>
           <div class="msg-new-btns">
             <button class="msg-btn-reply" onclick="openReplyPicker('${key}')">답장</button>
             <button class="msg-btn-read" onclick="readMsg('${key}')">확인</button>
-          </div>
-        </div>`).join('');
+          </div>`)).join('');
     }
     // 지난 메시지 (읽음) — 날짜별 구분 + accordion
     if (readMsgs.length) {
       html += `<div class="msg-sec-lbl" style="margin-top:18px">지난 메시지</div>`;
-      let lastDate = '';
-      readMsgs.forEach(([key, m]) => {
-        const d = new Date(tsNum(m.ts));
-        const dateStr = `${d.getMonth()+1}월 ${d.getDate()}일`;
-        if (dateStr !== lastDate) { html += `<div class="msg-date-sep">${dateStr}</div>`; lastDate = dateStr; }
+      html += readMsgs.map(([key, m]) => {
         const replyChk = (m.reply ? '<span class="msg-old-check">✓ 답장완료</span>' : '') + (m.parentHidden ? '<span class="msg-old-check" style="color:var(--t4)">학부모가 지움</span>' : '');
         const replyFull = m.reply ? `<div class="msg-old-reply">↩ ${esc(m.reply)}</div>` : '';
-        html += `
-        <div class="msg-old-item" onclick="this.classList.toggle('expanded')">
+        return card(key, m, false, `<div class="msg-old-item" onclick="this.classList.toggle('expanded')">
           <div class="msg-old-top">
-            <span class="msg-old-name">${esc(msgFrom(m))}</span>
-            <span class="msg-old-time">${fmtT(m.ts)}</span>
+            <span class="msg-old-name">${esc(msgFrom(m))} 학부모</span>
             ${replyChk}
           </div>
           <div class="msg-old-preview">${esc(m.msg)}</div>
           <div class="msg-old-full">${esc(m.msg)}${replyFull}</div>
           ${m.reply ? '' : `<div class="msg-new-btns" style="margin-top:9px"><button class="msg-btn-reply" onclick="event.stopPropagation();openReplyPicker('${key}')">답장</button></div>`}
-        </div>`;
-      });
+        </div>`);
+      }).join('');
     }
     list.innerHTML = html;
   }
+  renderMsgFoot();
 
   popup.classList.add('show');
   if (ov) ov.classList.add('show');
@@ -12106,6 +12111,43 @@ function closeMsgAlert() {
   if (popup) popup.classList.remove('show');
   if (ov) ov.classList.remove('show');
   _msgPopupOpen = false;
+  _msgPick.clear();
+}
+
+/* ── 메시지 골라서 지우기 ── _msgPick: 고른 메시지들. 하나라도 고르면 위쪽 버튼이 [취소·전체 선택·삭제]로 바뀜 */
+function renderMsgFoot() {
+  const foot = document.getElementById('msgPanelFoot');
+  if (!foot) return;
+  [..._msgPick].forEach(k => { if (!_msgData[k]) _msgPick.delete(k); });
+  const n = _msgPick.size;
+  foot.innerHTML = n ? `<button onclick="msgPickEnd()">취소</button>
+    <button onclick="msgPickAll()">전체 선택</button>
+    <button class="del" style="margin-left:auto" onclick="deletePickedMsgs()">${n}개 삭제</button>`
+    : `<button onclick="markAllMsgRead()">모두 읽음</button>
+    <button onclick="deleteReadMsgs()">읽은 메시지 삭제</button>`;
+}
+function msgPickEnd() { _msgPick.clear(); openMsgAlert(); }
+function msgPickAll() { Object.keys(_msgData).forEach(k => _msgPick.add(k)); openMsgAlert(); }
+function msgPickToggle(key, inp) {
+  if (inp.checked) _msgPick.add(key); else _msgPick.delete(key);
+  inp.closest('.msg-card')?.classList.toggle('picked', inp.checked);
+  renderMsgFoot();
+}
+async function deletePickedMsgs() {
+  if (!_fdb) return;
+  const keys = [..._msgPick].filter(k => _msgData[k]);
+  if (!keys.length) return;
+  const noReply = keys.filter(k => !_msgData[k].reply).length;
+  if (!confirm(`고른 메시지 ${keys.length}개를 삭제할까요?${noReply ? `\n(아직 답장 안 한 메시지 ${noReply}개 포함)` : ''}\n\n지우면 되돌릴 수 없어요.`)) return;
+  const updates = {};
+  keys.forEach(k => { updates[`messages/${k}`] = null; });   // 학부모 화면 사본은 그대로
+  try { await _fdb.ref().update(updates); }
+  catch(e) { showToast('삭제하지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  keys.forEach(k => { delete _msgData[k]; });
+  _msgPick.clear();
+  updateMsgBadge();
+  openMsgAlert();
+  showToast(`메시지 ${keys.length}개를 삭제했어요`);
 }
 
 /* 메시지 클릭 시 읽음 처리 + 학부모에게 확인 표시 */
