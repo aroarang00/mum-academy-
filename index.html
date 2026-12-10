@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-10.7">
+<meta name="app-ver" content="2026-12-10.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2853,21 +2853,45 @@ tr.sched-off .sEndTd{opacity:.35}
 .jr-item:not(.open) .jr-text{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .jr-more{display:none;border:0;background:none;padding:6px 0;min-height:36px;margin:2px 0 -4px;font:inherit;font-size:13px;font-weight:700;color:#3D4F7C;cursor:pointer;text-align:left}
 .jr-item.long .jr-more{display:block}
-/* 피드백 모아보기 — 접어 두고 누르면 펼침 */
-#fh .fh-grid{align-items:start;grid-auto-flow:row dense}
+/* 피드백 모아보기 — 카드는 요약만, 누르면 크게 보기 */
+#fh .fh-grid{align-items:start}
 #fh .fh-acts .nb-btn{padding:5px 12px;min-height:36px;font-size:13px}
 .fh-item .fh-tgl{border:0;background:none;padding:0;margin:0;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:32px}
 .fh-item .fh-tgl b{font-size:15px;color:var(--t1);flex:none}
 .fh-item .fh-tgl small{color:var(--t4);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fh-item .fh-tgl svg{width:18px;height:18px;margin-left:auto;flex:none;fill:none;stroke:var(--t4);stroke-width:2;transition:transform .15s}
-.fh-item.open .fh-tgl svg{transform:rotate(180deg)}
+.fh-item .fh-tgl svg{width:18px;height:18px;margin-left:auto;flex:none;fill:none;stroke:var(--t4);stroke-width:2}
 .fh-sum{cursor:pointer;margin-top:4px}
 .fh-st{font-size:13px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55}
 .fh-star{color:#C98A00;letter-spacing:1px;font-size:14px}
 .fh-cm{margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--t1);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.fh-item.open .fh-sum,.fh-item:not(.open) .fh-msg,.fh-item:not(.open) .fh-del{display:none !important}
-.fh-cnt{display:flex;align-items:center;gap:10px;margin:4px 2px 10px}
-.fh-cnt button{margin-left:auto}
+@media(hover:hover){#fh .fh-item:has(.fh-tgl:hover,.fh-sum:hover){border-color:#3D4F7C}}
+.fhv{position:fixed;inset:0;z-index:5000;background:rgba(20,22,30,.55);display:flex;align-items:center;justify-content:center;padding:24px;overscroll-behavior:contain}
+.fhv-box{background:var(--sf,#fff);border-radius:20px;width:min(720px,100%);max-height:min(100%,900px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #0005}
+.fhv-top{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 22px;border-bottom:1px solid var(--bd)}
+.fhv-who{flex:1;min-width:0}
+.fhv-who b{font-size:20px;color:var(--t1);display:flex;align-items:center;gap:8px}
+.fhv-who small{display:block;font-size:13px;color:var(--t3);margin-top:2px}
+.fhv button{font-family:inherit;cursor:pointer}
+.fhv-x{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--bg);font-size:18px;color:var(--t2)}
+.fhv-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#FFFBE0;padding:20px 22px}
+.fhv-msg{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.75;color:var(--t1)}
+.fhv-imgs{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.fhv-imgs img{max-width:100%;border-radius:12px;display:block;align-self:flex-start}
+.fhv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 0}
+.fhv-nav span{font-size:13px;color:var(--t3)}
+.fhv-nav button{border:0;background:none;font-size:15px;font-weight:700;color:#3D4F7C;padding:10px 12px;min-height:44px;border-radius:12px}
+.fhv-nav button:disabled{opacity:.3;cursor:default}
+.fhv-acts{display:flex;gap:8px;padding:6px 14px 14px}
+.fhv-acts .nb-btn{white-space:nowrap}
+.fhv-acts .fh-del{margin-right:auto}
+@media(max-width:680px){
+  .fhv{padding:0}
+  .fhv-box{width:100%;height:100%;max-height:none;border-radius:0}
+  .fhv-top{padding:calc(10px + env(safe-area-inset-top)) 12px 10px 18px}
+  .fhv-body{padding:18px}
+  .fhv-acts{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .fhv-acts .nb-btn:not(.fh-del){flex:1}
+}
 /* 컴퓨터 일지 보기 — 날짜는 왼쪽, 일지는 카드로 나란히 (한 줄로 길게 늘어지지 않게) */
 @media(min-width:981px){
   #jr .jr-bar>.nb-inp,#fh .jr-bar>.nb-inp{flex:1 1 160px;max-width:280px}
@@ -3714,7 +3738,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
           </div>
         </div>
         <div id="retPanel" style="display:none;margin-bottom:12px"></div>
-        <div class="fh-cnt"><div class="nb-count" id="fhCount"></div><button class="nb-btn soft sm" id="fhAllBtn" onclick="fhToggleAll()">모두 펼치기</button></div>
+        <div class="nb-count" id="fhCount" style="margin:4px 2px 10px"></div>
         <div id="fhList"></div>
       </div>
 
@@ -9224,26 +9248,79 @@ function fhDayShift(n) {
   if (v > todayISO()) { showToast('오늘보다 뒤 날짜는 없어요'); return; }
   fhPickDay(v);
 }
-/* 접기·펼치기 — _fhFlip 에는 '모두' 상태와 반대인 카드만 담음 */
-let _fhAllOpen = false, _fhFlip = new Set();
-function fhToggle(key, el) {
-  _fhFlip.has(key) ? _fhFlip.delete(key) : _fhFlip.add(key);
-  const card = el.closest('.fh-item'), open = _fhAllOpen !== _fhFlip.has(key);
-  card.classList.toggle('open', open);
-  card.querySelector('.fh-tgl').setAttribute('aria-expanded', String(open));
-  fhFit(card);
+/* 크게 보기 — 카드를 누르면 화면 위에 피드백 전체. 닫기: ✕ · 바깥 · Esc · 휴대폰 뒤로 가기 */
+let _fhKeys = [], _fhvKey = null, _fhvAt = 0, _fhvFrom = null;
+const fhKey = e => e.date + '_' + e.sid + '_' + e.acad;
+function fhvOpen(key, el) {
+  if (_fhvKey != null) return;
+  _fhvFrom = el || null; _fhvKey = key;
+  const v = document.createElement('div');
+  v.className = 'fhv'; v.id = 'fhv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', '피드백 크게 보기');
+  let downOut = false;   // 글을 끌어 고르다가 바깥에서 손을 떼도 닫히지 않게
+  v.addEventListener('pointerdown', e => { downOut = e.target === v; });
+  v.addEventListener('click', e => { if (e.target === v && downOut) fhvClose(); });
+  v.innerHTML = '<div class="fhv-box"></div>';
+  const h = document.documentElement, gap = innerWidth - h.clientWidth;
+  h.style.overflow = 'hidden'; if (gap > 0) h.style.paddingRight = gap + 'px';
+  document.body.appendChild(v);
+  fhvRender();
+  v.querySelector('.fhv-x')?.focus({ preventScroll: true });
+  try { history.pushState({ fhv: 1 }, ''); } catch (e) {}
 }
-/* 펼친 카드가 옆에 큰 빈칸을 만들지 않게 — 여러 줄을 차지하게 해서 다른 카드가 옆으로 채워짐 */
-function fhFit(card) {
-  card.style.gridRow = '';
-  const cols = getComputedStyle(card.parentNode).gridTemplateColumns.split(' ').length;
-  if (_fhAllOpen || cols < 2 || !card.classList.contains('open')) return;
-  const near = [...card.parentNode.children].filter(x => !x.classList.contains('open')).map(x => x.offsetHeight);
-  if (!near.length) return;
-  const n = Math.round(card.offsetHeight / (Math.max(...near) + 12));
-  if (n > 1) card.style.gridRow = 'span ' + Math.min(n, 8);
+function fhvRender(keep) {
+  const box = document.querySelector('#fhv .fhv-box'); if (!box) return;
+  const e = _fhKeys.find(x => fhKey(x) === _fhvKey); if (!e) return;
+  _fhvAt = _fhKeys.indexOf(e);
+  const top = keep ? (box.querySelector('.fhv-body')?.scrollTop || 0) : 0;
+  const s = (db.students || []).find(x => String(x.id) === String(e.sid)), m = nbHistMsg(e.date, e.sid, e.acad);
+  const course = s ? nbCourse(s, e.acad) : '', args = `'${e.date}','${nbEsc(e.sid)}','${e.acad}'`;
+  box.innerHTML = `<div class="fhv-top"><div class="fhv-who"><b><span class="jr-dot ${e.acad}"></span>${nbEsc(stuNameById(e.sid, '(지워진 학생)'))}</b>
+      <small>${nbDateLbl(e.date)} · ${e.acad === 'eng' ? '영어' : '국어'}${course ? ' · ' + nbEsc(course) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}${nbCopiedAt(e.date, e.sid, e.acad) ? ' · 복사함' : ''}</small></div>
+      <button type="button" class="fhv-x" onclick="fhvClose()" aria-label="닫기">✕</button></div>
+    <div class="fhv-body" tabindex="-1"><div class="fhv-msg">${nbEsc(m.text)}</div>${m.d.images.length ? `<div class="fhv-imgs">${m.d.images.map((x, i) => `<img src="${nbEsc(x.data)}" alt="테스트지 ${i + 1}" loading="lazy">`).join('')}</div>` : ''}</div>
+    <div class="fhv-nav"><button type="button" onclick="fhvStep(-1)"${_fhvAt ? '' : ' disabled'}>‹ 이전</button><span>${_fhvAt + 1} / ${_fhKeys.length}</span><button type="button" onclick="fhvStep(1)"${_fhvAt < _fhKeys.length - 1 ? '' : ' disabled'}>다음 ›</button></div>
+    <div class="fhv-acts">${_mumTeacher ? '' : `<button type="button" class="nb-btn soft fh-del" onclick="nbDeleteRecord(${args})">삭제</button>`}<button type="button" class="nb-btn soft" onclick="nbHistCopy(${args})">복사</button><button type="button" class="nb-btn soft" onclick="fhvEdit(${args})">피드백 열기</button></div>`;
+  box.querySelector('.fhv-body').scrollTop = top;
 }
-function fhToggleAll() { _fhAllOpen = !_fhAllOpen; _fhFlip.clear(); renderFH(); }
+function fhvStep(n) {
+  const e = _fhKeys[_fhvAt + n]; if (_fhvKey == null || !e) return;
+  _fhvKey = fhKey(e); fhvRender();
+  const b = document.querySelectorAll('#fhv .fhv-nav button')[n > 0 ? 1 : 0];
+  (b && !b.disabled ? b : document.querySelector('#fhv .fhv-x'))?.focus({ preventScroll: true });
+}
+/* 목록이 다시 그려질 때(다른 기기 저장·삭제) 맞추기 — 보던 것이 없어지면 그 자리 다음 것 */
+function fhvSync() {
+  if (_fhvKey == null) return;
+  if (_fhKeys.some(x => fhKey(x) === _fhvKey)) { fhvRender(true); return; }
+  if (!_fhKeys.length) { fhvClose(); return; }
+  _fhvKey = fhKey(_fhKeys[Math.min(_fhvAt, _fhKeys.length - 1)]); fhvRender();
+}
+function fhvGone() {
+  if (_fhvKey == null) return;
+  _fhvKey = null;
+  document.getElementById('fhv')?.remove();
+  document.documentElement.style.overflow = document.documentElement.style.paddingRight = '';
+  if (_fhvFrom && _fhvFrom.isConnected) _fhvFrom.focus({ preventScroll: true });
+  _fhvFrom = null;
+}
+function fhvClose() {
+  const pushed = history.state && history.state.fhv;
+  fhvGone();
+  if (pushed) history.back();
+}
+/* 뒤로 가기 기록을 먼저 치우지 않음 — 늦게 오는 popstate 가 막 연 입력 화면을 닫아 버리니까 */
+function fhvEdit(date, sid, acad) { fhvGone(); try { history.replaceState(null, ''); } catch (e) {} jrOpen(date, sid, acad); }
+window.addEventListener('popstate', fhvGone);
+document.addEventListener('keydown', e => {
+  if (_fhvKey == null) return;
+  if (e.key === 'Escape') { e.preventDefault(); fhvClose(); }
+  else if (e.key === 'ArrowLeft') fhvStep(-1);
+  else if (e.key === 'ArrowRight') fhvStep(1);
+  else if (e.key === 'Tab') {   // 창 밖으로 나가지 않게
+    const f = [...document.querySelectorAll('#fhv button:not(:disabled)')], a = document.activeElement, i = f.indexOf(a);
+    if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); }
+  }
+});
 /* 접힌 카드에 보일 요약 — 과제·테스트 줄, 별, 선생님 글 */
 function fhSummary(m) {
   const d = m.d, st = [], rest = [];
@@ -9271,7 +9348,7 @@ function renderFH() {
   const name = sid => stuNameById(sid, '(지워진 학생)');
   if (q) list = list.filter(e => name(e.sid).includes(q));
   const cnt = document.getElementById('fhCount');
-  const ab = document.getElementById('fhAllBtn'); if (ab) { ab.textContent = _fhAllOpen ? '모두 접기' : '모두 펼치기'; ab.style.display = list.length ? '' : 'none'; }
+  _fhKeys = list.slice(0, 300); fhvSync();
   if (cnt) cnt.textContent = (_fhPer === 'day' ? nbDateLbl(_fhDay) + ' · ' : '') + `피드백 ${list.length}개`;
   if (!list.length) {
     box.innerHTML = `<div class="nb-card nb-empty"><h2>저장된 피드백이 없어요</h2><p>${_fhPer === 'day' ? nbDateLbl(_fhDay) + '에 저장한 피드백이 없어요.<br>‹ › 로 다른 날을 보거나 기간을 눌러 보세요.' : '수업 피드백 화면에서 저장하면 여기에 모여요.' + (_fhPer !== 'all' ? '<br>기간을 바꿔 보세요.' : '')}</p></div>`;
@@ -9287,19 +9364,17 @@ function renderFH() {
     const s = (db.students || []).find(x => String(x.id) === String(e.sid));
     const m = nbHistMsg(e.date, e.sid, e.acad);
     const sent = nbCopiedAt(e.date, e.sid, e.acad);
-    const key = e.date + '_' + e.sid + '_' + e.acad, open = _fhAllOpen !== _fhFlip.has(key), tg = `onclick="fhToggle('${nbEsc(key)}',this)"`;
-    html += `<div class="nb-card jr-item fh-item${open ? ' open' : ''}">
-      <button type="button" class="fh-tgl" aria-expanded="${open}" ${tg}><span class="jr-dot ${e.acad}"></span><b>${nbEsc(name(e.sid))}</b>
-        <small>${e.acad === 'eng' ? '영어' : '국어'}${sent ? ' · 복사함' : ''}${s && nbCourse(s, e.acad) ? ' · ' + nbEsc(nbCourse(s, e.acad)) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}</small><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+    const key = fhKey(e), tg = `onclick="fhvOpen('${nbEsc(key)}',this)"`;
+    html += `<div class="nb-card jr-item fh-item">
+      <button type="button" class="fh-tgl" aria-haspopup="dialog" ${tg}><span class="jr-dot ${e.acad}"></span><b>${nbEsc(name(e.sid))}</b>
+        <small>${e.acad === 'eng' ? '영어' : '국어'}${sent ? ' · 복사함' : ''}${s && nbCourse(s, e.acad) ? ' · ' + nbEsc(nbCourse(s, e.acad)) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}</small><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="14 4 20 4 20 10"/><polyline points="10 20 4 20 4 14"/><path d="M20 4l-6.500 6.500M4 20l6.500-6.500"/></svg></button>
       <div class="fh-sum" ${tg}>${fhSummary(m)}</div>
-      <div class="fh-msg">${nbEsc(m.text)}</div>
-      <div class="fh-acts">${_mumTeacher ? '' : `<button class="nb-btn soft sm fh-del" style="margin-right:auto" onclick="nbDeleteRecord('${e.date}','${nbEsc(e.sid)}','${e.acad}')">삭제</button>`}
+      <div class="fh-acts">
         <button class="nb-btn soft sm" onclick="nbHistCopy('${e.date}','${nbEsc(e.sid)}','${e.acad}')">복사</button>
         <button class="nb-btn soft sm" onclick="jrOpen('${e.date}','${nbEsc(e.sid)}','${e.acad}')">피드백 열기</button></div>
     </div>`;
   });
   box.innerHTML = html + '</div></div>' + (list.length > 300 ? `<p class="nb-note">최근 300개까지 보여요. 기간이나 이름으로 좁혀 보세요.</p>` : '');
-  box.querySelectorAll('.fh-item.open').forEach(fhFit);
 }
 /* ── 기록 지우기 (원장님만) — 되돌릴 수 없음 ── */
 function nbRemoveRec(date, sid, acad) {
