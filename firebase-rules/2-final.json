@@ -33,8 +33,7 @@
       }
     },
     "parentReactions": {
-      ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()",
-      "$k": { ".write": true }
+      ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()"
     },
     "pv": {
       ".write": "auth != null && root.child('staff').child(auth.uid).exists()",

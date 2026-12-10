@@ -4,9 +4,13 @@
  */
 const { onValueWritten } = require('firebase-functions/v2/database');
 const { setGlobalOptions } = require('firebase-functions/v2');
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
+const { getDatabase } = require('firebase-admin/database');
+const { getMessaging } = require('firebase-admin/messaging');
+const { getAuth } = require('firebase-admin/auth');
+const { getStorage } = require('firebase-admin/storage');
 
-admin.initializeApp();
+initializeApp();
 setGlobalOptions({ region: 'asia-southeast1', maxInstances: 3, memory: '256MiB' });
 
 const DB = { instance: 'mum-academy-9e691-default-rtdb', region: 'asia-southeast1' };
@@ -22,17 +26,17 @@ const isRecent = date => date >= kstDate(-1) && date <= kstDate(1);   // 어제~
 
 /* 한 번만 보내기 — 이미 보냈으면 false */
 async function once(key) {
-  const r = await admin.database().ref('pushLog/' + key).transaction(v => (v ? undefined : Date.now()));
+  const r = await getDatabase().ref('pushLog/' + key).transaction(v => (v ? undefined : Date.now()));
   return r.committed;
 }
 
 async function sendTo(t, title, body, tag) {
-  const db = admin.database();
+  const db = getDatabase();
   const sn = await db.ref('pv/' + t + '/fcm').once('value');
   const subs = sn.val() || {};
   const ids = Object.keys(subs).filter(id => subs[id] && subs[id].tok);
   if (!ids.length) return 0;
-  const res = await admin.messaging().sendEachForMulticast({
+  const res = await getMessaging().sendEachForMulticast({
     tokens: ids.map(id => subs[id].tok),
     notification: { title, body },
     data: { tag: tag || 'mum' },
@@ -52,7 +56,7 @@ async function sendTo(t, title, body, tag) {
 }
 
 async function childName(t) {
-  const sn = await admin.database().ref('pv/' + t + '/s/name').once('value');
+  const sn = await getDatabase().ref('pv/' + t + '/s/name').once('value');
   return sn.val() || '우리 아이';
 }
 
@@ -108,18 +112,18 @@ const cut60 = s => { s = String(s || '').trim().replace(/\s+/g, ' '); return s.l
 const fresh = ts => !ts || Date.now() - Number(ts) < 3600 * 1000;   // 1시간 넘은 건 안 보냄 (복구·정리 때 알림 폭탄 방지)
 
 async function staffUids(except) {
-  const st = (await admin.database().ref('staff').once('value')).val() || {};
+  const st = (await getDatabase().ref('staff').once('value')).val() || {};
   return Object.keys(st).filter(u => u !== except);
 }
 async function sendToStaff(uids, title, body, tag) {
-  const db = admin.database();
+  const db = getDatabase();
   const list = [];   // [uid, id, tok]
   for (const uid of uids) {
     const subs = (await db.ref('staffFcm/' + uid).once('value')).val() || {};
     Object.keys(subs).forEach(id => { if (subs[id] && subs[id].tok) list.push([uid, id, subs[id].tok]); });
   }
   if (!list.length) return 0;
-  const res = await admin.messaging().sendEachForMulticast({
+  const res = await getMessaging().sendEachForMulticast({
     tokens: list.map(x => x[2]),
     notification: { title, body },
     data: { tag: tag || 'mum-staff' },
@@ -173,20 +177,20 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 async function mustOwner(req) {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
-  const r = (await admin.database().ref('staff/' + uid).once('value')).val();
+  const r = (await getDatabase().ref('staff/' + uid).once('value')).val();
   if (r !== 'owner') throw new HttpsError('permission-denied', '원장님만 할 수 있어요');
   return uid;
 }
 
 exports.staffList = onCall(async (req) => {
   const me = await mustOwner(req);
-  const db = admin.database();
+  const db = getDatabase();
   const [st, nm] = await Promise.all([db.ref('staff').once('value'), db.ref('staffNames').once('value')]);
   const staff = st.val() || {}, names = nm.val() || {};
   const out = [];
   for (const uid of Object.keys(staff)) {
     let email = '', last = '';
-    try { const u = await admin.auth().getUser(uid); email = u.email || ''; last = u.metadata.lastSignInTime || ''; } catch (e) { email = '(계정 없음)'; }
+    try { const u = await getAuth().getUser(uid); email = u.email || ''; last = u.metadata.lastSignInTime || ''; } catch (e) { email = '(계정 없음)'; }
     out.push({ uid, role: staff[uid], name: names[uid] || '', email, last, me: uid === me });
   }
   return { list: out };
@@ -202,19 +206,19 @@ exports.staffAdd = onCall(async (req) => {
   if (!name) throw new HttpsError('invalid-argument', '선생님 이름을 적어 주세요');
   let user, again = false;
   try {
-    user = await admin.auth().getUserByEmail(email);
+    user = await getAuth().getUserByEmail(email);
     again = true;
   } catch (e) {
     if (e.code !== 'auth/user-not-found') throw new HttpsError('internal', '계정 확인 오류: ' + e.message);
   }
-  const db = admin.database();
+  const db = getDatabase();
   if (user) {
     const r = (await db.ref('staff/' + user.uid).once('value')).val();
     if (r === 'owner') throw new HttpsError('failed-precondition', '원장님 계정이에요');
     if (r === 'teacher') throw new HttpsError('already-exists', '이미 등록된 선생님이에요');
-    await admin.auth().updateUser(user.uid, { password, disabled: false });   // 예전에 내보낸 선생님 다시 오는 경우
+    await getAuth().updateUser(user.uid, { password, disabled: false });   // 예전에 내보낸 선생님 다시 오는 경우
   } else {
-    user = await admin.auth().createUser({ email, password, disabled: false });
+    user = await getAuth().createUser({ email, password, disabled: false });
   }
   await db.ref().update({ ['staff/' + user.uid]: 'teacher', ['staffNames/' + user.uid]: name });
   return { uid: user.uid, again };
@@ -225,14 +229,14 @@ exports.staffRemove = onCall(async (req) => {
   const uid = String((req.data && req.data.uid) || '');
   if (!uid) throw new HttpsError('invalid-argument', '누구를 내보낼지 몰라요');
   if (uid === me) throw new HttpsError('failed-precondition', '나 자신은 내보낼 수 없어요');
-  const db = admin.database();
+  const db = getDatabase();
   const r = (await db.ref('staff/' + uid).once('value')).val();
   if (r === 'owner') throw new HttpsError('failed-precondition', '원장님 계정은 여기서 내보낼 수 없어요');
   await db.ref('staff/' + uid).remove();   // ← 이 순간부터 규칙상 데이터 접근 불가
   await db.ref('staffFcm/' + uid).remove().catch(() => {});   // 내보낸 선생님 폰엔 알림 안 가게
   try {
-    await admin.auth().updateUser(uid, { disabled: true });
-    await admin.auth().revokeRefreshTokens(uid);
+    await getAuth().updateUser(uid, { disabled: true });
+    await getAuth().revokeRefreshTokens(uid);
   } catch (e) {
     if (e.code !== 'auth/user-not-found') console.warn('계정 사용 중지 오류', uid, e.message);
   }
@@ -249,7 +253,7 @@ const zlib = require('zlib');
 const BACKUP_KEEP_DAYS = 30;
 
 async function doBackup(kind) {
-  const db = admin.database();
+  const db = getDatabase();
   const started = Date.now();
   try {
     const snap = await db.ref('/').once('value');
@@ -258,7 +262,7 @@ async function doBackup(kind) {
     const body = zlib.gzipSync(Buffer.from(JSON.stringify(all)));
     const stamp = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace('T', '_').replace(':', '');
     const name = `backups/${stamp}_${kind}.json.gz`;
-    const bucket = admin.storage().bucket();
+    const bucket = getStorage().bucket();
     await bucket.file(name).save(body, { contentType: 'application/gzip', resumable: false, metadata: { cacheControl: 'no-store' } });
     // 오래된 백업 정리
     const [files] = await bucket.getFiles({ prefix: 'backups/' });
@@ -282,12 +286,12 @@ async function doBackup(kind) {
 /* 피드백 사진(Storage fb/날짜/…) — 설정 '테스트지 사진' 보관 기간(개월, 0 = 계속)이 지난 날짜 폴더는 지움.
  * 데이터베이스 쪽 사진 주소는 앱이 저장할 때 같은 기준으로 지움 (pruneOldRVImages). */
 async function prunePhotos() {
-  const m = Number((await admin.database().ref('settings/retention/photo').once('value')).val() ?? 3);
+  const m = Number((await getDatabase().ref('settings/retention/photo').once('value')).val() ?? 3);
   if (!m) return 0;
   const cut = new Date(Date.now() + 9 * 3600 * 1000);
   cut.setUTCMonth(cut.getUTCMonth() - m);
   const cutS = cut.toISOString().slice(0, 10);
-  const [files] = await admin.storage().bucket().getFiles({ prefix: 'fb/' });
+  const [files] = await getStorage().bucket().getFiles({ prefix: 'fb/' });
   let n = 0;
   for (const f of files) {
     const d = (f.name.split('/')[1] || '');
