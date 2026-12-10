@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-10.1">
+<meta name="app-ver" content="2026-12-10.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2734,6 +2734,15 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .set-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .set-f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--t2)}
+.set-tch{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.set-tcol{flex:0 1 300px;min-width:min(100%,240px);border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.set-tcol h4{margin:0 0 2px;font-size:14px;color:var(--t2)}
+.set-trow{display:flex;gap:6px;width:100%}
+.set-trow .nb-field{flex:1;min-width:0;min-height:40px;padding:8px 10px;font-size:16px}
+.set-trow .set-del{width:40px;flex:none}
+@media(max-width:600px){.set-tcol{flex:1 1 100%}}
+.nb-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 8px;font-size:13px;color:var(--t2)}
+.nb-who select.nb-field{width:auto;max-width:220px;min-height:40px;padding:6px 10px}
 .set-ta{min-height:120px;line-height:1.6;font-size:14px}
 .set-modes{font-size:13px;color:var(--t3);background:#F7F5F0;border-radius:10px;padding:8px 12px;line-height:1.7}
 .set-list{border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -5150,6 +5159,7 @@ function openSet() {
   const a = acInfo();
   _setDraft = {
     academy: { ...a },
+    teachers: { eng: nbSubjList('eng'), kor: nbSubjList('kor') },
     courses: { eng: courseList('eng').slice(), kor: courseList('kor').slice() },
     items: Object.fromEntries(SET_LISTS.map(([ac, k]) => [ac + '.' + k, nbItems(ac, k).map(t => ({ ...t }))])),
     phrases: { eng: { good: nbPhraseList('eng', 'good'), home: nbPhraseList('eng', 'home') }, kor: { good: nbPhraseList('kor', 'good'), home: nbPhraseList('kor', 'home') } },
@@ -5166,6 +5176,11 @@ function setCollect() {
   const d = _setDraft; if (!d || !document.getElementById('setCourseEng')) return;
   const lines = id => (document.getElementById(id)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
   document.querySelectorAll('[data-set-ac]').forEach(el => d.academy[el.dataset.setAc] = el.value);
+  if (d.teachers) ['eng', 'kor'].forEach(ac => {
+    const els = [...document.querySelectorAll(`[data-set-tch="${ac}"]`)];
+    if (els.length) d.teachers[ac] = els.map(el => el.value.replace(/[,\n]/g, ' '));
+    d.academy[ac === 'eng' ? 'tEng' : 'tKor'] = [...new Set(d.teachers[ac].map(x => x.trim()).filter(Boolean))].join(', ');
+  });
   d.courses = { eng: lines('setCourseEng'), kor: lines('setCourseKor') };
   d.phrases = { eng: { good: lines('setPhEngGood'), home: lines('setPhEngHome') }, kor: { good: lines('setPhKorGood'), home: lines('setPhKorHome') } };
   d.tags = lines('setTags');
@@ -5175,6 +5190,11 @@ function renderSet(fresh) {
   if (!fresh) setCollect();   // 처음 열 때·기본값으로 되돌릴 때는 새 값 그대로
   const ta = (id, arr, rows) => `<textarea class="nb-field set-ta" id="${id}" rows="${rows || 6}">${setEsc(arr.join('\n'))}</textarea>`;
   const infoRow = (k, lab, ph) => `<label class="set-f"><span>${lab}</span><input class="nb-field" data-set-ac="${k}" value="${setEsc(d.academy[k])}" placeholder="${setEsc(ph)}"></label>`;
+  const tchCol = (ac, title, ph) => {
+    const L = d.teachers[ac].length ? d.teachers[ac] : [''];
+    return `<div class="set-tcol"><h4>${title}</h4>${L.map((n, i) => `<div class="set-trow"><input class="nb-field" data-set-tch="${ac}" maxlength="20" value="${setEsc(n)}" placeholder="${setEsc(ph)}" aria-label="${title} ${i + 1}">${L.length > 1 || n ? `<button type="button" class="set-del" onclick="setTchDel('${ac}',${i})" aria-label="이 선생님 빼기">✕</button>` : ''}</div>`).join('')}
+      <button type="button" class="nb-add" onclick="setTchAdd('${ac}')">+ 선생님 추가</button></div>`;
+  };
   const itemList = ([ac, k, title]) => {
     const key = ac + '.' + k, list = d.items[key];
     return `<div class="set-list"><h4>${title}</h4>
@@ -5193,8 +5213,8 @@ function renderSet(fresh) {
         ${infoRow('brandEng', '영어 문자 머리말', '뮤엠영어대치')}${infoRow('brandKor', '국어 문자 머리말', '폴리오국어논술대치')}${infoRow('short', '알림 머리말', '뮤엠대치')}
       </div>
       <p class="nb-note">문자 머리말은 피드백 문자 맨 위 [ ] 안에 들어가요. 예: [${setEsc(d.academy.brandEng)} · 11월 30일 수업]</p>
-      <div class="set-grid" style="margin-top:10px">${infoRow('tEng', '영어 담당 선생님', '예: 엘라 선생님')}${infoRow('tKor', '국어 담당 선생님', '예: 원장 김OO')}</div>
-      <p class="nb-note">적어 두면 그 과목 피드백에는 누가 로그인해서 쓰든 이 이름이 학부모님께 보여요. 비워 두면 쓴 사람이 선생님 방에서 정한 이름이 나가요 (과목마다 선생님이 여러 명일 때).</p>
+      <div class="set-tch">${tchCol('eng', '영어 담당 선생님', '예: 엘라 선생님')}${tchCol('kor', '국어 담당 선생님', '예: 원장 김OO')}</div>
+      <p class="nb-note"><b>한 명</b>이면 누가 쓰든 그 이름이 학부모님께 보여요. <b>두 명 이상</b>이면 피드백을 쓸 때 선생님을 고를 수 있어요. 비워 두면 쓴 사람이 선생님 방에서 정한 이름이 나가요.</p>
     </div>
     <div class="nb-card set-card"><h3>과정 목록 <span class="nb-hint">한 줄에 하나씩 · 목록에서 빼도 그 과정인 학생 정보는 '(예전)'으로 남아요</span></h3>
       <div class="set-grid2"><label class="set-f"><span>영어</span>${ta('setCourseEng', d.courses.eng, 12)}</label><label class="set-f"><span>국어</span>${ta('setCourseKor', d.courses.kor, 12)}</label></div>
@@ -5231,6 +5251,16 @@ function setChanged() {
   return SET_PARTS.filter(([k]) => now[k] !== _setBase[k]).map(([, l]) => l);
 }
 function setDirtyCheck() { edStateUi('set', setChanged().length > 0); }
+/* 담당 선생님 줄 더하기·빼기 */
+function setTchAdd(ac) {
+  setCollect();
+  const L = _setDraft.teachers[ac];
+  if (!L.length) L.push('');
+  if (L[L.length - 1].trim()) L.push('');   // 빈 줄이 있으면 그 줄에 적기
+  renderSet(true);
+  const els = document.querySelectorAll(`[data-set-tch="${ac}"]`); els[els.length - 1]?.focus();
+}
+function setTchDel(ac, i) { setCollect(); _setDraft.teachers[ac].splice(i, 1); renderSet(true); }
 function setItem(key, i, f, v) {
   const t = _setDraft.items[key][i]; if (!t) return;
   t[f] = v;
@@ -8609,8 +8639,22 @@ function attLbl(EN, att) { return att ? (EN ? 'Class Attitude' : '수업 태도'
 function attStarsTxt(n) { n = Math.max(0, Math.min(5, +n || 0)); return '★'.repeat(n) + '☆'.repeat(5 - n); }
 /* 리뷰 쓴 선생님 이름 — 선생님 방에서 정한 이름 */
 function nbMyName() { return (_snNames && _snNames[snUid()]) || ''; }
-/* 과목 담당 선생님 (설정 > 학원 정보) — 정해 두면 로그인한 사람과 상관없이 이 이름 */
-function nbSubjName(acad) { return String(acInfo()[acad === 'eng' ? 'tEng' : 'tKor'] || '').trim(); }
+/* 과목 담당 선생님 (설정 > 학원 정보) — tEng/tKor 에 쉼표로 이어 저장. 한 명이면 로그인한 사람과 상관없이 그 이름,
+   여러 명이면: 고른 이름 → 이미 저장된 이름 → 로그인한 선생님 → 이 아이를 지난번에 맡은 선생님 → 첫 번째 */
+function nbSubjList(acad) { return [...new Set(String(acInfo()[acad === 'eng' ? 'tEng' : 'tKor'] || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean))]; }
+function nbSubjName(acad, d, sid) {
+  const L = nbSubjList(acad);
+  if (L.length < 2) return L[0] || '';
+  if (d && d.who) return d.who;
+  if (d && d.byName) return d.byName;
+  const me = nbMyName(); if (L.includes(me)) return me;
+  for (const dt of Object.keys(rvDB || {}).filter(x => x < _nbDate).sort().reverse()) {
+    const r = ((rvDB[dt] || {})[sid] || {})[acad];
+    if (r && L.includes(r.byName)) return r.byName;
+  }
+  return L[0];
+}
+function nbSetWho(v) { const c = nbCur(); if (!c) return; c.d.who = v; nbTouch(c); }
 const NB_STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
 function nbStars(v) {
   v = +v || 0;
@@ -8642,7 +8686,7 @@ function nbRenderEditor() {
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
     ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
       : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 ${_nbAcad === 'eng' ? '영어' : '국어'} 수업이 없는 날이에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
-    <div class="nb-hint" style="margin:-2px 0 8px">✍️ ${nbSubjName(_nbAcad) ? `학부모님께 <b>${nbEsc(nbSubjName(_nbAcad))}</b> 이름으로 보여요 (${isEng ? '영어' : '국어'} 담당 · 설정에서 바꿔요)` : d.byName ? `학부모님께 <b>${nbEsc(d.byName)}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(nbMyName())}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>
+    ${nbSubjList(_nbAcad).length > 1 ? (() => { const cur = nbSubjName(_nbAcad, d, s.id), L = nbSubjList(_nbAcad); if (!L.includes(cur)) L.push(cur); return `<label class="nb-who">✍️ 담당 선생님 <select class="nb-field" onchange="nbSetWho(this.value)">${L.map(n => `<option${n === cur ? ' selected' : ''}>${nbEsc(n)}</option>`).join('')}</select></label>`; })() : `<div class="nb-hint" style="margin:-2px 0 8px">✍️ ${nbSubjName(_nbAcad) ? `학부모님께 <b>${nbEsc(nbSubjName(_nbAcad))}</b> 이름으로 보여요 (${isEng ? '영어' : '국어'} 담당 · 설정에서 바꿔요)` : d.byName ? `학부모님께 <b>${nbEsc(d.byName)}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(nbMyName())}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>`}
     <details class="nb-info" ${nbCourse(s, _nbAcad) ? '' : 'open'}>
       <summary>기본 정보 <small id="nbInfoSum">${nbEsc(nbStage(s, _nbAcad))}</small><span class="nb-editpill">✏️ 눌러서 수정</span></summary>
       <div class="nb-info-grid">
@@ -8913,7 +8957,7 @@ function nbMessage(s, d, acad) {
   { const nt = String(d.notice || '').trim(); if (nt) { L.push('', EN ? '📒 Notice' : '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
-  { const who = d._hist ? d.byName : (nbSubjName(acad) || d.byName || nbMyName()); if (who) L.push((EN ? '✍️ Teacher · ' : '✍️ 담당 · ') + who); }
+  { const who = d._hist ? d.byName : (nbSubjName(acad, d, s.id) || d.byName || nbMyName()); if (who) L.push((EN ? '✍️ Teacher · ' : '✍️ 담당 · ') + who); }
   return L.join('\n');
 }
 function nbRenderPreview() {
@@ -8948,8 +8992,8 @@ function nbSave(silent) {
   const _hOld = ((hwDB[date] || {})[sid] || {})[acad], _rOld = ((rvDB[date] || {})[sid] || {})[acad];
   const _old = (_rOld && _rOld.by ? _rOld : null) || (_hOld && _hOld.by ? _hOld : null);
   const byUid = (_old && _old.by) || snUid() || null;
-  const byName = nbSubjName(acad) || (byUid && byUid === snUid() ? (nbMyName() || (_old && _old.byName) || '') : ((_old && _old.byName) || ''));
-  d.byName = byName;
+  const byName = nbSubjName(acad, d, sid) || (byUid && byUid === snUid() ? (nbMyName() || (_old && _old.byName) || '') : ((_old && _old.byName) || ''));
+  d.byName = byName; delete d.who;
   // 칭찬 스티커는 과제와 상관없이 줄 수 있음 — 과제 기록 칸에 같이 저장되므로 스티커만 있어도 기록을 만듦
   // 과제 (과목별로 따로 저장 — 학부모 페이지가 eng/kor 둘 다 읽음)
   {
