@@ -4768,7 +4768,7 @@ function init() {
   const logo = localStorage.getItem(LOGO_KEY);
   if (logo) applyLogo(logo);
   const sl = localStorage.getItem(SLG_KEY);
-  if (sl !== null) document.getElementById('sloganInp').textContent = sl;
+  if (sl !== null && document.getElementById('sloganInp')) document.getElementById('sloganInp').textContent = sl;
   /* localStorage 데이터로 먼저 빠르게 표시 */
   updateStats();
   renderStudents();
@@ -4944,7 +4944,8 @@ function switchAcad(a) {
   ey.className = 'eyebrow ' + (a === 'eng' ? 'ey-e' : 'ey-k');
   ey.textContent = (a === 'eng' ? 'mu:m English ' : '폴리오국어논술 ') + acInfo().campus;
   document.getElementById('pgTitle').textContent = a === 'eng' ? '영어반 학생 명단' : '국어반 학생 명단';
-  document.getElementById('tbLbl').textContent = (a === 'eng' ? '뮤엠영어 ' : '뮤엠폴리오 ') + acInfo().campus;
+  const tbLbl = document.getElementById('tbLbl');   // 없는 칸이라 여기서 멈춰 명단이 안 바뀌던 것
+  if (tbLbl) tbLbl.textContent = (a === 'eng' ? '뮤엠영어 ' : '뮤엠폴리오 ') + acInfo().campus;
   // 현재 보고 있는 화면만 새로 그리기
   updateStats();
   renderStudents();
@@ -11517,7 +11518,7 @@ function renderAttMsgBanner() {
   if (!unread.length) { banner.style.display = 'none'; return; }
   const m = unread[0];
   const more = unread.length > 1 ? ` <span style="opacity:.7">외 ${unread.length-1}건</span>` : '';
-  banner.innerHTML = `📨 <strong>${nbEsc(msgFrom(m))} 어머니</strong>: ${m.msg}${more}`;
+  banner.innerHTML = `📨 <strong>${nbEsc(msgFrom(m))} 어머니</strong>: ${nbEsc(m.msg)}${more}`;
   banner.style.display = 'flex';
 }
 
@@ -12157,7 +12158,7 @@ function initMsgWatch() {
 function showNewMsgModal(msg) {
   // 이미 모달 열려있으면 토스트만
   if (_msgPopupOpen) {
-    showToast(`💬 ${msg.from} 학부모님 새 메시지가 왔어요`);
+    showToast(`💬 ${msgFrom(msg)} 학부모님 새 메시지가 왔어요`);
     return;
   }
   // 모달 팝업
@@ -12167,9 +12168,9 @@ function showNewMsgModal(msg) {
   overlay.innerHTML = `
     <div style="background:var(--bg);border-radius:20px;padding:24px;max-width:340px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
       <div style="font-size:28px;text-align:center;margin-bottom:12px">💬</div>
-      <div style="font-size:16px;font-weight:800;color:var(--t1);text-align:center;margin-bottom:6px">${msg.from} 학부모님</div>
+      <div style="font-size:16px;font-weight:800;color:var(--t1);text-align:center;margin-bottom:6px">${nbEsc(msgFrom(msg))} 학부모님</div>
       <div style="font-size:13px;color:var(--t3);text-align:center;margin-bottom:16px">새 메시지가 도착했어요</div>
-      <div style="background:var(--sand);border-radius:12px;padding:14px;font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:20px">${msg.msg}</div>
+      <div style="background:var(--sand);border-radius:12px;padding:14px;font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:20px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow-y:auto">${nbEsc(msg.msg)}</div>
       <div style="display:flex;gap:10px">
         <button onclick="document.getElementById('newMsgOverlay').remove()" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);font-size:14px;cursor:pointer;font-family:inherit;font-weight:600">닫기</button>
         <button onclick="document.getElementById('newMsgOverlay').remove();toggleMsgAlert()" style="flex:1;padding:12px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:14px;cursor:pointer;font-family:inherit;font-weight:700">확인하기</button>
