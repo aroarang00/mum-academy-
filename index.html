@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-10.2">
+<meta name="app-ver" content="2026-12-10.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -5213,8 +5213,8 @@ function renderSet(fresh) {
         ${infoRow('brandEng', '영어 문자 머리말', '뮤엠영어대치')}${infoRow('brandKor', '국어 문자 머리말', '폴리오국어논술대치')}${infoRow('short', '알림 머리말', '뮤엠대치')}
       </div>
       <p class="nb-note">문자 머리말은 피드백 문자 맨 위 [ ] 안에 들어가요. 예: [${setEsc(d.academy.brandEng)} · 11월 30일 수업]</p>
-      <div class="set-tch">${tchCol('eng', '영어 담당 선생님', '예: 엘라 선생님')}${tchCol('kor', '국어 담당 선생님', '예: 원장 김OO')}</div>
-      <p class="nb-note"><b>한 명</b>이면 누가 쓰든 그 이름이 학부모님께 보여요. <b>두 명 이상</b>이면 피드백을 쓸 때 선생님을 고를 수 있어요. 비워 두면 쓴 사람이 선생님 방에서 정한 이름이 나가요.</p>
+      <div class="set-tch">${tchCol('eng', '영어 담당 선생님', '예: 엘라 선생님')}${tchCol('kor', '국어 담당 선생님', '예: 김하나')}</div>
+      <p class="nb-note"><b>한 명</b>이면 누가 쓰든 그 이름이 학부모님께 보여요. <b>두 명 이상</b>이면 피드백을 쓸 때 선생님을 고를 수 있어요. 비워 두면 쓴 사람이 선생님 방에서 정한 이름이 나가요.<br>국어는 이름만 적으면 뒤에 <b>선생님</b>이 자동으로 붙어요.</p>
     </div>
     <div class="nb-card set-card"><h3>과정 목록 <span class="nb-hint">한 줄에 하나씩 · 목록에서 빼도 그 과정인 학생 정보는 '(예전)'으로 남아요</span></h3>
       <div class="set-grid2"><label class="set-f"><span>영어</span>${ta('setCourseEng', d.courses.eng, 12)}</label><label class="set-f"><span>국어</span>${ta('setCourseKor', d.courses.kor, 12)}</label></div>
@@ -8639,6 +8639,14 @@ function attLbl(EN, att) { return att ? (EN ? 'Class Attitude' : '수업 태도'
 function attStarsTxt(n) { n = Math.max(0, Math.min(5, +n || 0)); return '★'.repeat(n) + '☆'.repeat(5 - n); }
 /* 리뷰 쓴 선생님 이름 — 선생님 방에서 정한 이름 */
 function nbMyName() { return (_snNames && _snNames[snUid()]) || ''; }
+/* 보여 줄 때 이름 — 국어는 '담당 · 김하나' 처럼 이름만 나오면 어색해서 뒤에 '선생님'을 붙임 (저장은 적은 그대로).
+   이미 선생님·쌤·원장 같은 호칭이 있으면 그대로. 영어는 'Teacher · Ella' 라서 안 붙임 */
+function whoLbl(n, acad) {
+  n = String(n || '').trim();
+  if (!n || acad === 'eng') return n;
+  if (/선생$/.test(n)) return n + '님';
+  return /(선생님|쌤|원장|원장님|강사|강사님|교사|실장|실장님|teacher)$/i.test(n) || /^(부)?원장(님)?(\s|$)/.test(n) ? n : n + ' 선생님';
+}
 /* 과목 담당 선생님 (설정 > 학원 정보) — tEng/tKor 에 쉼표로 이어 저장. 한 명이면 로그인한 사람과 상관없이 그 이름,
    여러 명이면: 고른 이름 → 이미 저장된 이름 → 로그인한 선생님 → 이 아이를 지난번에 맡은 선생님 → 첫 번째 */
 function nbSubjList(acad) { return [...new Set(String(acInfo()[acad === 'eng' ? 'tEng' : 'tKor'] || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean))]; }
@@ -8686,7 +8694,7 @@ function nbRenderEditor() {
     <div class="nb-meta">${nbEsc(_nbDate.replace(/-/g, '.'))}${s.grade ? ' · ' + nbEsc(s.grade) : ''}${nbSchedTime(s, _nbDate) ? ' · ' + nbEsc(nbSchedTime(s, _nbDate)) + ' 수업' : ''}</div>
     ${nbUsesSchedule() ? (nbIsMakeup(s.id) ? `<div class="nb-mk on">오늘 <b>보강</b>으로 넣은 아이예요 <button type="button" onclick="nbSetMakeup(false)">보강 빼기</button></div>`
       : !nbSchedTime(s, _nbDate) && !nbTodayWhy(s) ? `<div class="nb-mk">오늘(${NB_DOW[new Date(_nbDate + 'T00:00:00').getDay()]}요일)은 ${_nbAcad === 'eng' ? '영어' : '국어'} 수업이 없는 날이에요. 보강이면 <button type="button" onclick="nbSetMakeup(true)">보강으로 오늘 목록에 넣기</button></div>` : '') : ''}
-    ${nbSubjList(_nbAcad).length > 1 ? (() => { const cur = nbSubjName(_nbAcad, d, s.id), L = nbSubjList(_nbAcad); if (!L.includes(cur)) L.push(cur); return `<label class="nb-who">✍️ 담당 선생님 <select class="nb-field" onchange="nbSetWho(this.value)">${L.map(n => `<option${n === cur ? ' selected' : ''}>${nbEsc(n)}</option>`).join('')}</select></label>`; })() : `<div class="nb-hint" style="margin:-2px 0 8px">✍️ ${nbSubjName(_nbAcad) ? `학부모님께 <b>${nbEsc(nbSubjName(_nbAcad))}</b> 이름으로 보여요 (${isEng ? '영어' : '국어'} 담당 · 설정에서 바꿔요)` : d.byName ? `학부모님께 <b>${nbEsc(d.byName)}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(nbMyName())}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>`}
+    ${nbSubjList(_nbAcad).length > 1 ? (() => { const cur = nbSubjName(_nbAcad, d, s.id), L = nbSubjList(_nbAcad); if (!L.includes(cur)) L.push(cur); return `<label class="nb-who">✍️ 담당 선생님 <select class="nb-field" onchange="nbSetWho(this.value)">${L.map(n => `<option value="${nbEsc(n)}"${n === cur ? ' selected' : ''}>${nbEsc(whoLbl(n, _nbAcad))}</option>`).join('')}</select></label>`; })() : `<div class="nb-hint" style="margin:-2px 0 8px">✍️ ${nbSubjName(_nbAcad) ? `학부모님께 <b>${nbEsc(whoLbl(nbSubjName(_nbAcad), _nbAcad))}</b> 이름으로 보여요 (${isEng ? '영어' : '국어'} 담당 · 설정에서 바꿔요)` : d.byName ? `학부모님께 <b>${nbEsc(whoLbl(d.byName, _nbAcad))}</b> 이름으로 보여요` : nbMyName() ? `저장하면 학부모님께 <b>${nbEsc(whoLbl(nbMyName(), _nbAcad))}</b> 이름으로 보여요` : `이름을 정하면 학부모님께 누가 쓴 피드백인지 보여요 <button type="button" class="nb-btn soft sm" onclick="snSetName().then(()=>nbRenderEditor())">내 이름 정하기</button>`}</div>`}
     <details class="nb-info" ${nbCourse(s, _nbAcad) ? '' : 'open'}>
       <summary>기본 정보 <small id="nbInfoSum">${nbEsc(nbStage(s, _nbAcad))}</small><span class="nb-editpill">✏️ 눌러서 수정</span></summary>
       <div class="nb-info-grid">
@@ -8957,7 +8965,7 @@ function nbMessage(s, d, acad) {
   { const nt = String(d.notice || '').trim(); if (nt) { L.push('', EN ? '📒 Notice' : '📒 알림장'); nt.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => L.push('· ' + x)); } }
   if (d.comment.trim()) L.push('', d.comment.trim());
   if (!plain) L.push('', EN ? 'Great job today! 오늘도 수고 많았어요! 😊' : '오늘도 수고 많았어요! 😊');
-  { const who = d._hist ? d.byName : (nbSubjName(acad, d, s.id) || d.byName || nbMyName()); if (who) L.push((EN ? '✍️ Teacher · ' : '✍️ 담당 · ') + who); }
+  { const who = d._hist ? d.byName : (nbSubjName(acad, d, s.id) || d.byName || nbMyName()); if (who) L.push((EN ? '✍️ Teacher · ' : '✍️ 담당 · ') + whoLbl(who, acad)); }
   return L.join('\n');
 }
 function nbRenderPreview() {
@@ -9731,7 +9739,7 @@ function pFeedbackHtml(date, sid, acad, opts) {
   const cmt = String(r.comment || '').trim() ? `<div class="p-rv-comment p-rv-free">${nbEsc(String(r.comment).trim())}</div>` : '';
   const note = String(r.notice || '').trim() ? `<div class="p-rv-comment"><b>📒 ${EN ? 'Notice' : '알림장'}</b><br>${String(r.notice).trim().split('\n').map(x => x.trim()).filter(Boolean).map(x => '· ' + nbEsc(x)).join('<br>')}</div>` : '';
   const who = o.noBy ? '' : (r.byName || h.byName);
-  const by = who ? `<div class="p-rv-by">✍️ ${EN ? 'Teacher' : '담당'} · ${nbEsc(who)}</div>` : '';
+  const by = who ? `<div class="p-rv-by">✍️ ${EN ? 'Teacher' : '담당'} · ${nbEsc(whoLbl(who, EN ? 'eng' : 'kor'))}</div>` : '';
   return top + tags + good + home + note + cmt + (o.noImg ? '' : pPhotosHtml(r, EN)) + by;
 }
 /* 테스트지 사진 — 누르면 크게 */
@@ -10155,7 +10163,7 @@ function pTodayCardHtml(s, today, acads) {
       <div><em>${score ? nbEsc(score[0]) : (EN ? 'Test' : '테스트')}</em><strong>${score ? nbEsc(score[1]) : '—'}</strong></div>
       <div><em>${h.att ? (EN ? 'Attitude' : '수업 태도') : (EN ? 'Stickers' : '스티커')}</em><strong class="star">${+h.stars > 0 ? '★' + h.stars : '—'}</strong></div>
     </div>
-    ${memo ? `<div class="ph-memo"><i>${EN ? `Note from ${nbEsc(r.byName || h.byName || 'Teacher')}` : `${nbEsc(r.byName || h.byName || '선생님')} 한마디`}</i>${nbEsc(memo)}</div>` : ''}
+    ${memo ? `<div class="ph-memo"><i>${EN ? `Note from ${nbEsc(r.byName || h.byName || 'Teacher')}` : `${nbEsc(whoLbl(r.byName || h.byName || '선생님', 'kor'))} 한마디`}</i>${nbEsc(memo)}</div>` : ''}
     <details class="ph-more ph-detail"><summary>${EN ? (rvImgList(r).length ? 'See details · Photo' : 'See details') : (rvImgList(r).length ? '자세히 보기 · 사진 있음' : '자세히 보기')}</summary>${pFeedbackHtml(today, s.id, ac)}</details>`;
 }
 /* 학부모 원비 칸 — 미납이라는 말은 안 씀 (납부 처리 누락일 수도 있어서) */
@@ -10645,7 +10653,7 @@ function buildPRvCard(r, sid) {
   if (nImg) sum.push(`<span>📷${nImg > 1 ? ' ' + nImg : ''}</span>`);
   const pvText = String(r.comment || '').trim() || (r.good || []).join(' ') || (r.home || []).join(' ') || String(r.notice || '').trim()
     || (r.read ? '📚 ' + r.read : '');
-  const who = r.byName || h.byName || '';
+  const who = whoLbl(r.byName || h.byName || '', acad);
   const course = r.course || h.course || (_pStudent && String(_pStudent.id) === String(sid) ? nbCourse(_pStudent, acad) : '');
   const foot = who || course ? `<div class="p-rv-foot">${who ? `<b>✍️ ${nbEsc(who)}</b>` : ''}${who && course ? '<i></i>' : ''}${course ? `<span>${nbEsc(course)}</span>` : ''}</div>` : '';
   const isNew = _pHistSeenBefore && r.date > _pHistSeenBefore;
