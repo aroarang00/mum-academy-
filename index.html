@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-10.6">
+<meta name="app-ver" content="2026-12-10.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2849,6 +2849,10 @@ tr.sched-off .sEndTd{opacity:.35}
 .jr-date{font-size:14px;font-weight:800;color:var(--t2);padding:4px 2px;border-bottom:2px solid var(--bd)}
 .jr-item{padding:14px 16px;border-radius:16px}
 .jr-grid{display:flex;flex-direction:column;gap:8px}
+/* 긴 일지만 6줄까지 — [더 보기]로 펼침 */
+.jr-item:not(.open) .jr-text{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.jr-more{display:none;border:0;background:none;padding:6px 0;min-height:36px;margin:2px 0 -4px;font:inherit;font-size:13px;font-weight:700;color:#3D4F7C;cursor:pointer;text-align:left}
+.jr-item.long .jr-more{display:block}
 /* 피드백 모아보기 — 접어 두고 누르면 펼침 */
 #fh .fh-grid{align-items:start;grid-auto-flow:row dense}
 #fh .fh-acts .nb-btn{padding:5px 12px;min-height:36px;font-size:13px}
@@ -9528,6 +9532,25 @@ function jrEntries() {
   });
   return out;
 }
+/* 6줄 넘는 일지에만 [더 보기] */
+let _jrOpenSet = new Set();
+function jrFit() {
+  document.querySelectorAll('#jrList .jr-item').forEach(c => {
+    const x = c.querySelector('.jr-text'), open = c.classList.contains('open');
+    if (!x.offsetParent) return;
+    c.classList.remove('open'); const long = x.scrollHeight > x.clientHeight + 2; c.classList.toggle('open', open);
+    c.classList.toggle('long', long);
+    const b = c.querySelector('.jr-more'); b.textContent = open ? '접기 ▴' : '더 보기 ▾'; b.setAttribute('aria-expanded', String(open));
+  });
+}
+function jrMore(key, b) {
+  const c = b.closest('.jr-item'), open = c.classList.toggle('open');
+  open ? _jrOpenSet.add(key) : _jrOpenSet.delete(key);
+  b.textContent = open ? '접기 ▴' : '더 보기 ▾'; b.setAttribute('aria-expanded', String(open));
+  if (!open && c.getBoundingClientRect().top < 70) c.scrollIntoView({ block: 'center' });   // 접으면 그 일지를 놓치지 않게
+}
+let _jrFitT = 0;
+window.addEventListener('resize', () => { clearTimeout(_jrFitT); _jrFitT = setTimeout(() => { if (document.getElementById('jr')?.classList.contains('active')) jrFit(); }, 200); });
 function renderJR() {
   const box = document.getElementById('jrList'); if (!box) return;
   const q = (document.getElementById('jrQ')?.value || '').trim();
@@ -9557,15 +9580,18 @@ function renderJR() {
     }
     const s = (db.students || []).find(x => String(x.id) === String(e.sid));
     const course = s ? nbCourse(s, e.acad) : '';
-    html += `<div class="nb-card jr-item">
+    const key = e.date + '_' + e.sid + '_' + e.acad, open = _jrOpenSet.has(key) || (!!q && e.text.includes(q));   // 찾은 글은 펼쳐서
+    html += `<div class="nb-card jr-item${open ? ' open' : ''}">
       <div class="jr-top"><span class="jr-dot ${e.acad}"></span><b>${nbEsc(name(e.sid))}</b>
         <small>${e.acad === 'eng' ? '영어' : '국어'}${course ? ' · ' + nbEsc(course) : ''}</small>
         <button class="nb-btn soft sm" style="margin-left:auto" onclick="jrOpen('${e.date}','${nbEsc(e.sid)}','${e.acad}')">피드백 열기</button></div>
       <div class="jr-text">${nbEsc(e.text)}</div>
+      <button type="button" class="jr-more" onclick="jrMore('${nbEsc(key)}',this)">더 보기 ▾</button>
       <div class="jr-ok">${jrOkHtml(e)}</div>
     </div>`;
   });
   box.innerHTML = html + '</div></div>';
+  jrFit();
 }
 /* 일지 아래 줄: 쓴 사람 · 확인한 사람 · [확인 ✓] */
 function jrOkHtml(e) {
