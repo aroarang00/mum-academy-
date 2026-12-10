@@ -2958,6 +2958,60 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
 .am-inp{width:100%;padding:8px;border:1.5px solid #3D4F7C;border-radius:8px;font:inherit;font-size:14px;text-align:center;box-sizing:border-box}
 .am-pbtns{display:flex;gap:8px;margin-top:14px}
 .am-pbtns .am-b{flex:1;padding:10px}
+/* ══ 출석부 보기 개선 (12-10) ══ */
+#attendance button.ahs-item{border:2px solid transparent;font:inherit;cursor:pointer}
+#attendance button.ahs-item.on{border-color:#3D4F7C;background:#ECEEF5}
+.att-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.att-tools .att-scope{margin:0}
+.att-acads{display:flex;gap:6px}
+.att-ac{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--bd);background:var(--sf);border-radius:999px;padding:8px 13px;min-height:40px;font:inherit;font-size:13px;font-weight:700;color:var(--t3);cursor:pointer}
+.att-ac.on{border-color:#3D4F7C;background:#ECEEF5;color:#2A3557}
+.att-card.st-none{border-color:#F0E2A0;background:#FFFEF6}
+.att-card-grade .sc-dot{margin-left:4px;vertical-align:1px}
+.att-sch{font-weight:700;color:var(--t2)}
+.att-sch.late{color:#D32F2F}
+/* 시간대별 막대가 안 그려지던 것 */
+.att-heatmap .tl-bar-wrap{flex:none}
+@media(min-width:681px){.att-card-grade{white-space:nowrap}.att-card-grade .sc-dot{display:none}}
+@media(min-width:681px) and (max-width:1250px){#attendance .att-hero{flex-wrap:wrap}.att-date-main{white-space:nowrap}}
+@media(max-width:980px){
+  #attendance.active{display:flex;flex-direction:column}
+  #attendance .att-split{order:9;margin-top:14px}
+  #attendance #schedBox{display:none}   /* 같은 내용(예정 시간·지각)이 아래 아이 줄에 다 보임 */
+}
+@media(max-width:680px){
+  /* 위쪽: 날짜+버튼 / ‹ 날짜 › 오늘 / 숫자 */
+  #attendance .att-hero{margin-bottom:12px;gap:8px 6px}
+  #attendance .att-date-right{display:contents}
+  #attendance .att-hero::after{content:'';order:2;flex:0 0 100%;height:0;margin-top:-8px}
+  #attendance .att-hero-date{flex:1 0 auto;order:1}
+  #attendance .att-hero .btn{order:1;padding:8px 10px;font-size:12px;min-height:38px}
+  #attendance .att-hero .btn.att-day{order:3;min-width:42px;font-size:14px;justify-content:center}
+  #attendance .att-date-inp{order:3;flex:1 1 110px;min-width:0;min-height:38px;font-size:13px}
+  #attendance .att-hero-stats{order:4}
+  #attendance .ahs-item span{font-size:11px}
+  #attendance .ahs-item b{font-size:19px}
+  .att-tools{gap:8px;justify-content:space-between;margin-bottom:10px}
+  .att-tools .att-scope button{padding:8px 9px;font-size:13px}
+  .att-ac{padding:8px 10px}
+  /* 아이 한 명 = 한 줄 */
+  #attendance .att-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+  #attendance .att-card{flex-direction:row}
+  #attendance .att-card:hover{transform:none}
+  #attendance .att-card-bar{width:5px;height:auto}
+  #attendance .att-card-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center;padding:8px 10px 8px 12px}
+  #attendance .att-card-top{margin:0;gap:8px}
+  #attendance .att-card-av,#attendance .ast-badge:not(.ast-abs){display:none}
+  #attendance .att-card-name{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #attendance .att-card-grade{font-size:12.5px;white-space:nowrap}
+  #attendance .att-card-times{grid-column:1;min-height:0;margin:0}
+  #attendance .att-time-badge{font-size:12px;padding:4px 10px}
+  #attendance .att-card-btns{grid-column:2;grid-row:1/span 2;margin:0;align-items:center}
+  #attendance .acb{min-height:42px;font-size:13.5px}
+  #attendance .acb-wide{min-width:88px}
+  #attendance .acb-timeinfo{font-size:12.5px;gap:5px}
+  #attendance .acb-tedit{padding:8px 0}
+}
 /* ══ 수업 피드백·모아보기 휴대폰 화면 (12-10) — 목록 화면 ↔ 입력 화면 ══ */
 .nb-mbar,.nb-dock,.nb-pos-b{display:none}
 #nb .nb-empty{padding:28px 16px}
@@ -3411,16 +3465,18 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
               <div class="att-date-oneline" id="attOneLine"></div>
             </div>
             <div class="att-hero-stats">
-              <span class="ahs-item"><b id="sumAll">0</b><span>전체</span></span>
-              <span class="ahs-item ahs-in"><b id="sumIn">0</b><span>학습중</span></span>
-              <span class="ahs-item ahs-out"><b id="sumOut">0</b><span>하원</span></span>
-              <span class="ahs-item ahs-none"><b id="sumNone">0</b><span>미체크</span></span>
-              <span class="ahs-item ahs-abs"><b id="sumAbs">0</b><span>결석</span></span>
+              <button type="button" class="ahs-item" data-st="all" onclick="setAttF('all')"><b id="sumAll">0</b><span>전체</span></button>
+              <button type="button" class="ahs-item ahs-in" data-st="in" onclick="setAttF('in')"><b id="sumIn">0</b><span>학습중</span></button>
+              <button type="button" class="ahs-item ahs-out" data-st="out" onclick="setAttF('out')"><b id="sumOut">0</b><span>하원</span></button>
+              <button type="button" class="ahs-item ahs-none" data-st="none" onclick="setAttF('none')"><b id="sumNone">0</b><span>미체크</span></button>
+              <button type="button" class="ahs-item ahs-abs" data-st="abs" onclick="setAttF('abs')"><b id="sumAbs">0</b><span>결석</span></button>
             </div>
           </div>
           <div class="att-date-right">
+            <button class="btn btn-ghost btn-sm att-day" onclick="attShift(-1)" aria-label="하루 전">‹</button>
             <input type="date" class="att-date-inp" id="attPicker" onchange="onAttDate()">
-            <button class="btn btn-ghost btn-sm" onclick="setAttToday()">오늘</button>
+            <button class="btn btn-ghost btn-sm att-day" onclick="attShift(1)" aria-label="하루 뒤">›</button>
+            <button class="btn btn-ghost btn-sm att-day" onclick="setAttToday()">오늘</button>
             <button class="btn btn-ghost btn-sm" onclick="openAM()">결석·보강</button>
             <button class="btn btn-kiosk btn-sm" onclick="openKiosk()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
@@ -3452,17 +3508,15 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
 
         <!-- 4) 오늘 수업 / 전체 -->
-        <div class="att-scope" id="attScope">
-          <button class="on" data-sc="today" onclick="setAttScope('today')">오늘 수업 <b id="attScToday">0</b>명</button>
-          <button data-sc="all" onclick="setAttScope('all')">전체 <b id="attScAll">0</b>명</button>
-        </div>
-        <!-- 필터 -->
-        <div class="att-frow">
-          <div class="afc on" onclick="setAttF(&#39;all&#39;,this)">전체</div>
-          <div class="afc" onclick="setAttF(&#39;eng&#39;,this)">영어반</div>
-          <div class="afc" onclick="setAttF(&#39;kor&#39;,this)">국어반</div>
-          <div class="afc" onclick="setAttF(&#39;in&#39;,this)">학습중</div>
-          <div class="afc" onclick="setAttF(&#39;none&#39;,this)">미체크</div>
+        <div class="att-tools">
+          <div class="att-scope" id="attScope">
+            <button class="on" data-sc="today" onclick="setAttScope('today')">오늘 수업 <b id="attScToday">0</b>명</button>
+            <button data-sc="all" onclick="setAttScope('all')">전체 <b id="attScAll">0</b>명</button>
+          </div>
+          <div class="att-acads" role="group" aria-label="과목">
+            <button type="button" class="att-ac" data-a="eng" onclick="setAttAcad('eng')"><span class="sc-dot sc-dot-e"></span>영어</button>
+            <button type="button" class="att-ac" data-a="kor" onclick="setAttAcad('kor')"><span class="sc-dot sc-dot-k"></span>국어</button>
+          </div>
         </div>
 
         <!-- 5) 학생 카드 그리드 -->
@@ -6344,12 +6398,11 @@ function setAttToday() { attDate = todayISO(); renderAtt(); }
 function onAttDate()   { attDate = document.getElementById('attPicker').value || todayISO(); renderAtt(); }
 let attScope = 'today';   // 출석부: 오늘 수업 / 전체
 function setAttScope(sc) { attScope = sc; renderAttList(); }
-function setAttF(f, el) {
-  attFilter = f;
-  document.querySelectorAll('.att-frow .afc').forEach(c => c.classList.remove('on'));
-  el.classList.add('on');
-  renderAttList();
-}
+/* 위쪽 숫자를 누르면 그 상태만 · 한 번 더 누르면 전체 */
+function setAttF(f) { attFilter = attFilter === f ? 'all' : f; renderAttList(); }
+let attAcad = '';   // '' = 과목 상관없이 / 'eng' / 'kor'
+function setAttAcad(a) { attAcad = attAcad === a ? '' : a; renderAttList(); }
+function attShift(n) { const d = new Date(attDate + 'T00:00:00'); d.setDate(d.getDate() + n); attDate = localISO(d); renderAtt(); }
 
 /* 그날 오는 과목 — 영어·국어 둘 다 다니는 아이는 그 요일 스케줄의 과목(영어만/국어만/영+국)을 따름.
    스케줄이 없는 날(보강 등)이나 과목을 안 정한 예전 스케줄은 등록한 과목 그대로 */
@@ -6376,7 +6429,7 @@ function renderAttList() {
   document.querySelectorAll('#attScope button').forEach(b => b.classList.toggle('on', b.dataset.sc === scope));
   const t1 = document.getElementById('attScToday'), t2 = document.getElementById('attScAll');
   if (t1) t1.textContent = todayList.length; if (t2) t2.textContent = allEnrolled.length;
-  const enrolled = (scope === 'today' ? todayList : allEnrolled).slice()
+  const enrolled = (scope === 'today' ? todayList : allEnrolled).filter(s => !attAcad || dayAcadOf(s, attDate)[attAcad])
     .sort((a, b) => (schedT(a) || '99:99').localeCompare(schedT(b) || '99:99') || (a.name || '').localeCompare(b.name || '', 'ko'));
   enrolled.forEach(s => {
     const r = day[s.id];
@@ -6392,8 +6445,10 @@ function renderAttList() {
   document.getElementById('sumAbs').textContent  = cAbs;
 
   let list = [...enrolled];
-  if (attFilter === 'eng')  list = list.filter(s => dayAcadOf(s, attDate).eng);
-  if (attFilter === 'kor')  list = list.filter(s => dayAcadOf(s, attDate).kor);
+  document.querySelectorAll('#attendance .ahs-item').forEach(b => b.classList.toggle('on', b.dataset.st === attFilter));
+  document.querySelectorAll('#attendance .att-ac').forEach(b => b.classList.toggle('on', b.dataset.a === attAcad));
+  if (attFilter === 'out')  list = list.filter(s => { const r=day[s.id]; return r?.inTime&&r?.outTime&&!r?.absent; });
+  if (attFilter === 'abs')  list = list.filter(s => day[s.id]?.absent);
   if (attFilter === 'in')   list = list.filter(s => { const r=day[s.id]; return r?.inTime&&!r?.outTime&&!r?.absent; });
   if (attFilter === 'none') list = list.filter(s => { const r=day[s.id]; return !r||(!r.inTime&&!r.absent); });
 
@@ -6407,7 +6462,7 @@ function renderAttList() {
     return;
   }
   if (!list.length) {
-    el.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px;color:var(--t4);font-size:13.5px">${scope === 'today' && !enrolled.length ? "오늘 수업이 있는 학생이 없어요. 보강 온 학생은 '전체'에서 찾아 주세요." : '해당하는 학생이 없습니다.'}</div>`;
+    el.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px;color:var(--t4);font-size:13.5px">${scope === 'today' && !enrolled.length && !attAcad ? "오늘 수업이 있는 학생이 없어요. 보강 온 학생은 '전체'에서 찾아 주세요." : '해당하는 학생이 없습니다.'}</div>`;
     return;
   }
   el.innerHTML = list.map(s => buildAttCard(s, day[s.id])).join('');
@@ -6458,6 +6513,11 @@ function buildAttCard(s, rec) {
   }
 
   const bday = isBirthday(s);
+  // 예정 시간 — 오늘인데 30분 넘게 안 왔으면 빨간색
+  const sch = ((s.schedule || {})[['일','월','화','수','목','금','토'][new Date(attDate + 'T00:00:00').getDay()]] || {}).time || '';
+  let late = false;
+  if (sch && cardCls === 'st-none' && attDate === todayISO()) { const [h, m] = sch.split(':').map(Number), n = new Date(); late = n.getHours() * 60 + n.getMinutes() - (h * 60 + m) >= 30; }
+  const subLine = [sch ? `<span class="att-sch${late ? ' late' : ''}">${late ? '⚠️ ' : ''}${sch}</span>` : '', s.grade, s.cls].filter(Boolean).join(' · ') + (ac.eng ? '<span class="sc-dot sc-dot-e"></span>' : '') + (ac.kor ? '<span class="sc-dot sc-dot-k"></span>' : '');
 
   return `
 <div class="att-card ${cardCls} ${acardCls}${bday ? ' att-birthday' : ''}" id="ar_${s.id}">
@@ -6467,7 +6527,7 @@ function buildAttCard(s, rec) {
       <div class="att-card-av ${avCls}">${s.name.charAt(0)}</div>
       <div class="att-card-id">
         <div class="att-card-name">${bday ? '🎂 ' : ''}${s.name}</div>
-        <div class="att-card-grade">${s.grade}${s.cls ? ' · ' + s.cls : ''}</div>
+        <div class="att-card-grade">${subLine}</div>
       </div>
       ${statusBadge}
     </div>
@@ -6551,7 +6611,11 @@ function adminMark(sid, type, e) {
     else { rec.outTime = now; }
   } else if (type === 'abs') {
     if (rec.absent) { rec.absent = false; delete rec.mk; }
-    else { rec.absent = true; rec.inTime = ''; rec.outTime = ''; }
+    else {
+      // 이미 등원한 아이를 잘못 누르면 등원 시간이 지워지므로 먼저 묻기
+      if (rec.inTime && !confirm('이미 등원한 아이예요. 결석으로 바꾸면 등원 시간이 지워져요. 바꿀까요?')) return;
+      rec.absent = true; rec.inTime = ''; rec.outTime = '';
+    }
   } else if (type === 'cancel') {
     // 등원 취소 — 등원 시간 지우기
     if (confirm('등원을 취소할까요?')) {
