@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-10.4">
+<meta name="app-ver" content="2026-12-10.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2848,6 +2848,19 @@ tr.sched-off .sEndTd{opacity:.35}
 .jr-day{margin-bottom:18px;display:flex;flex-direction:column;gap:8px}
 .jr-date{font-size:14px;font-weight:800;color:var(--t2);padding:4px 2px;border-bottom:2px solid var(--bd)}
 .jr-item{padding:14px 16px;border-radius:16px}
+.jr-grid{display:flex;flex-direction:column;gap:8px}
+/* 컴퓨터 일지 보기 — 날짜는 왼쪽, 일지는 카드로 나란히 (한 줄로 길게 늘어지지 않게) */
+@media(min-width:981px){
+  #jr .jr-bar .nb-inp{flex:1 1 160px;max-width:280px}
+  #jr .jr-day{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;margin-bottom:0;padding:16px 0;border-top:1px solid var(--bd)}
+  #jr .jr-date{border:0;padding:14px 0 0;font-size:15px;position:sticky;top:calc(var(--hh) + 8px);align-self:start}
+  #jr .jr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+  #jr .jr-top{flex-wrap:nowrap}
+  #jr .jr-top b,#jr .jr-top .nb-btn{flex:none;white-space:nowrap}
+  #jr .jr-top small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #jr .jr-top .nb-btn{padding:5px 12px;min-height:34px;font-size:13px}
+  #jr .jr-ok{padding-top:8px;border-top:1px solid var(--bd)}
+}
 .jr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .jr-top b{font-size:15px;color:var(--t1)}
 .jr-top small{color:var(--t4);font-size:12.5px}
@@ -9482,9 +9495,9 @@ function renderJR() {
   let html = '', last = '';
   list.forEach(e => {
     if (e.date !== last) {
-      if (last) html += '</div>';
+      if (last) html += '</div></div>';
       const d = new Date(e.date + 'T00:00:00');
-      html += `<div class="jr-day"><div class="jr-date">${d.getMonth()+1}월 ${d.getDate()}일 (${dow[d.getDay()]})</div>`;
+      html += `<div class="jr-day"><div class="jr-date">${d.getMonth()+1}월 ${d.getDate()}일 (${dow[d.getDay()]})</div><div class="jr-grid">`;
       last = e.date;
     }
     const s = (db.students || []).find(x => String(x.id) === String(e.sid));
@@ -9497,7 +9510,7 @@ function renderJR() {
       <div class="jr-ok">${jrOkHtml(e)}</div>
     </div>`;
   });
-  box.innerHTML = html + '</div>';
+  box.innerHTML = html + '</div></div>';
 }
 /* 일지 아래 줄: 쓴 사람 · 확인한 사람 · [확인 ✓] */
 function jrOkHtml(e) {
