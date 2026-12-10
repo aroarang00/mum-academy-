@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-10.3">
+<meta name="app-ver" content="2026-12-10.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -3053,6 +3053,21 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
   /* 글 쓰는 동안(키보드가 떠 있을 때)은 아래 버튼을 치워 글칸을 가리지 않게 */
   #nb:has(.nb-editor input:not([type=checkbox]):not([type=file]):focus,.nb-editor textarea:focus) .nb-dock{display:none}
   body:has(#nb.active.nb-has) #_toast{bottom:160px}
+}
+/* 컴퓨터: 완성 문자가 길면 문자 칸 안에서만 스크롤 — 저장 버튼은 늘 보이게 */
+@media(min-width:1181px){
+  #nb .nb-pv-card{max-height:calc(100vh - 92px)}
+  #nb .nb-chat{flex:0 1 auto;min-height:80px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #nb .nb-pv-card>:not(.nb-chat){flex:none}
+}
+/* 좁은 컴퓨터 화면: 완성 문자가 입력칸 아래에 있어서 저장 버튼을 화면 아래에 고정 */
+@media(min-width:981px) and (max-width:1180px){
+  #nb.nb-has{padding-bottom:76px}
+  #nb.nb-has .nb-acts{display:none}
+  #nb .nb-preview{scroll-margin-top:calc(var(--hh) + 16px)}
+  #nb.nb-has .nb-dock{display:flex;gap:8px;position:fixed;left:var(--sw);right:0;bottom:0;z-index:290;justify-content:flex-end;padding:10px 26px;background:var(--sf);border-top:1px solid var(--bd)}
+  #nb.nb-has .nb-dock .nb-btn{flex:0 0 auto;padding:11px 22px}
+  body:has(#nb.active.nb-has) #_toast{bottom:90px}
 }
 @media(min-width:681px) and (max-width:980px){#nb.nb-has .nb-mbar{margin:-24px -26px 12px;padding:8px 26px}}
 @media(max-width:680px){
@@ -8973,6 +8988,7 @@ function nbRenderPreview() {
   const c = nbCur();
   if (!c) { b.className = 'nb-bubble dim'; b.textContent = '아이를 선택하면 문자가 여기에 만들어져요.'; return; }
   b.className = 'nb-bubble'; b.textContent = nbMessage(c.s, c.d, _nbAcad);
+  const pk = nbKey(c.s.id, _nbAcad); if (b.dataset.k !== pk) { b.dataset.k = pk; b.parentNode.scrollTop = 0; }   // 다른 아이로 바꾸면 문자 처음부터
 }
 
 /* ── 저장 / 복사 ── */
