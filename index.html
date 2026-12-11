@@ -4904,6 +4904,8 @@ async function _loadFirebase() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
     try { updateStats(); } catch(e) {}
     try { renderStudents(); } catch(e) {}
+    // 수업 요일·시간을 바꾸면 열려 있는 출석부도 바로 다시 그림 (예전엔 다른 화면에 갔다 와야 바뀌었음)
+    try { if (document.getElementById('attendance')?.classList.contains('active')) renderAtt(); else renderTodaySchedule(); } catch(e) {}
     // 원장님 접속 때 한 번: 학부모 칸(pv/s)을 서버 명단으로 다시 맞춤 (원비 칸 같은 새 정보가 예전 링크에도 들어가게)
     if (!_pvResynced && !_mumTeacher) { _pvResynced = true; (db.students || []).filter(x => x && x.pvToken && isEnrolled(x)).forEach(x => { try { pvSyncStudent(x); } catch(e) {} }); setTimeout(() => { nbMigrateOldPhotos().catch(e => console.warn(e)); }, 8000); }
   });
