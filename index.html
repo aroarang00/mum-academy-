@@ -6237,6 +6237,8 @@ function saveStudent() {
   // 연락처는 필수 아님 — 다만 없으면 학부모 로그인·키오스크를 못 씀
   if (!pT && !confirm('학부모 연락처가 없으면 학부모 페이지에 로그인할 수 없어요.\n그래도 저장할까요?')) return;
   // 요일별 스케줄 수집
+  const noTime = ['월','화','수','목','금','토','일'].filter(d => document.querySelector(`.sDayChk[value="${d}"]`)?.checked && !document.getElementById(`sTime${d}`)?.value);
+  if (noTime.length) { alert(`${noTime.join('·')}요일의 등원 시간을 골라 주세요.\n수업이 없는 요일이면 요일을 눌러 꺼 주세요.`); return; }
   const schedule = {};
   ['월','화','수','목','금','토','일'].forEach(day => {
     const chk  = document.querySelector(`.sDayChk[value="${day}"]`);
@@ -11794,7 +11796,7 @@ function initSchedTable() {
     if (tInp) tInp.addEventListener('change', update);
     if (tInp) tInp.addEventListener('input', update);
     if (mInp) mInp.addEventListener('change', update);
-    if (chk) chk.addEventListener('change', update);
+    // 요일 버튼에는 걸지 않음 — 시간이 들어 있으면 꺼도 다시 켜지던 원인 (줄 켜고 끄기는 syncSchedRows 가 함)
   });
 }
 
