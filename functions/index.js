@@ -94,6 +94,14 @@ exports.pushReply = onValueWritten({ ref: '/pv/{t}/msgs/{k}', ...DB }, async (ev
   const { t, k } = ev.params;
   const before = ev.data.before.val() || {};
   const after = ev.data.after.val() || {};
+  // 학원이 먼저 보낸 글 (out) — 새로 생겼을 때 한 번
+  if (after.out) {
+    const text = String(after.msg || '').trim();
+    if (ev.data.before.exists() || !text || !fresh(after.ts)) return;
+    if (!(await once(`${t}/out_${k}`))) return;
+    await sendTo(t, `💌 ${await childName(t)} 선생님이 보낸 글`, cut60(text), `out_${k}`);
+    return;
+  }
   const r = (after.reply || '').trim();
   if (!r || (before.reply || '').trim()) return;
   if (!(await once(`${t}/reply_${k}`))) return;
@@ -145,6 +153,7 @@ exports.pushStaffMsg = onValueCreated({ ref: '/messages/{k}', ...DB }, async (ev
   const { k } = ev.params;
   const m = ev.data.val() || {};
   const text = String(m.msg || '').trim();
+  if (m.out) return;   // 학원이 학부모에게 보낸 글의 사본 — 선생님들께는 안 알림
   if (!text || !fresh(m.ts)) return;
   if (!(await once(`staff/msg_${k}`))) return;
   await sendToStaff(await staffUids(), `💬 ${m.from || '학부모'} 학부모님 메시지`, cut60(text), `msg_${k}`);
