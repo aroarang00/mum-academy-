@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.18">
+<meta name="app-ver" content="2026-12-21.19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -3842,7 +3842,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         <div class="nb-head" style="--pen:#3D4F7C">
           <div>
             <div class="nb-title" id="jrTitle">수업 일지</div>
-            <div class="nb-sub">내가 쓴 수업 메모가 날짜별로 모여요 · 다른 선생님·학부모에게는 안 보여요</div>
+            <div class="nb-sub">내가 쓴 수업 일지가 날짜별로 모여요 · 다른 선생님·학부모에게는 안 보여요</div>
           </div>
           <div class="nb-head-r">
             <button class="nb-btn soft sm" onclick="openNB(_nbAcad)">← 수업 피드백으로</button>
@@ -5580,7 +5580,7 @@ const SG_DEFAULTS = [
   ['sg_login', 'all', '로그인·앱처럼 쓰기', '· 직원 주소: **mumacademy.kr/?staff**\n· 폰에서는 이 주소를 열고 "홈 화면에 추가"를 해 두면 앱처럼 열려요.\n· 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"를 눌러 메일로 바꿔요.\n· 학원 기기가 아닌 내 폰이라면, 그만둘 때 꼭 로그아웃해 주세요 (설정·관리 → 로그아웃).'],
   ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n4. 위쪽 [결석·보강]에서 달마다 결석·보강 횟수를 보고, 지난 결석을 출석으로 바꾸거나 보강 완료를 체크해요.\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
   ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 학부모 메시지·선생님 방 새 글 알림: 선생님 방 [🔕 알림 켜기] (아이폰은 mumacademy.kr/?staff 를 홈 화면에 추가한 아이콘에서).\n· 학부모님 피드백에 보이는 선생님 이름: 설정 > 학원 정보의 [영어/국어 담당 선생님]이 먼저, 비어 있으면 선생님 방 [내 이름 정하기] 이름.'],
-  ['sg_jr', 'all', '내 수업 메모', '· 수업 피드백 맨 아래 [내 수업 메모]는 다른 선생님·학부모에게 보이지 않아요. 다음 시간에 할 것, 기억해 둘 것을 편하게 적어요.\n· 그 아이 다음 수업 때 피드백 화면 맨 위에 지난번 메모가 떠요.\n· 왼쪽 [수업 일지]에서 내가 쓴 메모를 날짜별로 모아 볼 수 있어요.'],
+  ['sg_jr', 'all', '내 수업 일지', '· 수업 피드백 맨 아래 [내 수업 일지]는 다른 선생님·학부모에게 보이지 않아요. 다음 시간에 할 것, 기억해 둘 것을 편하게 적어요.\n· 그 아이 다음 수업 때 피드백 화면 맨 위에 지난번 수업 일지가 떠요.\n· 왼쪽 [수업 일지]에서 내가 쓴 일지를 날짜별로 모아 볼 수 있어요.'],
   ['sg_msg', 'all', '학부모 메시지 답장·삭제', '· 새 메시지가 오면 [답장] 또는 [확인]을 눌러요. 답장하면 학부모님 폰에 알림이 가요.\n· 날짜 아래 네모 칸을 누르면 지울 메시지만 골라서 지울 수 있어요.\n· 학원에서 메시지를 지워도 **학부모 화면에는 남아요** (학부모님이 직접 지워야 사라져요).'],
   ['sg_sn', 'all', '선생님 방', '· 원장님·선생님끼리만 보는 게시판이에요. 학부모에게는 안 보여요.\n· 아이를 골라 글을 쓰면 그 아이 이야기로 묶여요.\n· 처음 한 번 [내 이름 정하기]를 눌러 이름을 적어 주세요.'],
   ['sg_link', 'owner', '학부모 링크 보내기', '1. 학생·원비 관리 → [학부모 링크] → 아이마다 [링크 만들기] / [링크 복사].\n2. 그 아이 학부모님 카톡에만 붙여 넣어 보내요.\n· **휴원·퇴원으로 바꾸면 링크가 바로 닫혀요** (알림도 끊겨요).\n· 다시 재원으로 바꾸면 새 링크가 자동으로 만들어져요 → [링크 복사]로 다시 보내 주세요.'],
@@ -8968,7 +8968,7 @@ function nbRenderEditor() {
       ${memoLegacy(_nbDate, _nbSid, _nbAcad)
         ? `<div class="nb-lbl">수업 일지 <span class="nb-hint">예전에 쓴 일지 · 선생님들이 함께 봐요</span></div>
       <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="수업 진행 내용, 특이사항 등">${nbEsc(d.journal)}</textarea>`
-        : `<div class="nb-lbl">내 수업 메모 <span class="nb-hint">다른 선생님·학부모에게 안 보여요 · 다음 수업 때 위에 떠요</span></div>
+        : `<div class="nb-lbl">내 수업 일지 <span class="nb-hint">다른 선생님·학부모에게 안 보여요 · 다음 수업 때 위에 떠요</span></div>
       <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="다음 시간에 할 것, 기억해 둘 것">${nbEsc(d.journal)}</textarea>`}` : ''}
     </div>
     ${nbPastHtml(s)}`;
@@ -9328,7 +9328,7 @@ function nbSave(silent) {
   const hasTests = !!tests && Object.keys(tests).length > 0;
   // 영어는 Check up(없으면 단어 테스트) 점수를 성장 그래프에 씀
   const parsed = acad === 'eng' ? (nbParseScore(tests.cu) || nbParseScore(tests.word)) : (nbParseScore(tests.vocabT) || nbParseScore(tests.hist));
-  // 일지: 이미 함께 보는 일지가 있던 기록만 예전처럼 피드백 칸에. 새로 쓰는 건 '내 수업 메모'(memo/내 uid/…)로 따로 — 피드백 기록에는 안 들어감
+  // 일지: 이미 함께 보는 일지가 있던 기록만 예전처럼 피드백 칸에. 새로 쓰는 건 '내 수업 일지'(memo/내 uid/…)로 따로 — 피드백 기록에는 안 들어감
   const jLegacy = memoLegacy(date, sid, acad), jText = d.journal.trim();
   const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || !!(d.notice || '').trim() || d.tags.length || d.images.length || (jLegacy && jText) || goods.length || homes.length;
   const rday = rvDB[date] || (rvDB[date] = {});
@@ -9774,7 +9774,7 @@ function jrSet(k, v) {
   else { _jrPer = v; document.querySelectorAll('.jr-per').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === v)); }
   renderJR();
 }
-/* ── 내 수업 메모 (12-21) ──
+/* ── 내 수업 일지 (12-21) ──
  * 예전 '수업 일지'는 선생님 모두가 봐서 잘 안 쓰게 됨 → 앞으로 쓰는 건 쓴 선생님 것으로 따로 저장.
  * memo/{내 uid}/{날짜}/{학생}/{과목} = { text, ts }. 규칙: 본인만 읽고 씀 (+ 원장 계정은 전체 읽기 — 화면에는 그 말을 적지 않음, 원장님 결정)
  * 확인 단추 없음. 이미 적어 둔 예전 일지(rv/…/journal)는 그대로 함께 봄 */
@@ -9796,7 +9796,7 @@ function memoSave(date, sid, acad, text) {
   if (text === memoText(date, sid, acad)) return;
   const day = ((_memo[me] = _memo[me] || {})[date] = _memo[me][date] || {}), kid = (day[sid] = day[sid] || {});
   if (text) kid[acad] = { text, ts: Date.now() }; else delete kid[acad];
-  _fdb.ref(`memo/${me}/${date}/${sid}/${acad}`).set(text ? kid[acad] : null).catch(e => showToast('내 수업 메모를 저장하지 못했어요: ' + e.message, 4000));
+  _fdb.ref(`memo/${me}/${date}/${sid}/${acad}`).set(text ? kid[acad] : null).catch(e => showToast('내 수업 일지를 저장하지 못했어요: ' + e.message, 4000));
 }
 /* 내가 볼 수 있는 메모 [{date,sid,acad,text,by}] */
 function memoList() {
@@ -9814,7 +9814,7 @@ function memoBannerRefresh() {
   const me = snUid();
   const prev = memoList().filter(m => m.by === me && String(m.sid) === String(_nbSid) && m.acad === _nbAcad && m.date < _nbDate).sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!prev) return;
-  ed.insertAdjacentHTML('afterbegin', `<div class="memo-banner"><b>📝 지난번 내 메모 · ${nbDateLbl(prev.date)}</b><div>${nbEsc(prev.text)}</div></div>`);
+  ed.insertAdjacentHTML('afterbegin', `<div class="memo-banner"><b>📝 지난번 내 수업 일지 · ${nbDateLbl(prev.date)}</b><div>${nbEsc(prev.text)}</div></div>`);
 }
 
 /* ── 수업 일지 확인 (선생님 방처럼) ── 쓴 사람 말고 다른 직원이 [확인 ✓]
@@ -9912,7 +9912,7 @@ function renderJR() {
     const perHint = _jrPer !== 'all' ? '<span>기간을 \'전체\'로 바꿔 보세요.</span>' : '';
     box.innerHTML = _jrOnlyNew && !q
       ? `<div class="nb-card nb-empty"><h2>확인할 일지가 없어요</h2><p><span>다른 선생님이 쓴 일지를</span><span>모두 확인했어요.</span></p></div>`
-      : `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p><span>수업 피드백 화면 맨 아래</span><span>'내 수업 메모' 칸에 적으면 여기에 모여요.</span>${perHint}</p></div>`;
+      : `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p><span>수업 피드백 화면 맨 아래</span><span>'내 수업 일지' 칸에 적으면 여기에 모여요.</span>${perHint}</p></div>`;
     return;
   }
   const dow = ['일','월','화','수','목','금','토'];
@@ -9942,7 +9942,7 @@ function renderJR() {
 /* 일지 아래 줄: 쓴 사람 · 확인한 사람 · [확인 ✓] */
 function jrOkHtml(e) {
   const me = snUid();
-  if (e.memo) return `<span>📝 ${e.by === me ? '내 수업 메모' : nbEsc(snName(e.by)) + ' 메모'}</span>`;
+  if (e.memo) return `<span>📝 ${e.by === me ? '내 수업 일지' : nbEsc(snName(e.by)) + ' 수업 일지'}</span>`;
   const who = Object.keys(e.seen || {}).filter(u => u !== e.by).map(u => nbEsc(snName(u)));
   if (!e.by && e.ok) who.unshift('원장님');   // 예전 원장 확인
   const writer = e.by ? `<span>✍️ ${e.by === me ? '내가 씀' : nbEsc(snName(e.by))}</span>` : '';
@@ -13160,7 +13160,7 @@ function ksItems(sid) {
     });
   });
   memoList().filter(m => same(m.sid)).forEach(m => out.push({ ts: new Date(m.date + 'T23:59:00').getTime(), kind: 'jr', dateOnly: true,
-    who: (m.acad === 'eng' ? '영어' : '국어') + ' · ' + (m.by === snUid() ? '내 수업 메모' : snName(m.by) + ' 메모'), text: m.text, subs: [] }));
+    who: (m.acad === 'eng' ? '영어' : '국어') + ' · ' + (m.by === snUid() ? '내 수업 일지' : snName(m.by) + ' 수업 일지'), text: m.text, subs: [] }));
   // 학부모 메시지
   Object.values(_msgData || {}).filter(m => m && m.sid != null && same(m.sid)).forEach(m => out.push({ ts: tsNum(m.ts), kind: m.out ? 'out' : 'in',
     who: m.out ? (m.by || '선생님') : '학부모', text: (m.re ? '↩ ' + m.re + '\n' : '') + (m.msg || ''), subs: m.reply ? ['선생님 답장: ' + m.reply] : [] }));
