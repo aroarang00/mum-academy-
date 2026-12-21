@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.5">
+<meta name="app-ver" content="2026-12-21.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -8660,7 +8660,7 @@ function nbRenderList() {
   list.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2].localeCompare(y[2], 'ko'); });
   const done = todayAll.filter(s => nbSaved(s.id, _nbAcad)).length;
   const cnt = document.getElementById('nbCount');
-  const notSeen = todayAll.filter(s => { const v = nbSeenOf(s); return v && !v.seen; }).length;
+  const notSeen = todayAll.filter(s => { const v = nbSeenOf(s); return v && v.seen === false; }).length;
   if (cnt) cnt.textContent = (useSched ? `오늘 ${todayAll.length}명 중 ${done}명 저장 · 전체 ${all.length}명` : `${all.length}명 중 ${done}명 저장`) + (notSeen ? ` · 피드백 안 본 학부모 ${notSeen}명` : '');
   nbAckLoad(list.concat(todayAll));
   ul.innerHTML = list.length ? list.map(s => {
@@ -8682,23 +8682,24 @@ function nbRenderList() {
  * pv/{열쇠}/ack/{날짜_과목}   = 알림장 [확인했어요] 누른 시각
  * 기록을 남기기 시작한 날(NB_SEEN_FROM) 전 피드백에는 표시하지 않음 — 봤어도 기록이 없어서 */
 const NB_SEEN_FROM = '2026-12-14';
+const NB_SEEN_AUTO = '2026-12-21';   // 피드백 '봤음' 자동 기록을 올린 날
 const _nbAck = {};   // 열쇠 → { t: 읽은 때, v: ack 칸 (아직 못 읽었으면 null) }
 function nbSeenOf(s) {
   if (!s.pvToken || _nbDate < NB_SEEN_FROM || !nbSaved(s.id, _nbAcad)) return null;
-  const c = _nbAck[s.pvToken]; if (!c || !c.v) return null;
-  const k = _nbDate + '_' + _nbAcad, r = nbRVRec(s.id, _nbAcad);
-  return { seen: !!c.v['f_' + k], note: !!String((r && r.notice) || '').trim(), noteOk: !!c.v[k] };
+  return seenOf(s, _nbDate, _nbAcad);
 }
 /* 어느 날짜·과목이든 (피드백 모아보기·크게 보기용) — 아직 못 읽었거나 기록 시작 전이면 null */
 function seenOf(s, date, acad) {
   if (!s || !s.pvToken || date < NB_SEEN_FROM) return null;
   const c = _nbAck[s.pvToken]; if (!c || !c.v) return null;
   const k = date + '_' + acad, r = nbAt(date, acad, () => nbRVRec(s.id, acad));
-  return { seen: !!c.v['f_' + k], note: !!String((r && r.notice) || '').trim(), noteOk: !!c.v[k] };
+  // 알림장을 확인했으면 피드백도 본 것 (같은 화면). 자동 기록을 시작한 날(NB_SEEN_AUTO) 전 피드백은 기록이 없으면 '모름' — '안 봄'이라고 하지 않음
+  const seen = c.v['f_' + k] || c.v[k] ? true : (date < NB_SEEN_AUTO ? null : false);
+  return { seen, note: !!String((r && r.notice) || '').trim(), noteOk: !!c.v[k] };
 }
 function seenHtml(sv) {
   // 이름 옆 딱지 — 무엇을 봤고 안 봤는지 낱말로 (초록 = 봄·확인, 주황 = 아직)
-  return sv ? `<span class="sv-chip${sv.seen ? ' on' : ''}">${sv.seen ? '피드백 봄' : '피드백 안 봄'}</span>${sv.note ? `<span class="sv-chip${sv.noteOk ? ' on' : ''}">${sv.noteOk ? '알림장 확인' : '알림장 확인 전'}</span>` : ''}` : '';
+  return sv ? `${sv.seen == null ? '' : `<span class="sv-chip${sv.seen ? ' on' : ''}">${sv.seen ? '피드백 봄' : '피드백 안 봄'}</span>`}${sv.note ? `<span class="sv-chip${sv.noteOk ? ' on' : ''}">${sv.noteOk ? '알림장 확인' : '알림장 확인 전'}</span>` : ''}` : '';
 }
 /* 그 아이들 확인 기록 읽기 — 다 읽으면 done() 한 번 (1분 안에 읽은 건 다시 안 읽음) */
 function seenLoad(students, done) {
