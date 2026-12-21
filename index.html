@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.16">
+<meta name="app-ver" content="2026-12-21.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2904,6 +2904,15 @@ tr.sched-off .sEndTd{opacity:.35}
 .rp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 20px 10px;border-bottom:1px solid var(--bd)}
 .rp-bar button{border:1.5px solid var(--bd);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--t3);cursor:pointer}
 .rp-bar button[aria-pressed=true]{background:#3D4F7C;border-color:#3D4F7C;color:#fff}
+.rp-bar button.rp-eng{border-color:var(--mum-yellow);color:var(--mum-yellow-dk);background:#fff}
+.rp-bar button.rp-eng[aria-pressed=true]{background:var(--mum-yellow);border-color:var(--mum-yellow);color:#1A1A1A;font-weight:800}
+.rp-bar button.rp-kor{border-color:var(--folio-indigo);color:var(--folio-indigo);background:#fff}
+.rp-bar button.rp-kor[aria-pressed=true]{background:var(--folio-indigo);border-color:var(--folio-indigo);color:#fff;font-weight:800}
+.rp-box{border-top:6px solid var(--folio-indigo)}
+.rp-box.eng{border-top-color:var(--mum-yellow)}
+.rp-box.eng .rp-ed .acts button.go{background:var(--mum-yellow);color:#1A1A1A}
+.rp-box.eng .rp-ed textarea:focus{border-color:var(--mum-yellow)}
+.rp-box.kor .rp-ed textarea:focus{border-color:var(--folio-indigo)}
 .rp-bar .mon{font-size:14px;font-weight:800;color:var(--t1);min-width:92px;text-align:center}
 .rp-bar small{margin-left:auto;font-size:12.5px;color:var(--t4);font-weight:600}
 .rp-body{overflow-y:auto;padding:12px 20px 18px;flex:1}
@@ -13074,9 +13083,10 @@ function renderRP() {
           <button type="button" class="go" onclick="rpSave('${sid}',true)"${s.pvToken ? '' : ' disabled'}>${sent ? T('고쳐서 다시 올리기', 'Update') : T('학부모에게 보내기', 'Send to parents')}</button></div>
       </div>` : ''}
     </div>`; }).join('');
+  box.className = 'rp-box ' + _rpAcad;
   box.innerHTML = `<div class="rp-top"><b>${T('월말 리포트', 'Monthly Report')}</b><button type="button" class="x" onclick="closeRP()" aria-label="닫기">×</button></div>
     <div class="rp-bar"><button type="button" onclick="rpMove(-1)" aria-label="이전 달">‹</button><span class="mon">${T(`${_rpYm.slice(0, 4)}년 ${M}월`, `${EN_MON[M - 1]} ${_rpYm.slice(0, 4)}`)}</span><button type="button" onclick="rpMove(1)" aria-label="다음 달">›</button>
-      <button type="button" aria-pressed="${_rpAcad === 'eng'}" onclick="_rpAcad='eng';_rpOpen=null;renderRP()">English</button><button type="button" aria-pressed="${_rpAcad === 'kor'}" onclick="_rpAcad='kor';_rpOpen=null;renderRP()">국어</button>
+      <button type="button" class="rp-eng" aria-pressed="${_rpAcad === 'eng'}" onclick="_rpAcad='eng';_rpOpen=null;renderRP()">English</button><button type="button" class="rp-kor" aria-pressed="${_rpAcad === 'kor'}" onclick="_rpAcad='kor';_rpOpen=null;renderRP()">국어</button>
       <small>${T(`${kids.length}명 중 ${sentN}명 보냄 · 학부모 확인 ${ackN}명`, `${sentN} of ${kids.length} sent · ${ackN} checked`)}</small></div>
     <div class="rp-body">${_reports === null ? `<div class="rp-hint">${T('불러오는 중이에요…', 'Loading…')}</div>` : rows || `<div class="rp-hint">${T('이 과목 아이가 없어요.', 'No students.')}</div>`}</div>`;
 }
