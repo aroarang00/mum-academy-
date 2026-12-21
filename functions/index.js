@@ -96,7 +96,10 @@ exports.pushReport = onValueWritten({ ref: '/pv/{t}/rep/{k}', ...DB }, async (ev
   if (!after || ev.data.before.exists() || !after.pub || !fresh(after.pub)) return;
   if (!(await once(`${t}/rep_${k}`))) return;
   const m = Number(String(after.ym || '').slice(5, 7)) || '';
-  await sendTo(t, `📄 ${await childName(t)} ${m}월 ${ACAD[after.acad] || ''} 리포트`, '한 달 리포트가 올라왔어요. 확인해 주세요.', `rep_${k}`);
+  const name = await childName(t);
+  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  if (after.acad === 'eng') await sendTo(t, `📄 ${name} · ${MON[m - 1] || ''} English Report`, 'The monthly report is up.', `rep_${k}`);   // 영어는 영어로
+  else await sendTo(t, `📄 ${name} ${m}월 ${ACAD[after.acad] || ''} 리포트`, '한 달 리포트가 올라왔어요. 확인해 주세요.', `rep_${k}`);
 });
 
 /* 메시지 답장 */

@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.12">
+<meta name="app-ver" content="2026-12-21.13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -10698,30 +10698,32 @@ function pAckNote(key) {
 var _pRep = {};
 const P_REP_DAYS = 5;
 function pRepList() { return Object.entries(_pRep || {}).filter(([k, r]) => r && r.pub).map(([k, r]) => ({ ...r, _k: k })).sort((a, b) => String(b.ym).localeCompare(String(a.ym)) || (a.acad === 'eng' ? -1 : 1)); }
+const P_EN_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function pRepOneHtml(r) {
-  return `<div class="ph-rep-t">${+String(r.ym).slice(5)}월 ${r.acad === 'eng' ? '영어' : '국어'} 리포트</div>
-    ${r.st && r.st.n ? rpStatsHtml(r.st, 'ph-rep-st') : ''}
-    <div class="ph-rep-w"><i>${nbEsc(r.by || '선생님')} 총평</i>${nbEsc(r.word || '')}</div>`;
+  const EN = r.acad === 'eng', M = +String(r.ym).slice(5);
+  return `<div class="ph-rep-t">${EN ? `${P_EN_MON[M - 1] || ''} English Report` : `${M}월 국어 리포트`}</div>
+    ${r.st && r.st.n ? rpStatsHtml(r.st, 'ph-rep-st', EN) : ''}
+    <div class="ph-rep-w"><i>${EN ? `Note from ${nbEsc(r.by || 'Teacher')}` : `${nbEsc(r.by || '선생님')} 총평`}</i>${nbEsc(r.word || '')}</div>`;
 }
 function pRepCardHtml() {
   if (!_pToken) return '';
   const cut = Date.now() - P_REP_DAYS * 86400000;
   const list = pRepList().filter(r => r.pub >= cut && !_pAck['r_' + r._k]);
   if (!list.length) return '';
-  return `<div class="ph-card ph-rep"><h3>📄 월말 리포트</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
-      <button class="ph-note-btn" onclick="pAckRep('${nbEsc(r._k)}')">✓ 확인했어요</button></div>`).join('')}</div>`;
+  return `<div class="ph-card ph-rep"><h3>📄 ${list.every(r => r.acad === 'eng') ? 'Monthly Report' : '월말 리포트'}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
+      <button class="ph-note-btn" onclick="pAckRep('${nbEsc(r._k)}')">${r.acad === 'eng' ? '✓ Got it' : '✓ 확인했어요'}</button></div>`).join('')}</div>`;
 }
 function pAckRep(k) {
   if (!_pToken || !_fdb || _pAck['r_' + k]) return;
   const t = Date.now();
   _pAck = { ..._pAck, ['r_' + k]: t };
   const el = document.getElementById('pRepCard'); if (el) el.innerHTML = pRepCardHtml();
-  _fdb.ref('pv/' + _pToken + '/ack/r_' + k).set(t).then(() => showToast("확인했어요. '월말 리포트 모아보기'에서 다시 볼 수 있어요", 3500)).catch(e => showToast('확인 표시를 못 했어요. 잠시 뒤 다시 눌러 주세요'));
+  _fdb.ref('pv/' + _pToken + '/ack/r_' + k).set(t).then(() => showToast(/_eng$/.test(k) ? "Checked. You can find it again in 'Monthly Reports'." : "확인했어요. '월말 리포트 모아보기'에서 다시 볼 수 있어요", 3500)).catch(e => showToast('확인 표시를 못 했어요. 잠시 뒤 다시 눌러 주세요'));
 }
 function pRenderReports() {
   const box = document.getElementById('pReviewBody'); if (!box) return;
   const list = pRepList();
-  box.innerHTML = pSubHead('월말 리포트') + (list.length
+  box.innerHTML = pSubHead(list.length && list.every(r => r.acad === 'eng') ? 'Monthly Reports' : '월말 리포트') + (list.length
     ? list.map(r => `<div class="ph-card ph-rep">${pRepOneHtml(r)}</div>`).join('')
     : `<div class="ph-card"><div class="ph-empty big">아직 받은 월말 리포트가 없어요</div></div>`);
 }
@@ -11013,7 +11015,7 @@ function renderPTabToday(s, attRec, hwRec, today, thisMonth) {
 
     <!-- 3. 따로 들어가서 보기 — 안에 든 걸 겉에 살짝 보여 줌 -->
     <div class="ph-tiles" id="pTiles">${pTilesHtml(s)}</div>
-    ${pRepList().length ? `<button class="ph-rep-link" onclick="pOpen('report')">📄 월말 리포트 모아보기<small>${pRepList().length}개 ›</small></button>` : ''}
+    ${pRepList().length ? `<button class="ph-rep-link" onclick="pOpen('report')">📄 ${pRepList().every(r => r.acad === 'eng') ? 'Monthly Reports' : '월말 리포트 모아보기'}<small>${pRepList().length}${pRepList().every(r => r.acad === 'eng') ? '' : '개'} ›</small></button>` : ''}
 
     <!-- 공지 · 이달의 한마디 · 학습 과정 -->
     <div id="pNoticeWrap"></div>
@@ -13010,8 +13012,16 @@ function rpStats(s, ym, acad) {
     good: Object.entries(goodC).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0].slice(0, 60)) };
 }
 /* 숫자 칸 — 선생님 창과 학부모 카드가 같은 모양을 씀 (cls: 'rp-st' | 'ph-rep-st') */
-function rpStatsHtml(st, cls) {
+function rpStatsHtml(st, cls, EN) {   // EN: 학부모 화면의 영어 리포트는 영어로 (영어 과목은 한국말을 되도록 안 씀)
   const c = [];
+  if (EN) {
+    c.push(`<div><span>Classes</span>${st.n}${st.abs ? ` · Absent ${st.abs}${st.mk ? ` (Make-up ${st.mk})` : ''}` : ''}</div>`);
+    if (st.att) c.push(`<div><span>Class Attitude</span>★ ${st.att} / 5</div>`);
+    if (st.hwDays) c.push(`<div><span>Homework</span>${st.hwDone} of ${st.hwDays} done</div>`);
+    (st.tests || []).forEach(t => { let nm = t.name === '테스트' ? 'Test Score' : t.name; try { nm = t.name === '테스트' ? nm : enLab(t.name); } catch (e) {} c.push(`<div><span>${nbEsc(nm)}</span>Avg. ${t.avg}${t.n >= 2 ? ` (${t.first} → ${t.last})` : ''}</div>`); });
+    if ((st.good || []).length) c.push(`<div class="wide"><span>Good job this month</span>${st.good.map(g => nbEsc(g)).join(' · ')}</div>`);
+    return `<div class="${cls}">${c.join('')}</div>`;
+  }
   c.push(`<div><span>수업</span>${st.n}회${st.abs ? ` · 결석 ${st.abs}회${st.mk ? ` (보강 ${st.mk}회)` : ''}` : ''}</div>`);
   if (st.att) c.push(`<div><span>수업 태도</span>★ ${st.att} / 5</div>`);
   if (st.hwDays) c.push(`<div><span>과제</span>${st.hwDays}번 중 ${st.hwDone}번 완료</div>`);
