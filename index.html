@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.7">
+<meta name="app-ver" content="2026-12-21.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2875,6 +2875,27 @@ tr.sched-off .sEndTd{opacity:.35}
 .fh-item .fh-tgl small{color:var(--t4);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fh-item .fh-tgl svg{width:18px;height:18px;margin-left:auto;flex:none;fill:none;stroke:var(--t4);stroke-width:2}
 .fh-sum{cursor:pointer;margin-top:4px}
+.ks-ov{position:fixed;inset:0;z-index:9000;background:rgba(20,22,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;overscroll-behavior:contain}
+.ks-box{background:#fff;border-radius:18px;width:560px;max-width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.ks-top{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 10px}
+.ks-top b{font-size:17px;color:var(--t1)}
+.ks-top small{display:block;font-size:12.5px;color:var(--t4);margin-top:2px}
+.ks-top button{margin-left:auto;border:0;background:none;font-size:24px;line-height:1;color:var(--t4);cursor:pointer;padding:0 4px}
+.ks-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:0 20px 10px;border-bottom:1px solid var(--bd)}
+.ks-tabs button{border:1.5px solid var(--bd);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--t3);cursor:pointer}
+.ks-tabs button[aria-pressed=true]{background:#3D4F7C;border-color:#3D4F7C;color:#fff}
+.ks-body{overflow-y:auto;padding:14px 20px 6px;flex:1}
+.ks-day{font-size:12.5px;font-weight:800;color:var(--t3);margin:14px 0 6px}
+.ks-day:first-child{margin-top:0}
+.ks-it{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.ks-it h4{margin:0 0 4px;font-size:12.5px;font-weight:700;color:var(--t3);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ks-kind{border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700}
+.ks-kind.sn{background:#FFF3D6;color:#8A5A00}.ks-kind.jr{background:#E7EEFB;color:#2A4E9B}.ks-kind.in{background:#E3F6EA;color:#137A3B}.ks-kind.out{background:#EEF2FF;color:#3D4F7C}
+.ks-it p{margin:0;font-size:14px;line-height:1.65;color:var(--t1);white-space:pre-wrap;overflow-wrap:anywhere}
+.ks-sub{margin-top:6px;padding:6px 9px;background:var(--bg);border-radius:8px;font-size:13px;line-height:1.6;color:var(--t2);white-space:pre-wrap;overflow-wrap:anywhere}
+.ks-foot{display:flex;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--bd)}
+.ks-foot button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+@media (max-width:600px){.ks-ov{padding:0}.ks-box{width:100%;height:100%;max-height:none;border-radius:0}}
 .sv-chip{display:inline-block;flex:none;vertical-align:middle;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap;background:#FFE9C7;color:#8A4B00}
 .sv-chip.on{background:#DDF3E4;color:#137A3B}
 .fh-st{font-size:13px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55}
@@ -4199,7 +4220,8 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
             <input type="date" id="fEnr">
           </div>
         </div>
-        <div class="f-col" id="fAmRow" style="display:none"><button type="button" class="btn btn-ghost btn-sm" onclick="if(editingId!=null)openAM(editingId)">결석·보강 보기</button></div>
+        <div class="f-col" id="fAmRow" style="display:none"><button type="button" class="btn btn-ghost btn-sm" onclick="if(editingId!=null)openAM(editingId)">결석·보강 보기</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="margin-left:6px" onclick="if(editingId!=null)openKS(editingId)">이 아이 이야기 모아 보기</button></div>
         <div class="f-col"><label>메모</label><textarea id="fNote" placeholder="학습 특성, 알레르기, 기타 전달사항"></textarea></div>
         <div class="f-col" style="margin-top:10px">
           <label style="display:flex;align-items:center;gap:5px">
@@ -12753,6 +12775,67 @@ async function readMsg(key) {
   await _fdb.ref().update(msgPaths(key, { read: true, readAt: now }));
   updateMsgBadge();
   openMsgAlert(); // 목록 새로고침
+}
+
+/* ── 이 아이 이야기 모아 보기 (12-21) ──
+ * 따로 적는 상담 기록은 없음 — 선생님들이 이미 쓰는 곳에서 그 아이 것만 날짜순으로 모아 보여 줌:
+ * 선생님 방 글(+댓글) · 수업 일지 · 학부모와 주고받은 메시지(받은 글·답장·학원이 먼저 보낸 글) */
+let _ksSid = null, _ksKind = 'all';
+function openKS(sid) {
+  _ksSid = sid; _ksKind = 'all';
+  if (!document.getElementById('ksOverlay')) {
+    const ov = document.createElement('div');
+    ov.id = 'ksOverlay'; ov.className = 'ks-ov';
+    ov.innerHTML = '<div class="ks-box" id="ksBox"></div>';
+    ov.addEventListener('click', e => { if (e.target === ov) closeKS(); });
+    document.body.appendChild(ov);
+  }
+  renderKS();
+}
+function closeKS() { document.getElementById('ksOverlay')?.remove(); _ksSid = null; }
+function ksItems(sid) {
+  const out = [], same = v => String(v) === String(sid);
+  // 선생님 방
+  snList().filter(n => n.sid != null && same(n.sid)).forEach(n => out.push({ ts: n.ts, kind: 'sn', who: n.by || snName(n.uid), text: n.text || '',
+    subs: Object.values(n.comments || {}).filter(c => c && c.text).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(c => `${c.by || snName(c.uid)}: ${c.text}`) }));
+  // 수업 일지 (날짜만 있어서 그날 끝으로 봄)
+  Object.keys(rvDB || {}).forEach(date => {
+    const sd = (rvDB[date] || {})[sid]; if (!sd) return;
+    const flat = sd.eng === undefined && sd.kor === undefined;
+    ['eng', 'kor'].forEach(ac => {
+      const r = flat ? (ac === 'eng' ? sd : null) : sd[ac], j = String((r && r.journal) || '').trim();
+      if (j) out.push({ ts: new Date(date + 'T23:59:00').getTime(), kind: 'jr', dateOnly: true, who: (ac === 'eng' ? '영어' : '국어') + (r.journalBy ? ' · ' + snName(r.journalBy) : ''), text: j, subs: [] });
+    });
+  });
+  // 학부모 메시지
+  Object.values(_msgData || {}).filter(m => m && m.sid != null && same(m.sid)).forEach(m => out.push({ ts: tsNum(m.ts), kind: m.out ? 'out' : 'in',
+    who: m.out ? (m.by || '선생님') : '학부모', text: (m.re ? '↩ ' + m.re + '\n' : '') + (m.msg || ''), subs: m.reply ? ['선생님 답장: ' + m.reply] : [] }));
+  return out.filter(x => x.ts).sort((a, b) => b.ts - a.ts);
+}
+function renderKS() {
+  const box = document.getElementById('ksBox'); if (!box || _ksSid == null) return;
+  const s = (db.students || []).find(x => String(x.id) === String(_ksSid));
+  const all = ksItems(_ksSid), KIND = { sn: '선생님 방', jr: '수업 일지', in: '학부모가 보낸 글', out: '학부모에게 보낸 글' };
+  const n = k => all.filter(x => k === 'msg' ? (x.kind === 'in' || x.kind === 'out') : x.kind === k).length;
+  const list = all.filter(x => _ksKind === 'all' || (_ksKind === 'msg' ? (x.kind === 'in' || x.kind === 'out') : x.kind === _ksKind));
+  const tab = (k, lbl) => `<button type="button" aria-pressed="${_ksKind === k}" onclick="_ksKind='${k}';renderKS()">${lbl}</button>`;
+  let html = '', last = '';
+  list.slice(0, 300).forEach(x => {
+    const d = localISO(new Date(x.ts));
+    if (d !== last) { html += `<div class="ks-day">${d.slice(0, 4)}년 ${nbDateLbl(d)}</div>`; last = d; }
+    const time = x.dateOnly ? '' : new Date(x.ts).toTimeString().slice(0, 5);
+    html += `<div class="ks-it"><h4><span class="ks-kind ${x.kind}">${KIND[x.kind]}</span>${nbEsc(x.who)}${time ? ' · ' + time : ''}</h4><p>${nbEsc(x.text)}</p>${x.subs.map(t => `<div class="ks-sub">${nbEsc(t)}</div>`).join('')}</div>`;
+  });
+  box.innerHTML = `<div class="ks-top"><div><b>${nbEsc(s ? s.name : '(지워진 학생)')} 이야기</b><small>선생님 방 · 수업 일지 · 학부모 메시지에서 이 아이 것만 모았어요</small></div><button type="button" onclick="closeKS()" aria-label="닫기">×</button></div>
+    <div class="ks-tabs">${tab('all', `전체 ${all.length}`)}${tab('sn', `선생님 방 ${n('sn')}`)}${tab('jr', `수업 일지 ${n('jr')}`)}${tab('msg', `학부모 메시지 ${n('msg')}`)}</div>
+    <div class="ks-body">${html || `<div style="text-align:center;color:var(--t4);font-size:14px;padding:30px 0;line-height:1.7">${all.length ? '이 종류의 글은 없어요.' : '아직 이 아이에 대한 글이 없어요.<br>선생님 방에서 아이를 골라 글을 올리면 여기에 모여요.'}</div>`}${list.length > 300 ? '<p class="nb-note">최근 300개까지 보여요.</p>' : ''}</div>
+    <div class="ks-foot"><button type="button" onclick="ksGo('sn')">선생님 방에 쓰기</button><button type="button" onclick="ksGo('out')">학부모에게 보내기</button></div>`;
+}
+function ksGo(where) {
+  const sid = _ksSid; closeKS();
+  if (where === 'out') { openOutMsg(sid); return; }
+  try { closeModal('stuModal'); } catch (e) {}
+  openSNFor(String(sid));
 }
 
 /* ── 학부모에게 먼저 보내는 글 ──
