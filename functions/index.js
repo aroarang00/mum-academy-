@@ -89,6 +89,16 @@ exports.pushFeedback = onValueWritten({ ref: '/pv/{t}/rv/{date}', ...DB }, async
   }
 });
 
+/* 월말 리포트 — 처음 올라왔을 때 한 번 (고쳐서 다시 올린 건 안 알림) */
+exports.pushReport = onValueWritten({ ref: '/pv/{t}/rep/{k}', ...DB }, async (ev) => {
+  const { t, k } = ev.params;
+  const after = ev.data.after.val();
+  if (!after || ev.data.before.exists() || !after.pub || !fresh(after.pub)) return;
+  if (!(await once(`${t}/rep_${k}`))) return;
+  const m = Number(String(after.ym || '').slice(5, 7)) || '';
+  await sendTo(t, `📄 ${await childName(t)} ${m}월 ${ACAD[after.acad] || ''} 리포트`, '한 달 리포트가 올라왔어요. 확인해 주세요.', `rep_${k}`);
+});
+
 /* 메시지 답장 */
 exports.pushReply = onValueWritten({ ref: '/pv/{t}/msgs/{k}', ...DB }, async (ev) => {
   const { t, k } = ev.params;
