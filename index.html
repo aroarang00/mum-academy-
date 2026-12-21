@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.10">
+<meta name="app-ver" content="2026-12-21.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -9158,6 +9158,50 @@ function nbRenderPreview() {
 }
 
 /* ── 저장 / 복사 ── */
+/* ── 보내기 전 실수 잡기 (12-21, AI 없음) ── 학부모에게 가는 글(코멘트·알림장)만 봄. 돌려주는 것: 알려 줄 말 목록
+ * ① 다른 아이 이름 ② 같은 날 다른 아이와 똑같은 코멘트 ③ 이 아이 지난번과 똑같은 코멘트 ④ 날짜와 요일이 안 맞음 */
+function nbMistakes(s, d, acad, date) {
+  const out = [];
+  try {
+    const cm = d.comment.trim(), nt = String(d.notice || '').trim(), text = cm + '\n' + nt;
+    if (!text.trim()) return out;
+    // ① 다른 아이 이름 — 성까지 쓴 이름, 또는 성 뺀 이름(뒤에 조사만 붙은 꼴)
+    const giv = n => /^[가-힣]{3,4}$/.test(n) ? n.slice(1) : '';
+    const myName = String(s.name || '').trim(), myGiv = giv(myName), hit = [];
+    (db.students || []).filter(o => String(o.id) !== String(s.id) && isEnrolled(o)).forEach(o => {
+      const n = String(o.name || '').trim(); if (n.length < 2 || n === myName) return;
+      const g = giv(n);
+      const full = text.includes(n);
+      const part = g && g !== myGiv && new RegExp('(^|[^가-힣])' + g + '(이가|이는|이를|이의|이도|이와|이랑|이에게|이한테|에게|한테|이|가|는|은|를|을|의|야|아|와|과|랑)?(?=[^가-힣]|$)').test(text);
+      if ((full || part) && !hit.includes(n)) hit.push(n);
+    });
+    if (hit.length) out.push(`다른 아이 이름이 들어 있어요: ${hit.slice(0, 3).join(', ')}${hit.length > 3 ? ' 외' : ''}`);
+    // ② 같은 날 다른 아이와 똑같은 코멘트 (긴 글만 — 짧은 인사는 같을 수 있음)
+    if (cm.length >= 30) {
+      const same = Object.keys(rvDB[date] || {}).filter(id => String(id) !== String(s.id) && String((((rvDB[date] || {})[id] || {})[acad] || {}).comment || '').trim() === cm);
+      if (same.length) out.push(`${same.slice(0, 2).map(id => stuNameById(id, '다른 아이')).join(', ')}${same.length > 2 ? ' 외' : ''}와(과) 코멘트가 똑같아요`);
+    }
+    // ③ 이 아이 지난번 코멘트와 똑같음
+    if (cm.length >= 20) {
+      const prevDate = Object.keys(rvDB || {}).filter(x => x < date).sort().reverse().find(x => String((((rvDB[x] || {})[s.id] || {})[acad] || {}).comment || '').trim());
+      if (prevDate && String(rvDB[prevDate][s.id][acad].comment).trim() === cm) out.push(`지난번(${nbDateLbl(prevDate)}) 코멘트와 똑같아요`);
+    }
+    // ④ 날짜와 요일 — "12월 23일(금)", "12월 23일 금요일", "12/23(금)"
+    const DOW = '일월화수목금토', base = new Date(date + 'T00:00:00');
+    const re = /(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(?:\(\s*([월화수목금토일])\s*\)|([월화수목금토일])요일)|(\d{1,2})\/(\d{1,2})\s*\(\s*([월화수목금토일])\s*\)/g;
+    let m; const bad = [];
+    while ((m = re.exec(text))) {
+      const mo = +(m[1] || m[5]), da = +(m[2] || m[6]), dw = m[3] || m[4] || m[7];
+      if (mo < 1 || mo > 12 || da < 1 || da > 31) continue;
+      let dt = new Date(base.getFullYear(), mo - 1, da);
+      if (dt.getMonth() !== mo - 1) continue;
+      if (base - dt > 60 * 86400000) dt = new Date(base.getFullYear() + 1, mo - 1, da);   // 한참 지난 날짜면 내년으로 봄
+      if (DOW[dt.getDay()] !== dw) bad.push(`${mo}월 ${da}일은 ${DOW[dt.getDay()]}요일이에요 (글에는 ${dw}요일)`);
+    }
+    bad.slice(0, 2).forEach(b => out.push(b));
+  } catch (e) { console.warn('실수 잡기 오류:', e); }
+  return out;
+}
 function nbSave(silent) {
   const c = nbCur();
   if (!c) { showToast('먼저 아이를 선택해 주세요'); return false; }
@@ -9177,6 +9221,15 @@ function nbSave(silent) {
     const row = document.getElementById('nbAttRow');
     if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.style.outline = '2px solid #E0A200'; row.style.borderRadius = '10px'; setTimeout(() => { row.style.outline = ''; }, 2500); }
     return false;
+  }
+  // 보내기 전 실수 잡기 — 걸리는 게 있을 때만 한 번 물음 (같은 글로 '그대로 저장'을 골랐으면 다시 안 물음)
+  {
+    const warns = nbMistakes(s, d, acad, date);
+    const sig = warns.join('|') + '§' + d.comment.trim() + '§' + (d.notice || '').trim();
+    if (warns.length && d._warnOk !== sig) {
+      if (!confirm('저장하기 전에 확인해 주세요\n\n' + warns.map(w => '· ' + w).join('\n') + '\n\n이대로 저장할까요?')) return false;
+      d._warnOk = sig;
+    }
   }
   // 쓴 선생님 — 처음 쓴 사람을 담당으로 유지, 내가 쓴 기록이면 지금 이름으로
   const _hOld = ((hwDB[date] || {})[sid] || {})[acad], _rOld = ((rvDB[date] || {})[sid] || {})[acad];
