@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.2">
+<meta name="app-ver" content="2026-12-21.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -12516,6 +12516,8 @@ function initMsgWatch() {
     const unread = Object.values(_msgData).filter(m => !m.read).length;
     _msgLastCount = unread;
     updateMsgBadge();
+    // 메시지함을 열어 둔 채 다른 기기(폰)에서 답장·확인하면 열린 목록이 옛 모습으로 남던 문제 — 열려 있으면 바로 다시 그림
+    if (_msgPopupOpen && !_msgFirstLoad) { try { const b = document.getElementById('msgAlertList'), y = b ? b.scrollTop : 0; openMsgAlert(); if (b) b.scrollTop = y; } catch (e) {} }
     // 새 메시지 팝업 — 최초 로드 제외, 새 메시지 왔을 때만
     if (!_msgFirstLoad && unread > prev) {
       const newMsgs = Object.values(_msgData).filter(m => !m.read);
