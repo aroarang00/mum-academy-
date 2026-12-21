@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.15">
+<meta name="app-ver" content="2026-12-21.16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13032,6 +13032,7 @@ function rpStatsHtml(st, cls, EN) {   // EN: 학부모 화면의 영어 리포�
 function openRP(acad) {
   if (acad === 'eng' || acad === 'kor') _rpAcad = acad;
   _rpOpen = null;
+  Object.values(_nbAck).forEach(c => { c.t = 0; });   // 창을 열 때마다 학부모 확인 기록을 새로 읽음
   if (!document.getElementById('rpOverlay')) {
     const ov = document.createElement('div');
     ov.id = 'rpOverlay'; ov.className = 'rp-ov';
@@ -13053,17 +13054,20 @@ function renderRP() {
   const key = _rpYm + '_' + _rpAcad, M = +_rpYm.slice(5);
   const EN = _rpAcad === 'eng', T = (ko, en) => EN ? en : ko;   // 영어 과목은 선생님 창도 영어로
   seenLoad(kids.filter(s => { const r = rpGet(_rpYm, s.id, _rpAcad); return r && r.pub; }), renderRP);
-  let sentN = 0;
+  let sentN = 0, ackN = 0;
   const rows = kids.map(s => {
     const r = rpGet(_rpYm, s.id, _rpAcad), sent = !!(r && r.pub), open = String(_rpOpen) === String(s.id);
     if (sent) sentN++;
     const ack = sent && s.pvToken && _nbAck[s.pvToken] && _nbAck[s.pvToken].v ? _nbAck[s.pvToken].v['r_' + key] : 0;
     const st = open ? rpStats(s, _rpYm, _rpAcad) : null;
-    const stTxt = sent ? (ack ? T('보냄 · 학부모 확인', 'Sent · Checked') : T('보냄', 'Sent')) : (r && r.word ? T('임시 저장', 'Draft') : '');
+    if (ack) ackN++;
+    const stTxt = sent ? (ack ? '' : T('보냄 · 학부모 확인 전', 'Sent · Not checked yet')) : (r && r.word ? T('임시 저장', 'Draft') : '');
+    const ackChip = ack ? `<span class="sv-chip on">${T('학부모 확인', 'Parent checked')}</span>` : '';
+    const ackLine = ack ? `<div class="rp-hint" style="color:#137A3B;font-weight:700">✓ ${T('학부모 확인', 'Parent checked')} · ${snTime(ack)}</div>` : (sent ? `<div class="rp-hint">${T('아직 학부모 확인 전이에요', 'Not checked by parents yet')}</div>` : '');
     const sid = nbEsc(s.id);
-    return `<div class="rp-it${sent ? ' sent' : ''}">
-      <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b><small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
-      ${open ? `<div class="rp-ed">${st.n ? rpStatsHtml(st, 'rp-st', EN) : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
+    return `<div class="rp-it${ack ? ' sent' : ''}">
+      <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b>${ackChip}<small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
+      ${open ? `<div class="rp-ed">${ackLine}${st.n ? rpStatsHtml(st, 'rp-st', EN) : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
         <div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
         <textarea id="rpWord" maxlength="700" data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month.')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="acts">${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
@@ -13073,7 +13077,7 @@ function renderRP() {
   box.innerHTML = `<div class="rp-top"><b>${T('월말 리포트', 'Monthly Report')}</b><button type="button" class="x" onclick="closeRP()" aria-label="닫기">×</button></div>
     <div class="rp-bar"><button type="button" onclick="rpMove(-1)" aria-label="이전 달">‹</button><span class="mon">${T(`${_rpYm.slice(0, 4)}년 ${M}월`, `${EN_MON[M - 1]} ${_rpYm.slice(0, 4)}`)}</span><button type="button" onclick="rpMove(1)" aria-label="다음 달">›</button>
       <button type="button" aria-pressed="${_rpAcad === 'eng'}" onclick="_rpAcad='eng';_rpOpen=null;renderRP()">English</button><button type="button" aria-pressed="${_rpAcad === 'kor'}" onclick="_rpAcad='kor';_rpOpen=null;renderRP()">국어</button>
-      <small>${T(`${kids.length}명 중 ${sentN}명 보냄`, `${sentN} of ${kids.length} sent`)}</small></div>
+      <small>${T(`${kids.length}명 중 ${sentN}명 보냄 · 학부모 확인 ${ackN}명`, `${sentN} of ${kids.length} sent · ${ackN} checked`)}</small></div>
     <div class="rp-body">${_reports === null ? `<div class="rp-hint">${T('불러오는 중이에요…', 'Loading…')}</div>` : rows || `<div class="rp-hint">${T('이 과목 아이가 없어요.', 'No students.')}</div>`}</div>`;
 }
 async function rpSave(sid, send) {
