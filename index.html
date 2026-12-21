@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.14">
+<meta name="app-ver" content="2026-12-21.15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13018,14 +13018,14 @@ function rpStatsHtml(st, cls, EN) {   // EN: 학부모 화면의 영어 리포�
     c.push(`<div><span>Classes</span>${st.n}${st.abs ? ` · Absent ${st.abs}${st.mk ? ` (Make-up ${st.mk})` : ''}` : ''}</div>`);
     if (st.att) c.push(`<div><span>Class Attitude</span>★ ${st.att} / 5</div>`);
     if (st.hwDays) c.push(`<div><span>Homework</span>${st.hwDone} of ${st.hwDays} done</div>`);
-    (st.tests || []).forEach(t => { let nm = t.name === '테스트' ? 'Test Score' : t.name; try { nm = t.name === '테스트' ? nm : enLab(t.name); } catch (e) {} c.push(`<div><span>${nbEsc(nm)}</span>Avg. ${t.avg}${t.n >= 2 ? ` (${t.first} → ${t.last})` : ''}</div>`); });
+    (st.tests || []).forEach(t => { let nm = t.name === '테스트' ? 'Test Score' : t.name; try { nm = t.name === '테스트' ? nm : enLab(t.name); } catch (e) {} c.push(`<div><span>${nbEsc(nm)}</span>Avg. ${t.avg} (${t.n} ${t.n === 1 ? 'test' : 'tests'})</div>`); });
     if ((st.good || []).length) c.push(`<div class="wide"><span>Good job this month</span>${st.good.map(g => nbEsc(g)).join(' · ')}</div>`);
     return `<div class="${cls}">${c.join('')}</div>`;
   }
   c.push(`<div><span>수업</span>${st.n}회${st.abs ? ` · 결석 ${st.abs}회${st.mk ? ` (보강 ${st.mk}회)` : ''}` : ''}</div>`);
   if (st.att) c.push(`<div><span>수업 태도</span>★ ${st.att} / 5</div>`);
   if (st.hwDays) c.push(`<div><span>과제</span>${st.hwDays}번 중 ${st.hwDone}번 완료</div>`);
-  (st.tests || []).forEach(t => c.push(`<div><span>${nbEsc(t.name)}</span>평균 ${t.avg}점${t.n >= 2 ? ` (${t.first} → ${t.last})` : ''}</div>`));
+  (st.tests || []).forEach(t => c.push(`<div><span>${nbEsc(t.name)}</span>평균 ${t.avg}점 (${t.n}회)</div>`));
   if ((st.good || []).length) c.push(`<div class="wide"><span>이달에 자주 보인 모습</span>${st.good.map(g => nbEsc(g)).join(' · ')}</div>`);
   return `<div class="${cls}">${c.join('')}</div>`;
 }
