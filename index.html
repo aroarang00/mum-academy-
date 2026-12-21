@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.6">
+<meta name="app-ver" content="2026-12-21.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -8661,7 +8661,7 @@ function nbRenderList() {
   const done = todayAll.filter(s => nbSaved(s.id, _nbAcad)).length;
   const cnt = document.getElementById('nbCount');
   const notSeen = todayAll.filter(s => { const v = nbSeenOf(s); return v && v.seen === false; }).length;
-  if (cnt) cnt.textContent = (useSched ? `오늘 ${todayAll.length}명 중 ${done}명 저장 · 전체 ${all.length}명` : `${all.length}명 중 ${done}명 저장`) + (notSeen ? ` · 피드백 안 본 학부모 ${notSeen}명` : '');
+  if (cnt) cnt.textContent = (useSched ? `오늘 ${todayAll.length}명 중 ${done}명 저장 · 전체 ${all.length}명` : `${all.length}명 중 ${done}명 저장`) + (notSeen ? ` · 학부모 확인 전 ${notSeen}명` : '');
   nbAckLoad(list.concat(todayAll));
   ul.innerHTML = list.length ? list.map(s => {
     const [cls, lbl] = nbStatus(s.id, _nbAcad);
@@ -8699,7 +8699,10 @@ function seenOf(s, date, acad) {
 }
 function seenHtml(sv) {
   // 이름 옆 딱지 — 무엇을 봤고 안 봤는지 낱말로 (초록 = 봄·확인, 주황 = 아직)
-  return sv ? `${sv.seen == null ? '' : `<span class="sv-chip${sv.seen ? ' on' : ''}">${sv.seen ? '피드백 봄' : '피드백 안 봄'}</span>`}${sv.note ? `<span class="sv-chip${sv.noteOk ? ' on' : ''}">${sv.noteOk ? '알림장 확인' : '알림장 확인 전'}</span>` : ''}` : '';
+  // 딱지는 하나 — 피드백을 열어 봤든 알림장 [확인했어요]를 눌렀든 '학부모 확인' (12-21 원장님: 따로 나누지 않기)
+  if (!sv) return '';
+  const ok = sv.seen || sv.noteOk ? true : (sv.seen == null && !sv.note ? null : false);   // 자동 기록 전이고 알림장도 없으면 모름 → 딱지 없음
+  return ok == null ? '' : `<span class="sv-chip${ok ? ' on' : ''}">${ok ? '학부모 확인' : '학부모 확인 전'}</span>`;
 }
 /* 그 아이들 확인 기록 읽기 — 다 읽으면 done() 한 번 (1분 안에 읽은 건 다시 안 읽음) */
 function seenLoad(students, done) {
