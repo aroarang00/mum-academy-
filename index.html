@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.3">
+<meta name="app-ver" content="2026-12-21.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2877,6 +2877,9 @@ tr.sched-off .sEndTd{opacity:.35}
 .fh-item .fh-tgl small{color:var(--t4);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fh-item .fh-tgl svg{width:18px;height:18px;margin-left:auto;flex:none;fill:none;stroke:var(--t4);stroke-width:2}
 .fh-sum{cursor:pointer;margin-top:4px}
+.fh-seen{margin-top:6px;font-size:12.5px;font-weight:600;color:var(--t4)}
+.fh-seen i{font-style:normal;margin-right:10px}
+.fh-seen i.on{color:#137A3B}
 .fh-st{font-size:13px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55}
 .fh-star{color:#C98A00;letter-spacing:1px;font-size:14px}
 .fh-cm{margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--t1);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -8690,6 +8693,29 @@ function nbSeenOf(s) {
   const k = _nbDate + '_' + _nbAcad, r = nbRVRec(s.id, _nbAcad);
   return { seen: !!c.v['f_' + k], note: !!String((r && r.notice) || '').trim(), noteOk: !!c.v[k] };
 }
+/* 어느 날짜·과목이든 (피드백 모아보기·크게 보기용) — 아직 못 읽었거나 기록 시작 전이면 null */
+function seenOf(s, date, acad) {
+  if (!s || !s.pvToken || date < NB_SEEN_FROM) return null;
+  const c = _nbAck[s.pvToken]; if (!c || !c.v) return null;
+  const k = date + '_' + acad, r = nbAt(date, acad, () => nbRVRec(s.id, acad));
+  return { seen: !!c.v['f_' + k], note: !!String((r && r.notice) || '').trim(), noteOk: !!c.v[k] };
+}
+function seenHtml(sv) {
+  return sv ? `<i class="${sv.seen ? 'on' : ''}">${sv.seen ? '👀 학부모 봄' : '아직 안 봄'}</i>${sv.note ? `<i class="${sv.noteOk ? 'on' : ''}">${sv.noteOk ? '📒 확인함' : '📒 확인 전'}</i>` : ''}` : '';
+}
+/* 그 아이들 확인 기록 읽기 — 다 읽으면 done() 한 번 (1분 안에 읽은 건 다시 안 읽음) */
+function seenLoad(students, done) {
+  if (!_fdb) return;
+  const now = Date.now(), did = new Set(); let pend = 0;
+  students.forEach(s => {
+    const tok = s && s.pvToken; if (!tok || did.has(tok)) return;
+    did.add(tok);
+    const c = _nbAck[tok]; if (c && now - c.t < 60000) return;
+    _nbAck[tok] = { t: now, v: c ? c.v : null }; pend++;
+    _fdb.ref('pv/' + tok + '/ack').once('value').then(sn => { _nbAck[tok] = { t: Date.now(), v: sn.val() || {} }; }).catch(() => {})
+      .then(() => { if (--pend === 0) done(); });
+  });
+}
 function nbAckLoad(list) {
   if (!_fdb || _nbDate < NB_SEEN_FROM) return;
   const now = Date.now(), did = new Set(); let pend = 0;
@@ -9326,7 +9352,7 @@ function fhvRender(keep) {
   box.innerHTML = `<div class="fhv-top"><div class="fhv-who"><b><span class="jr-dot ${e.acad}"></span>${nbEsc(stuNameById(e.sid, '(지워진 학생)'))}</b>
       <small>${nbDateLbl(e.date)} · ${e.acad === 'eng' ? '영어' : '국어'}${course ? ' · ' + nbEsc(course) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}${nbCopiedAt(e.date, e.sid, e.acad) ? ' · 복사함' : ''}</small></div>
       <button type="button" class="fhv-x" onclick="fhvClose()" aria-label="닫기">✕</button></div>
-    <div class="fhv-body" tabindex="-1"><div class="fhv-msg">${nbEsc(m.text)}</div>${m.d.images.length ? `<div class="fhv-imgs">${m.d.images.map((x, i) => `<img src="${nbEsc(x.data)}" alt="테스트지 ${i + 1}" loading="lazy">`).join('')}</div>` : ''}</div>
+    <div class="fhv-body" tabindex="-1">${seenOf(s, e.date, e.acad) ? `<div class="fh-seen" style="margin:0 0 10px">${seenHtml(seenOf(s, e.date, e.acad))}</div>` : ''}<div class="fhv-msg">${nbEsc(m.text)}</div>${m.d.images.length ? `<div class="fhv-imgs">${m.d.images.map((x, i) => `<img src="${nbEsc(x.data)}" alt="테스트지 ${i + 1}" loading="lazy">`).join('')}</div>` : ''}</div>
     <div class="fhv-nav"><button type="button" onclick="fhvStep(-1)"${_fhvAt ? '' : ' disabled'}>‹ 이전</button><span>${_fhvAt + 1} / ${_fhKeys.length}</span><button type="button" onclick="fhvStep(1)"${_fhvAt < _fhKeys.length - 1 ? '' : ' disabled'}>다음 ›</button></div>
     <div class="fhv-acts">${_mumTeacher ? '' : `<button type="button" class="nb-btn soft fh-del" onclick="nbDeleteRecord(${args})">삭제</button>`}<button type="button" class="nb-btn soft" onclick="nbHistCopy(${args})">복사</button><button type="button" class="nb-btn soft" onclick="fhvEdit(${args})">피드백 열기</button></div>`;
   box.querySelector('.fhv-body').scrollTop = top;
@@ -9404,6 +9430,8 @@ function renderFH() {
     return;
   }
   let html = '', last = '';
+  const stuOf = sid => (db.students || []).find(x => String(x.id) === String(sid));
+  seenLoad(list.slice(0, 300).filter(e => e.date >= NB_SEEN_FROM).map(e => stuOf(e.sid)), renderFH);
   list.slice(0, 300).forEach(e => {
     if (e.date !== last) {
       if (last) html += '</div></div>';
@@ -9417,7 +9445,7 @@ function renderFH() {
     html += `<div class="nb-card jr-item fh-item">
       <button type="button" class="fh-tgl" aria-haspopup="dialog" ${tg}><span class="jr-dot ${e.acad}"></span><b>${nbEsc(name(e.sid))}</b>
         <small>${e.acad === 'eng' ? '영어' : '국어'}${sent ? ' · 복사함' : ''}${s && nbCourse(s, e.acad) ? ' · ' + nbEsc(nbCourse(s, e.acad)) : ''}${m.ts ? ' · ' + nbEsc(new Date(m.ts).toTimeString().slice(0, 5)) + ' 저장' : ''}</small><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="14 4 20 4 20 10"/><polyline points="10 20 4 20 4 14"/><path d="M20 4l-6.500 6.500M4 20l6.500-6.500"/></svg></button>
-      <div class="fh-sum" ${tg}>${fhSummary(m)}</div>
+      <div class="fh-sum" ${tg}>${fhSummary(m)}${seenOf(s, e.date, e.acad) ? `<div class="fh-seen">${seenHtml(seenOf(s, e.date, e.acad))}</div>` : ''}</div>
       <div class="fh-acts">
         <button class="nb-btn soft sm" onclick="nbHistCopy('${e.date}','${nbEsc(e.sid)}','${e.acad}')">복사</button>
         <button class="nb-btn soft sm" onclick="jrOpen('${e.date}','${nbEsc(e.sid)}','${e.acad}')">피드백 열기</button></div>
