@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.9">
+<meta name="app-ver" content="2026-12-21.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2896,6 +2896,9 @@ tr.sched-off .sEndTd{opacity:.35}
 .ks-foot{display:flex;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--bd)}
 .ks-foot button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 @media (max-width:600px){.ks-ov{padding:0}.ks-box{width:100%;height:100%;max-height:none;border-radius:0}}
+.memo-banner{background:#F3F0FF;border:1px solid #D6CCFA;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.6;color:var(--t1)}
+.memo-banner b{display:block;font-size:12.5px;color:#5B45B0;margin-bottom:2px}
+.memo-banner div{white-space:pre-wrap;overflow-wrap:anywhere}
 .sv-chip{display:inline-block;flex:none;vertical-align:middle;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap;background:#FFE9C7;color:#8A4B00}
 .sv-chip.on{background:#DDF3E4;color:#137A3B}
 .fh-item.seen{background:#EAF7EE !important;border-color:#B9E0C4 !important}
@@ -7431,7 +7434,7 @@ function switchRVModalTab(acad) {
   const jBlock = document.getElementById('rvJournalBlock');
   const jInp   = document.getElementById('rvJournalInp');
   if (jBlock && jInp) {
-    jBlock.style.display = appSettings.journalEnabled ? '' : 'none';
+    jBlock.style.display = appSettings.journalEnabled && rec.journal ? '' : 'none';
     jInp.value = appSettings.journalEnabled ? (rec.journal || '') : '';
   }
   renderRVImgPreview();
@@ -7912,7 +7915,7 @@ function openRVModal(sid, acad, e) {
   const jBlock = document.getElementById('rvJournalBlock');
   const jInp   = document.getElementById('rvJournalInp');
   if (jBlock && jInp) {
-    if (appSettings.journalEnabled) {
+    if (appSettings.journalEnabled && rec.journal) {
       jBlock.style.display = '';
       jInp.value = rec.journal || '';
     } else {
@@ -8502,7 +8505,7 @@ function nbLoadDraft(sid, acad) {
     ...flat,
     score: (r.score !== undefined && r.score !== null) ? String(r.score) : '',
     total: String(r.total || 100),
-    tags: [...(r.tags || [])], comment: r.comment || '', journal: r.journal || '', notice: r.notice || '',
+    tags: [...(r.tags || [])], comment: r.comment || '', journal: r.journal || memoText(_nbDate, sid, acad), notice: r.notice || '',
     good: [...(r.good || [])], home: [...(r.home || [])], goodFree: '', homeFree: '',
     images: imgs, dirty: false,
     testList: r.testList || null, extraBook: h.extraBook || '', extraBook2: h.extraBook2 || '', vocabBook: h.vocabBook || '', ts: r.ts || h.ts || ''
@@ -8907,8 +8910,11 @@ function nbRenderEditor() {
       <div class="nb-lbl">선생님 코멘트 <span class="nb-hint" id="nbCnt">${d.comment.length} / 500자</span></div>
       <textarea class="nb-field" data-k="comment" maxlength="500" placeholder="학부모님께 전할 오늘 수업 이야기를 적어요.">${nbEsc(d.comment)}</textarea>
       ${appSettings.journalEnabled ? `
-      <div class="nb-lbl">수업 일지 <span class="nb-hint">관리자 전용 · 학부모에게 안 보여요</span></div>
-      <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="수업 진행 내용, 특이사항 등">${nbEsc(d.journal)}</textarea>` : ''}
+      ${memoLegacy(_nbDate, _nbSid, _nbAcad)
+        ? `<div class="nb-lbl">수업 일지 <span class="nb-hint">예전에 쓴 일지 · 선생님들이 함께 봐요</span></div>
+      <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="수업 진행 내용, 특이사항 등">${nbEsc(d.journal)}</textarea>`
+        : `<div class="nb-lbl">내 수업 메모 <span class="nb-hint">다른 선생님·학부모에게 안 보여요 · 다음 수업 때 위에 떠요</span></div>
+      <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="다음 시간에 할 것, 기억해 둘 것">${nbEsc(d.journal)}</textarea>`}` : ''}
     </div>
     ${nbPastHtml(s)}`;
   ed.querySelectorAll('.nb-notice-ta').forEach(nbGrow);
@@ -9214,7 +9220,9 @@ function nbSave(silent) {
   const hasTests = !!tests && Object.keys(tests).length > 0;
   // 영어는 Check up(없으면 단어 테스트) 점수를 성장 그래프에 씀
   const parsed = acad === 'eng' ? (nbParseScore(tests.cu) || nbParseScore(tests.word)) : (nbParseScore(tests.vocabT) || nbParseScore(tests.hist));
-  const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || !!(d.notice || '').trim() || d.tags.length || d.images.length || d.journal.trim() || goods.length || homes.length;
+  // 일지: 이미 함께 보는 일지가 있던 기록만 예전처럼 피드백 칸에. 새로 쓰는 건 '내 수업 메모'(memo/내 uid/…)로 따로 — 피드백 기록에는 안 들어감
+  const jLegacy = memoLegacy(date, sid, acad), jText = d.journal.trim();
+  const has = !!parsed || hasTests || !!(d.read || '').trim() || d.comment.trim() || !!(d.notice || '').trim() || d.tags.length || d.images.length || (jLegacy && jText) || goods.length || homes.length;
   const rday = rvDB[date] || (rvDB[date] = {});
   const rold = rday[sid];
   const _jOld = rold && rold.eng === undefined && rold.kor === undefined ? (acad === 'eng' ? rold : null) : (rold || {})[acad];
@@ -9229,12 +9237,12 @@ function nbSave(silent) {
       ...(tests ? { tests, testList } : {}),
       ...(acad === 'kor' ? { read: (d.read || '').trim() } : {}),
       prevScore: prev !== undefined ? prev : null,
-      tags: [...d.tags], comment: d.comment.trim(), journal: d.journal.trim(), notice: (d.notice || '').trim(),
+      tags: [...d.tags], comment: d.comment.trim(), journal: jLegacy ? jText : '', notice: (d.notice || '').trim(),
       // 원장 확인 — 일지 글이 안 바뀌었으면 유지, 고쳤으면 다시 '확인 전'
       journalOk: (_jOld && _jOld.journalOk && (_jOld.journal || '').trim() === d.journal.trim()) ? _jOld.journalOk : null,
       // 수업 일지 확인 (선생님 방처럼) — journalBy=쓴 사람 uid, journalSeen/{uid}=확인한 시각. 글을 고치면 고친 사람이 쓴 사람, 확인은 처음부터
       ...(() => { const same = _jOld && (_jOld.journal || '').trim() === d.journal.trim();
-        if (!d.journal.trim()) return { journalBy: null, journalSeen: null };
+        if (!jLegacy || !d.journal.trim()) return { journalBy: null, journalSeen: null };
         return same ? { journalBy: _jOld.journalBy || null, journalSeen: _jOld.journalSeen || null } : { journalBy: snUid() || null, journalSeen: null }; })(),
       good: goods, home: homes, by: byUid, byName, course: nbCourse(s, acad) || null,
       images: d.images.slice(0, NB_MAX_PHOTOS).map(i => ({ data: i.data, path: i.path || null, name: i.name || '' })),
@@ -9246,6 +9254,7 @@ function nbSave(silent) {
     if (!Object.keys(rday[sid]).length) delete rday[sid];
   }
   pushRV();
+  if (!jLegacy && appSettings.journalEnabled) memoSave(date, sid, acad, jText);
   pvSyncDay(sid, date);
   if (has || anyTask || +d.stars > 0) { try { amAutoLink(sid, date); } catch(e) { console.warn('보강 자동 연결 오류:', e); } }
   d.dirty = false;
@@ -9657,6 +9666,49 @@ function jrSet(k, v) {
   else { _jrPer = v; document.querySelectorAll('.jr-per').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === v)); }
   renderJR();
 }
+/* ── 내 수업 메모 (12-21) ──
+ * 예전 '수업 일지'는 선생님 모두가 봐서 잘 안 쓰게 됨 → 앞으로 쓰는 건 쓴 선생님 것으로 따로 저장.
+ * memo/{내 uid}/{날짜}/{학생}/{과목} = { text, ts }. 규칙: 본인만 읽고 씀 (+ 원장 계정은 전체 읽기 — 화면에는 그 말을 적지 않음, 원장님 결정)
+ * 확인 단추 없음. 이미 적어 둔 예전 일지(rv/…/journal)는 그대로 함께 봄 */
+let _memo = {};   // uid → 날짜 → 학생 → 과목 → { text, ts }
+function memoWatch() {
+  const me = snUid(); if (!_fdb || !me) return;
+  const after = () => { try {
+    if (document.getElementById('nb')?.classList.contains('active') && !document.activeElement?.closest?.('#nbEditor')) nbRenderEditor();
+    if (document.getElementById('jr')?.classList.contains('active')) renderJR();
+  } catch (e) {} };
+  if (_mumTeacher) _fdb.ref('memo/' + me).on('value', sn => { _memo = { [me]: sn.val() || {} }; after(); }, () => {});
+  else _fdb.ref('memo').on('value', sn => { _memo = sn.val() || {}; after(); }, () => {});
+}
+function memoText(date, sid, acad, uid) { const m = (((_memo[uid || snUid()] || {})[date] || {})[sid] || {})[acad]; return m && m.text ? String(m.text) : ''; }
+/* 그 기록에 예전(함께 보는) 일지가 이미 있나 */
+function memoLegacy(date, sid, acad) { try { return !!String((nbAt(date, acad, () => nbRVRec(sid, acad)) || {}).journal || '').trim(); } catch (e) { return false; } }
+function memoSave(date, sid, acad, text) {
+  const me = snUid(); if (!_fdb || !me) return;
+  if (text === memoText(date, sid, acad)) return;
+  const day = ((_memo[me] = _memo[me] || {})[date] = _memo[me][date] || {}), kid = (day[sid] = day[sid] || {});
+  if (text) kid[acad] = { text, ts: Date.now() }; else delete kid[acad];
+  _fdb.ref(`memo/${me}/${date}/${sid}/${acad}`).set(text ? kid[acad] : null).catch(e => showToast('내 수업 메모를 저장하지 못했어요: ' + e.message, 4000));
+}
+/* 내가 볼 수 있는 메모 [{date,sid,acad,text,by}] */
+function memoList() {
+  const out = [];
+  Object.entries(_memo || {}).forEach(([uid, days]) => Object.entries(days || {}).forEach(([date, kids]) => Object.entries(kids || {}).forEach(([sid, acs]) => Object.entries(acs || {}).forEach(([acad, m]) => {
+    if (m && String(m.text || '').trim()) out.push({ date, sid, acad, text: String(m.text).trim(), by: uid });
+  }))));
+  return out;
+}
+/* 수업 피드백 화면 맨 위 — 이 아이·이 과목에 내가 지난번에 적은 메모 (오늘 것 말고 가장 최근) */
+function memoBannerRefresh() {
+  const ed = document.getElementById('nbEditor'); if (!ed) return;
+  ed.querySelector(':scope > .memo-banner')?.remove();
+  if (_nbSid == null || !appSettings.journalEnabled) return;
+  const me = snUid();
+  const prev = memoList().filter(m => m.by === me && String(m.sid) === String(_nbSid) && m.acad === _nbAcad && m.date < _nbDate).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!prev) return;
+  ed.insertAdjacentHTML('afterbegin', `<div class="memo-banner"><b>📝 지난번 내 메모 · ${nbDateLbl(prev.date)}</b><div>${nbEsc(prev.text)}</div></div>`);
+}
+
 /* ── 수업 일지 확인 (선생님 방처럼) ── 쓴 사람 말고 다른 직원이 [확인 ✓]
    rv/{날짜}/{학생}/{과목}/journalSeen/{uid} = 확인한 시각 · journalBy = 쓴 사람 uid · (예전) journalOk = 원장님 확인 */
 let _jrOnlyNew = false;
@@ -9710,6 +9762,8 @@ function jrEntries() {
       });
     });
   });
+  memoList().forEach(m => { if (!from || m.date >= from) out.push({ ...m, ok: 0, seen: {}, need: false, memo: true }); });
+  out.sort((a, b) => b.date.localeCompare(a.date));
   return out;
 }
 /* 6줄 넘는 일지에만 [더 보기] */
@@ -9746,7 +9800,7 @@ function renderJR() {
     const perHint = _jrPer !== 'all' ? '<span>기간을 \'전체\'로 바꿔 보세요.</span>' : '';
     box.innerHTML = _jrOnlyNew && !q
       ? `<div class="nb-card nb-empty"><h2>확인할 일지가 없어요</h2><p><span>다른 선생님이 쓴 일지를</span><span>모두 확인했어요.</span></p></div>`
-      : `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p><span>수업 피드백 화면 맨 아래</span><span>'수업 일지' 칸에 적으면 여기에 모여요.</span>${perHint}</p></div>`;
+      : `<div class="nb-card nb-empty"><h2>일지가 없어요</h2><p><span>수업 피드백 화면 맨 아래</span><span>'내 수업 메모' 칸에 적으면 여기에 모여요.</span>${perHint}</p></div>`;
     return;
   }
   const dow = ['일','월','화','수','목','금','토'];
@@ -9760,7 +9814,7 @@ function renderJR() {
     }
     const s = (db.students || []).find(x => String(x.id) === String(e.sid));
     const course = s ? nbCourse(s, e.acad) : '';
-    const key = e.date + '_' + e.sid + '_' + e.acad, open = _jrOpenSet.has(key) || (!!q && e.text.includes(q));   // 찾은 글은 펼쳐서
+    const key = e.date + '_' + e.sid + '_' + e.acad + (e.memo ? '_' + e.by : ''), open = _jrOpenSet.has(key) || (!!q && e.text.includes(q));   // 찾은 글은 펼쳐서
     html += `<div class="nb-card jr-item${open ? ' open' : ''}">
       <div class="jr-top"><span class="jr-dot ${e.acad}"></span><b>${nbEsc(name(e.sid))}</b>
         <small>${e.acad === 'eng' ? '영어' : '국어'}${course ? ' · ' + nbEsc(course) : ''}</small>
@@ -9776,6 +9830,7 @@ function renderJR() {
 /* 일지 아래 줄: 쓴 사람 · 확인한 사람 · [확인 ✓] */
 function jrOkHtml(e) {
   const me = snUid();
+  if (e.memo) return `<span>📝 ${e.by === me ? '내 수업 메모' : nbEsc(snName(e.by)) + ' 메모'}</span>`;
   const who = Object.keys(e.seen || {}).filter(u => u !== e.by).map(u => nbEsc(snName(u)));
   if (!e.by && e.ok) who.unshift('원장님');   // 예전 원장 확인
   const writer = e.by ? `<span>✍️ ${e.by === me ? '내가 씀' : nbEsc(snName(e.by))}</span>` : '';
@@ -10384,6 +10439,7 @@ function nbSnBannerHtml() {
 const _nbRenderEditorBase = nbRenderEditor;
 nbRenderEditor = function () {
   const r = _nbRenderEditorBase.apply(this, arguments);
+  try { memoBannerRefresh(); } catch(e) {}
   nbSnBannerRefresh();
   try { nbDraftNoteSync(); } catch(e) {}
   return r;
@@ -11421,6 +11477,7 @@ function onStaffReady(role) {
   _staffReady = true;
   _mumTeacher = role === 'teacher';
   setTimeout(() => { try { jrUpdateBadge(); } catch(e) {} }, 1500);
+  try { memoWatch(); } catch(e) {}
   hideStaffLogin();
   // 줄 세워 둔 실시간 감시 시작 + 최신 데이터 받기
   _watchQueue.splice(0).forEach(([p, cb]) => fbWatch(p, cb));
@@ -12812,6 +12869,8 @@ function ksItems(sid) {
       if (j) out.push({ ts: new Date(date + 'T23:59:00').getTime(), kind: 'jr', dateOnly: true, who: (ac === 'eng' ? '영어' : '국어') + (r.journalBy ? ' · ' + snName(r.journalBy) : ''), text: j, subs: [] });
     });
   });
+  memoList().filter(m => same(m.sid)).forEach(m => out.push({ ts: new Date(m.date + 'T23:59:00').getTime(), kind: 'jr', dateOnly: true,
+    who: (m.acad === 'eng' ? '영어' : '국어') + ' · ' + (m.by === snUid() ? '내 수업 메모' : snName(m.by) + ' 메모'), text: m.text, subs: [] }));
   // 학부모 메시지
   Object.values(_msgData || {}).filter(m => m && m.sid != null && same(m.sid)).forEach(m => out.push({ ts: tsNum(m.ts), kind: m.out ? 'out' : 'in',
     who: m.out ? (m.by || '선생님') : '학부모', text: (m.re ? '↩ ' + m.re + '\n' : '') + (m.msg || ''), subs: m.reply ? ['선생님 답장: ' + m.reply] : [] }));

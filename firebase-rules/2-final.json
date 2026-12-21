@@ -12,6 +12,14 @@
     "templates":{ ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "makeup":   { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "staffNotes": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "memo": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).val() === 'owner'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('staff').child(auth.uid).exists()",
+        ".write": "auth != null && auth.uid === $uid && root.child('staff').child(auth.uid).exists()",
+        "$date": { "$sid": { "$acad": { ".validate": "newData.hasChildren(['text','ts']) && newData.child('text').isString() && newData.child('text').val().length <= 800 && newData.child('ts').isNumber()" } } }
+      }
+    },
     "staffNames": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "staffFcm": { "$uid": {
       ".read": "auth != null && auth.uid === $uid",
