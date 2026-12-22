@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-22.2">
+<meta name="app-ver" content="2026-12-22.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -693,6 +693,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .acb-tedit{cursor:pointer;color:var(--blue-dk);text-decoration:underline;
   text-underline-offset:2px}
 .acb-arrow{color:var(--t5)}
+.tx-tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.tx-btn{padding:8px 11px;border-radius:9px;border:1px solid var(--bd);background:var(--bg);color:var(--t2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:36px}
+.tx-btn.on{background:#FDECEC;border-color:#E89A9A;color:#C62828}
+.rtpl-hint{display:block;width:100%;text-align:left;padding:9px 11px;margin-bottom:6px;border-radius:10px;border:1px dashed #B9C2D8;background:#F5F7FC;color:var(--t1);font:inherit;font-size:12.5px;line-height:1.45;cursor:pointer}
 .acb-undo{background:#fff;border:1px solid #D5D8DF;color:#6B7280;white-space:nowrap}
 .att-sync{font-size:12.5px;font-weight:600;color:#7A5D00;background:#FFF8DB;border-radius:8px;padding:8px 12px;margin-bottom:8px}
 /* 관리자 표시 */
@@ -5595,6 +5599,7 @@ function renderSG() {
 /* 기본 사용법 (원장님이 고쳐서 저장) — 지금 화면의 버튼 이름 그대로 */
 const SG_DEFAULTS = [
   ['sg_login', 'all', '로그인·앱처럼 쓰기', '· 직원 주소: **mumacademy.kr/?staff**\n· 폰에서는 이 주소를 열고 "홈 화면에 추가"를 해 두면 앱처럼 열려요.\n· 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"를 눌러 메일로 바꿔요.\n· 학원 기기가 아닌 내 폰이라면, 그만둘 때 꼭 로그아웃해 주세요 (설정·관리 → 로그아웃).'],
+  ['sg_write', 'all', '글 쓰기 도우미', '1. 수업 피드백의 선생님 코멘트 아래 [입력한 내용으로 글 만들기] — 누른 별·과제·테스트·태그를 문장으로 엮어 줘요. 다시 누르면 다른 표현으로 바뀌고, 직접 적은 글은 그대로 남아요.\n2. [🎤 말로 적기] — 누르고 말하면 글자로 들어가요. 한 번 더 누르면 끝나요. (처음에 마이크 허용을 물어봐요. 안 되는 폰에서는 단추가 안 보여요)\n3. [맞춤법 손보기] — 됬어요→됐어요, 할께요→할게요처럼 자주 틀리는 것만 고쳐요. 저장할 때도 한 번 알려 줘요.\n4. 월말 리포트의 [숫자로 초안 만들기] — 그달 숫자로 총평 초안을 만들어요.\n5. 학부모 메시지 [답장]을 누르면 메시지에 맞는 답장이 위에 떠요. 누르면 아래 칸에 들어가니 고쳐서 보내요.\n· 모두 정해진 규칙으로 만드는 글이라, 꼭 읽어 보고 고쳐서 보내 주세요.'],
   ['sg_att', 'all', '출석 체크', '1. 출석부에서 아이 카드의 [등원 체크]를 눌러요.\n2. 갈 때 [하원 체크]를 눌러요.\n3. 안 오는 아이는 [결석] — 잘못 눌렀으면 [결석 취소].\n· 잘못 눌렀으면 [등원 취소]·[하원 취소]로 되돌려요. 등원한 지 30분이 안 됐는데 하원을 누르면 한 번 물어봐요.\n4. 위쪽 [결석·보강]에서 달마다 결석·보강 횟수를 보고, 지난 결석을 출석으로 바꾸거나 보강 완료를 체크해요.\n· 결석한 아이는 "오늘 등원 예정"과 피드백 목록에서 빠져요.\n· 키오스크(mumacademy.kr/?kiosk)에서는 아이가 직접 체크해요.'],
   ['sg_fb', 'all', '수업 피드백·알림장 쓰기', '1. 피드백 화면에서 아이를 골라요 (오늘 오는 아이가 위에 떠요).\n2. 과제·테스트 점수·수업 태도(별 1~5, 꼭 매겨요)·코멘트를 채워요. 테스트 칸에는 점수(예: 18/20)를 적어요.\n3. [저장]을 누르면 학부모 화면에 바로 보이고, 알림을 켠 학부모님 폰에 알림이 가요.\n· [저장하고 복사]는 카톡 문자까지 복사돼요 — 카톡에 붙여 넣어 보내요.\n· 📒 알림장 칸에 적으면 학부모 첫 화면 맨 위 노란 카드로 떠요. 학부모님이 [확인했어요]를 누르면 표시돼요.\n· 쓰다가 나가도 이 기기에 자동으로 임시 저장돼요 (7일).\n· 학부모 메시지·선생님 방 새 글 알림: 선생님 방 [🔕 알림 켜기] (아이폰은 mumacademy.kr/?staff 를 홈 화면에 추가한 아이콘에서).\n· 학부모님 피드백에 보이는 선생님 이름: 설정 > 학원 정보의 [영어/국어 담당 선생님]이 먼저, 비어 있으면 선생님 방 [내 이름 정하기] 이름.'],
   ['sg_jr', 'all', '내 수업 일지', '· 수업 피드백 맨 아래 [내 수업 일지]는 다른 선생님·학부모에게 보이지 않아요. 다음 시간에 할 것, 기억해 둘 것을 편하게 적어요.\n· 그 아이 다음 수업 때 피드백 화면 맨 위에 지난번 수업 일지가 떠요.\n· 왼쪽 [수업 일지]에서 내가 쓴 일지를 날짜별로 모아 볼 수 있어요.'],
@@ -8984,6 +8989,7 @@ function nbRenderEditor() {
       ${(d.note || '').trim() ? `<div class="nb-item"><span>메모</span><input class="nb-field" data-k="note" value="${nbEsc(d.note)}" placeholder="선생님만 보는 메모 (문자에 안 들어가요)"></div>` : ''}
       <div class="nb-item nb-notice"><span>📒 알림장</span>
         <div><textarea class="nb-field nb-notice-ta" data-k="notice" rows="4" maxlength="300" oninput="nbGrow(this)" placeholder="이 아이만 챙길 것 (예: 워크북 12~13쪽 풀어 오기)">${nbEsc(d.notice || '')}</textarea>
+          ${micBtn('#nbEditor textarea[data-k=&quot;notice&quot;]') ? `<div class="tx-tools" style="margin-top:6px">${micBtn('#nbEditor textarea[data-k=&quot;notice&quot;]')}</div>` : ''}
           <div class="nb-hint" style="margin-top:4px">학부모님 첫 화면 맨 위에 다음 수업까지 보여요 · 카톡 문자에도 들어가요</div><div id="nbNoticeAck" class="nb-hint" style="margin-top:2px"></div></div></div>
     </div>`}
     <div class="nb-sec"><h3>테스트 <span class="nb-hint">본 것만 적어요 · 안 본 칸은 비워 두세요</span></h3>
@@ -9000,9 +9006,10 @@ function nbRenderEditor() {
       <div class="nb-phr">${nbTagList().map(t => `<button type="button" data-tag="${nbEsc(t)}" aria-pressed="${d.tags.includes(t)}">${nbEsc(t)}</button>`).join('')}</div>
       <div class="nb-lbl">선생님 코멘트 <span class="nb-hint" id="nbCnt">${d.comment.length} / 500자</span></div>
       <textarea class="nb-field" data-k="comment" maxlength="500" placeholder="학부모님께 전할 오늘 수업 이야기를 적어요.">${nbEsc(d.comment)}</textarea>
+      <div class="tx-tools"><button type="button" class="tx-btn" onclick="nbCompose()">입력한 내용으로 글 만들기</button>${micBtn('#nbEditor textarea[data-k=&quot;comment&quot;]')}<button type="button" class="tx-btn" onclick="spellRun('#nbEditor textarea[data-k=&quot;comment&quot;], #nbEditor textarea[data-k=&quot;notice&quot;]')">맞춤법 손보기</button></div>
       ${appSettings.journalEnabled ? `
       <div class="nb-lbl">내 수업 일지 <span class="nb-hint">다른 선생님·학부모에게 안 보여요 · 다음 수업 때 위에 떠요</span></div>
-      <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="다음 시간에 할 것, 기억해 둘 것">${nbEsc(d.journal)}</textarea>` : ''}
+      <textarea class="nb-field" data-k="journal" maxlength="800" placeholder="다음 시간에 할 것, 기억해 둘 것">${nbEsc(d.journal)}</textarea>${micBtn('#nbEditor textarea[data-k=&quot;journal&quot;]') ? `<div class="tx-tools">${micBtn('#nbEditor textarea[data-k=&quot;journal&quot;]')}</div>` : ''}` : ''}
     </div>
     ${nbPastHtml(s)}`;
   ed.querySelectorAll('.nb-notice-ta').forEach(nbGrow);
@@ -9245,6 +9252,185 @@ function nbRenderPreview() {
   const pk = nbKey(c.s.id, _nbAcad); if (b.dataset.k !== pk) { b.dataset.k = pk; b.parentNode.scrollTop = 0; }   // 다른 아이로 바꾸면 문자 처음부터
 }
 
+/* ═══════════════════════════════════
+   글 쓰기 도우미 (12-22, AI 없음) — 선생님 손을 줄이는 것들. 모두 이 기기 안에서 정해진 규칙으로만 만듦
+   ① 입력한 내용으로 코멘트 만들기  ② 말로 적기  ③ 월말 리포트 총평 초안  ④ 학부모 메시지에 맞는 답장 제안  ⑤ 맞춤법 손보기
+═══════════════════════════════════ */
+/* 받침에 따라 은/는·이/가 고르기 — 숫자는 읽는 소리(0 영·1 일·3 삼·6 육·7 칠·8 팔은 받침), 영어는 끝 글자가 l m n b p k c t d g 면 받침으로 봄 */
+function josa(w, a, b) {
+  const ch = String(w || '').replace(/[\s)\]」』'"]+$/, '').slice(-1), c = ch.charCodeAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 ? a : b;
+  if (/[0-9]/.test(ch)) return '013678'.includes(ch) ? a : b;
+  return /[lmnbpkctdg]/i.test(ch) ? a : b;
+}
+/* 글 칸에 값 넣기 — 피드백 칸은 input 이벤트로 임시 저장까지 이어짐 */
+function txtPut(el, v) { if (!el) return; const max = +el.maxLength > 0 ? +el.maxLength : 99999; el.value = String(v).slice(0, max); el.dispatchEvent(new Event('input', { bubbles: true })); try { if (el.classList.contains('nb-notice-ta')) nbGrow(el); } catch (e) {} }
+
+/* ── ⑤ 맞춤법 손보기 ── 자주 틀리는 것만 (말투 '~어용'·'^^' 같은 건 건드리지 않음). 헷갈릴 수 있는 낱말은 넣지 않음 */
+const SPELL_RULES = [
+  [/됬/g, '됐'], [/됫(?=어|습|다|네|지)/g, '됐'], [/되요/g, '돼요'], [/되서/g, '돼서'], [/뵈요/g, '봬요'], [/안되/g, '안 되'], [/안돼/g, '안 돼'], [/않되/g, '안 되'], [/않돼/g, '안 돼'], [/않해/g, '안 해'], [/않하/g, '안 하'],
+  [/몇일/g, '며칠'], [/금새/g, '금세'], [/오랫만/g, '오랜만'], [/역활/g, '역할'], [/왠만/g, '웬만'], [/웬지/g, '왠지'], [/희안/g, '희한'], [/어떻해/g, '어떡해'], [/어의없/g, '어이없'], [/건내/g, '건네'],
+  [/일일히/g, '일일이'], [/곰곰히/g, '곰곰이'], [/틈틈히/g, '틈틈이'], [/깨끗히/g, '깨끗이'], [/꾸준이(?=\s|$|[.,!~])/g, '꾸준히'], [/할려고/g, '하려고'], [/볼려고/g, '보려고'], [/낳아(?=지|졌)/g, '나아'],
+  [/햇(?=어|습|다|지|네)/g, '했'], [/잇(?=어요|습니다|었)/g, '있'], [/것 같애/g, '것 같아'], [/예기(?=를|했|해)/g, '얘기'],
+  [/획인/g, '확인'], [/지속젹/g, '지속적'], [/숙재/g, '숙제'], [/셧(?=어|습|다)/g, '셨'], [/됩니디/g, '됩니다'], [/합니디/g, '합니다']
+];
+function spellFix(text) {
+  let t = String(text || ''); const list = [];
+  const note = (a, b) => { if (a !== b && !list.some(x => x[0] === a)) list.push([a, b]); };
+  SPELL_RULES.forEach(([re, to]) => { t = t.replace(re, m => { note(m, to); return to; }); });
+  // 'ㄹ께요' → 'ㄹ게요' (할께요·드릴께요), 'ㄹ수 있/없' → 'ㄹ 수 있/없' — 앞 글자 받침이 ㄹ일 때만
+  const rieul = ch => { const c = ch.charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 8; };
+  t = t.replace(/([가-힣])께요/g, (m, a) => rieul(a) ? (note(a + '께요', a + '게요'), a + '게요') : m);
+  t = t.replace(/([가-힣])수 ?(있|없)/g, (m, a, b) => rieul(a) && m !== a + ' 수 ' + b ? (note(m, a + ' 수 ' + b), a + ' 수 ' + b) : m);
+  return { text: t, list };
+}
+function spellRun(sel) {
+  const els = [...document.querySelectorAll(sel)]; let all = [];
+  els.forEach(el => { const r = spellFix(el.value); if (r.list.length) { txtPut(el, r.text); all = all.concat(r.list); } });
+  showToast(all.length ? `맞춤법 ${all.length}곳 고쳤어요: ${all.slice(0, 3).map(x => x[0] + '→' + x[1]).join(', ')}${all.length > 3 ? ' 외' : ''}` : '고칠 곳을 못 찾았어요 (자주 틀리는 것만 봐요)', 3600);
+}
+
+/* ── ② 말로 적기 ── 브라우저의 음성 받아쓰기(목소리는 폰·브라우저 회사의 받아쓰기 서버로 감 — 우리 서버에는 안 남음). 안 되는 기기에서는 단추가 안 보임 */
+const _SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let _vc = null;
+function micBtn(sel, lang) { return _SR ? `<button type="button" class="tx-btn tx-mic" onclick="voiceToggle(this,'${sel}','${lang || 'ko-KR'}')">🎤 말로 적기</button>` : ''; }
+function voiceStop() { if (!_vc) return; const v = _vc; _vc = null; try { v.rec.onend = null; v.rec.stop(); } catch (e) {} try { v.btn.classList.remove('on'); v.btn.textContent = '🎤 말로 적기'; } catch (e) {} }
+function voiceToggle(btn, sel, lang) {
+  if (!_SR) { showToast('이 기기에서는 말로 적기가 안 돼요'); return; }
+  if (_vc) { const same = _vc.btn === btn; voiceStop(); if (same) return; }
+  const el = document.querySelector(sel); if (!el) return;
+  const v = _vc = { btn, el, rec: null, idle: 0 };
+  const start = () => {
+    if (_vc !== v || !document.body.contains(el)) { if (_vc === v) voiceStop(); return; }
+    const base = el.value ? el.value.replace(/\s+$/, '') + ' ' : '';
+    const rec = v.rec = new _SR(); rec.lang = lang || 'ko-KR'; rec.interimResults = true; rec.continuous = false;
+    let got = false;
+    rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; got = true; txtPut(el, base + t.trim()); };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { showToast('마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요', 3600); voiceStop(); } else if (e.error === 'audio-capture') { showToast('마이크를 찾지 못했어요'); voiceStop(); } };
+    rec.onend = () => { if (_vc !== v) return; v.idle = got ? 0 : v.idle + 1; if (v.idle >= 2) { voiceStop(); return; } setTimeout(start, 150); };   // 말을 잠깐 멈춰도 이어 듣고, 두 번 연달아 조용하면 끝
+    try { rec.start(); } catch (e) { voiceStop(); }
+  };
+  btn.classList.add('on'); btn.textContent = '■ 듣는 중 · 누르면 끝';
+  start();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) voiceStop(); });
+
+/* ── ① 입력한 내용으로 코멘트 만들기 ── 누른 것(별·과제·테스트·태그·읽은 책)을 문장으로 엮음. 다시 누르면 다른 표현.
+   선생님이 직접 적은 글은 지우지 않고 그 앞에 둠 (만든 글만 새로 바꿈) */
+const CMP_TAG = {
+  '오답 정리 필요': ['틀린 문제는 오답 정리를 한 번 더 하면 좋겠어요.', '오답은 다시 풀어 보며 정리하기로 했어요.'],
+  '어휘 암기 완벽': ['단어를 빈틈없이 외워 왔어요.', '단어 암기가 아주 탄탄했어요.'],
+  '발음 교정 중': ['발음은 수업 시간에 하나씩 바로잡아 가고 있어요.', '발음을 조금씩 다듬어 가는 중이에요.'],
+  '독해력 향상': ['글을 읽고 이해하는 힘이 좋아지고 있어요.', '읽고 이해하는 속도가 붙고 있어요.'],
+  '문법 실력 Good': ['문법도 탄탄하게 잡혀 가고 있어요.'],
+  '복습 추가 필요': ['오늘 배운 내용은 집에서 한 번 더 복습하면 좋겠어요.', '오늘 한 부분은 복습이 한 번 더 필요해요.'],
+  '논리적 사고 Up': ['생각을 논리적으로 풀어 가는 힘이 늘고 있어요.']
+};
+let _cmpN = 0;
+function nbComposeText(s, d, acad, n) {
+  const pick = a => a[n % a.length], out = [];
+  const nm = String(s.name || '').trim(), giv = /^[가-힣]{3}$/.test(nm) ? nm.slice(1) : '';
+  const who = giv ? giv + josa(giv, '이', '') : '', G = who ? who + '가 ' : '', N = who ? who + '는 ' : '';
+  const stars = +d.stars || 0;
+  if (stars >= 5) out.push(pick([`오늘 ${G}수업에 아주 열심히 참여했어요.`, `오늘 ${N}처음부터 끝까지 집중해서 수업했어요.`, `오늘 ${G}수업 태도가 정말 좋았어요.`]));
+  else if (stars === 4) out.push(pick([`오늘도 ${G}수업에 잘 집중했어요.`, `오늘 ${N}수업을 성실하게 잘 따라왔어요.`]));
+  else if (stars === 3) out.push(pick([`오늘 ${N}정해진 분량을 차분히 마쳤어요.`, `오늘 수업은 무난하게 잘 마쳤어요.`]));
+  else if (stars === 2) out.push(pick([`오늘은 ${G}집중이 조금 흐트러질 때가 있었어요.`, `오늘은 수업 중에 집중이 잠깐씩 끊겼어요.`]));
+  else if (stars === 1) out.push(pick([`오늘은 ${G}수업에 집중하기를 많이 힘들어했어요.`]));
+  if (acad === 'kor' && (d.read || '').trim()) out.push(`오늘은 『${d.read.trim()}』 책을 읽었어요.`);
+  // 과제
+  const done = [], part = [], miss = []; let wrote = false;
+  nbTasksOf(s).forEach(k => { const v = d['t_' + k]; if (!v || v === 'none') return; if (k === 'write') { wrote = true; return; }
+    const lab = nbTaskLabel(k, nbExtraBook(s, k)); (v === 'done' ? done : v === 'part' ? part : miss).push(lab); });
+  const did = acad === 'kor' ? '했어요' : '해 왔어요', didnt = acad === 'kor' ? '하지 못했어요' : '해 오지 못했어요';
+  if (done.length && !part.length && !miss.length) out.push(pick([`과제는 빠짐없이 다 ${did}.`, `과제도 꼼꼼하게 ${did}.`]));
+  else {
+    if (done.length) out.push(`${done.join(', ')}${josa(done[done.length - 1], '은', '는')} 잘 ${did}.`);
+    if (part.length) out.push(`${part.join(', ')}${josa(part[part.length - 1], '은', '는')} 일부만 ${did}.`);
+    if (miss.length) out.push(`${miss.join(', ')}${josa(miss[miss.length - 1], '은', '는')} ${didnt}.`);
+    if (part.length || miss.length) out.push(pick(['다음 수업 전까지 마저 할 수 있게 한 번만 챙겨 주세요.', '남은 부분은 다음 시간까지 해 오기로 했어요.']));
+  }
+  if (wrote) out.push('오늘은 글쓰기 수업도 함께 했어요.');
+  // 테스트 — 지난번 같은 테스트와 견줌 (100점 기준으로 5점 넘게 다를 때만 말함)
+  nbShown(s, 'test').forEach(k => {
+    const v = String(d['x_' + k] || '').trim(), p = nbParseScore(v); if (!p || !p.total) return;
+    const lab = nbTypeOf('test', k)[1], pct = p.score / p.total * 100, shown = /^\d+(\.\d+)?$/.test(v) ? v + '점' : v;
+    let prev = null;
+    for (const dt of Object.keys(rvDB || {}).filter(x => x < _nbDate).sort().reverse()) { const q = nbParseScore(((((rvDB[dt] || {})[s.id] || {})[acad] || {}).tests || {})[k]); if (q && q.total) { prev = q.score / q.total * 100; break; } }
+    let t = pct >= 100 ? `${lab}${josa(lab, '은', '는')} 만점을 받았어요!` : `${lab} 결과는 ${shown}${josa(shown, '이에요', '예요')}.`;
+    if (prev != null && pct < 100) t += pct - prev > 5 ? ' 지난번보다 올랐어요.' : prev - pct > 5 ? ' 지난번보다 조금 내려가서 틀린 부분은 다시 보기로 했어요.' : '';
+    out.push(t);
+  });
+  // 태그
+  const allDone = done.length && !part.length && !miss.length;
+  (d.tags || []).forEach(t => {
+    if (t === '집중도 우수') { if (stars < 4) out.push('수업 내내 집중을 잘했어요.'); }
+    else if (t === '수업 태도 우수') { if (stars < 4) out.push('수업 태도가 좋았어요.'); }
+    else if (t === '숙제 성실 완료') { if (!allDone) out.push('숙제를 성실하게 해 왔어요.'); }
+    else if (CMP_TAG[t]) out.push(pick(CMP_TAG[t]));
+  });
+  return out.join(' ').replace(/\s+/g, ' ').trim();
+}
+function nbCompose() {
+  const c = nbCur(); if (!c) return;
+  const ta = document.querySelector('#nbEditor textarea[data-k="comment"]'); if (!ta) return;
+  const gen = nbComposeText(c.s, c.d, _nbAcad, _cmpN++);
+  if (!gen) { showToast('먼저 별·과제·테스트·태그 가운데 하나를 눌러 주세요', 3200); return; }
+  const cur = ta.value, old = c.d._cmpGen || '';
+  const mine = old && cur.includes(old) ? cur.replace(old, '').trim() : cur.trim();
+  c.d._cmpGen = gen;
+  txtPut(ta, mine ? gen + '\n' + mine : gen);
+  showToast(mine ? '적어 두신 글 앞에 넣었어요 · 다시 누르면 다른 표현' : '만들었어요 · 다시 누르면 다른 표현으로 바뀌어요', 3000);
+}
+
+/* ── ③ 월말 리포트 총평 초안 ── 그 달 숫자(rpStats)로 문장을 엮음. 영어 과목은 영어로 */
+function rpDraftText(st, ym, EN) {
+  const M = +ym.slice(5), L = [], r = st.hwDays ? st.hwDone / st.hwDays : null;
+  if (EN) {
+    if (st.n) L.push(`In ${P_EN_MON[M - 1]}, we had ${st.n} ${st.n === 1 ? 'class' : 'classes'}${st.abs ? `, with ${st.abs} ${st.abs === 1 ? 'absence' : 'absences'}${st.mk ? ` (${st.mk} made up)` : ''}` : ''}.`);
+    if (st.att) L.push(st.att >= 4.5 ? `Class attitude was excellent all month (avg. ★${st.att}).` : st.att >= 3.5 ? `Class attitude was good overall (avg. ★${st.att}).` : `Focus slipped on some days (avg. ★${st.att}); we will work on this together next month.`);
+    if (r != null) L.push(r >= .9 ? `Homework was completed almost every time (${st.hwDone} of ${st.hwDays}).` : r >= .6 ? `Homework was completed ${st.hwDone} of ${st.hwDays} times. A little more consistency would help.` : `Homework was often missed (${st.hwDone} of ${st.hwDays} done). A quick check at home before each class would help a lot.`);
+    (st.tests || []).forEach(t => { let nm = t.name === '테스트' ? 'Test' : t.name; try { if (t.name !== '테스트') nm = enLab(t.name); } catch (e) {} const d = t.last - t.first;
+      L.push(`${nm}: average ${t.avg} over ${t.n} ${t.n === 1 ? 'test' : 'tests'}${t.n > 1 ? (d >= 10 ? ', improving through the month' : d <= -10 ? ', dipping toward the end, so some review is needed' : '') : ''}.`); });
+    if (L.length) L.push('We will keep building on this next month.');
+    return L.join(' ');
+  }
+  if (st.n) L.push(`${M}월 한 달 동안 ${st.n}번 수업했어요.${st.abs ? ` 결석은 ${st.abs}번이었${st.mk ? `고 그중 ${st.mk}번은 보강했어요.` : '어요.'}` : ''}`);
+  if (st.att) L.push(st.att >= 4.5 ? `수업 태도는 한 달 내내 아주 좋았어요(평균 ★${st.att}).` : st.att >= 3.5 ? `수업 태도는 대체로 좋았어요(평균 ★${st.att}).` : `수업 중 집중이 흐트러지는 날이 있어서(평균 ★${st.att}), 다음 달에는 이 부분을 함께 챙기려고 해요.`);
+  if (r != null) L.push(r >= .9 ? `과제는 거의 빠짐없이 했어요(${st.hwDays}번 중 ${st.hwDone}번).` : r >= .6 ? `과제는 ${st.hwDays}번 중 ${st.hwDone}번 완료했어요. 조금만 더 꾸준히 하면 좋겠어요.` : `과제를 다 하지 못한 날이 많았어요(${st.hwDays}번 중 ${st.hwDone}번 완료). 수업 전에 가정에서 한 번씩만 챙겨 주세요.`);
+  (st.tests || []).forEach(t => { const d = t.last - t.first;
+    L.push(t.n === 1 ? `${t.name}${josa(t.name, '은', '는')} 한 번 봤고 ${t.avg}점이었어요.` : `${t.name}${josa(t.name, '은', '는')} ${t.n}번 봤고 평균 ${t.avg}점이에요.${d >= 10 ? ' 월초보다 점수가 올랐어요.' : d <= -10 ? ' 월말로 갈수록 조금 내려가서 복습이 필요해요.' : ''}`); });
+  if ((st.good || []).length) L.push(`이달에는 「${st.good.slice(0, 2).map(g => g.replace(/[.!\s]+$/, '')).join('」, 「')}」 칭찬을 자주 했어요.`);
+  if (L.length) L.push('다음 달에도 지금처럼 꾸준히 이어 가도록 지도하겠습니다.');
+  return L.join(' ');
+}
+function rpDraft(sid) {
+  const s = (db.students || []).find(x => String(x.id) === String(sid)), ta = document.getElementById('rpWord'); if (!s || !ta) return;
+  const EN = _rpAcad === 'eng', txt = rpDraftText(rpStats(s, _rpYm, _rpAcad), _rpYm, EN);
+  if (!txt) { showToast(EN ? 'No numbers this month to build a draft from' : '이달에 저장한 피드백이 없어 초안을 만들 수 없어요', 3200); return; }
+  if (ta.value.trim() && ta.value.trim() !== txt && !confirm(EN ? 'Replace your note with the draft?' : '적어 둔 총평을 초안으로 바꿀까요?')) return;
+  txtPut(ta, txt);
+  showToast(EN ? 'Draft ready. Please edit before sending' : '초안을 넣었어요 · 읽어 보고 고쳐서 보내 주세요', 3200);
+}
+
+/* ── ④ 학부모 메시지에 맞는 답장 제안 ── 메시지에 든 낱말로 고름. 누르면 아래 칸에 들어가고, 고쳐서 [보내기] */
+const REPLY_HINTS = [
+  [/아파|아프|열이|감기|독감|장염|코로나|몸이 안|컨디션/, '네, 알겠습니다. 푹 쉬고 빨리 낫길 바랄게요. 보강은 따로 연락드리겠습니다.'],
+  [/결석|못 ?가|못 ?갈|빠질|빠져야|쉬어야|쉴게|쉬겠|여행|가족 행사/, '네, 알겠습니다. 결석으로 처리해 둘게요. 보강 일정은 따로 연락드리겠습니다.'],
+  [/늦을|늦게|늦어|지각/, '네, 알겠습니다. 조심히 오라고 전해 주세요.'],
+  [/일찍|조퇴|먼저 (가|나)|빨리 (보내|가)/, '네, 알겠습니다. 말씀하신 시간에 맞춰 보내겠습니다.'],
+  [/보강/, '네, 보강 가능한 시간 확인해서 다시 연락드리겠습니다.'],
+  [/요일|시간(을|이)? ?(변경|바꿀|바꿔|옮기|옮길)|시간표/, '네, 가능한 시간 확인해서 다시 연락드리겠습니다.'],
+  [/숙제|과제/, '네, 확인했습니다. 과제는 수업 시간에 다시 안내하겠습니다.'],
+  [/교재|책을|준비물|가방/, '네, 확인해서 챙겨 두겠습니다.'],
+  [/상담|통화|전화/, '네, 편하신 시간 알려 주시면 연락드리겠습니다.'],
+  [/원비|결제|수강료|입금|교재비/, '네, 확인 후 다시 안내드리겠습니다.'],
+  [/감사|고맙|덕분/, '저도 감사합니다. 앞으로도 잘 지도하겠습니다.'],
+  [/\?|까요|나요|는지|인가요|될까/, '네, 확인해서 다시 말씀드리겠습니다.']
+];
+function replyHints(msg) { const t = String(msg || ''), out = []; REPLY_HINTS.forEach(([re, a]) => { if (re.test(t) && !out.includes(a) && out.length < 3) out.push(a); }); return out; }
+function replyHintPick(i, key) { const m = _msgData[key], a = replyHints(m && m.msg)[i], el = document.getElementById('replyCustomInp'); if (a && el) { el.value = a; el.focus(); } }
+
 /* ── 저장 / 복사 ── */
 /* ── 보내기 전 실수 잡기 (12-21, AI 없음) ── 학부모에게 가는 글(코멘트·알림장)만 봄. 돌려주는 것: 알려 줄 말 목록
  * ① 다른 아이 이름 ② 같은 날 다른 아이와 똑같은 코멘트 ③ 이 아이 지난번과 똑같은 코멘트 ④ 날짜와 요일이 안 맞음 */
@@ -9287,6 +9473,8 @@ function nbMistakes(s, d, acad, date) {
       if (DOW[dt.getDay()] !== dw) bad.push(`${mo}월 ${da}일은 ${DOW[dt.getDay()]}요일이에요 (글에는 ${dw}요일)`);
     }
     bad.slice(0, 2).forEach(b => out.push(b));
+    // ⑤ 자주 틀리는 맞춤법 (12-22)
+    { const sp = spellFix(text).list; if (sp.length) out.push(`맞춤법: ${sp.slice(0, 3).map(x => x[0] + ' → ' + x[1]).join(', ')}${sp.length > 3 ? ' 외' : ''} ([맞춤법 손보기]를 누르면 고쳐져요)`); }
   } catch (e) { console.warn('실수 잡기 오류:', e); }
   return out;
 }
@@ -13043,6 +13231,7 @@ function renderRP() {
       ${open ? `<div class="rp-ed">${ackLine}${st.n ? rpStatsHtml(st, 'rp-st', EN) : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
         <div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
         <textarea id="rpWord" maxlength="700" data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month.')}">${nbEsc((r && r.word) || '')}</textarea>
+        <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', EN ? 'en-US' : 'ko-KR').replace('🎤 말로 적기', EN ? '🎤 Dictate' : '🎤 말로 적기')}${EN ? '' : `<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button>`}</div>
         <div class="acts">${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
           <button type="button" class="go" onclick="rpSave('${sid}',true)"${s.pvToken ? '' : ' disabled'}>${sent ? T('고쳐서 다시 올리기', 'Update') : T('학부모에게 보내기', 'Send to parents')}</button></div>
       </div>` : ''}
@@ -13223,10 +13412,12 @@ function openReplyPicker(key) {
     <div style="background:#fff;border-radius:18px;padding:20px;width:360px;max-width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
       <div style="font-size:15px;font-weight:800;color:var(--t1);margin-bottom:3px">빠른 답장</div>
       <div style="font-size:11.5px;color:var(--t4);margin-bottom:14px">${esc(msgFrom(m))} 학부모님께 · "${esc(m.msg).slice(0,40)}${m.msg.length>40?'…':''}"</div>
+      ${replyHints(m.msg).length ? `<div style="font-size:11.5px;font-weight:700;color:var(--t4);margin-bottom:6px">이 메시지에 맞는 답장 · 누르면 아래 칸에 들어가요</div>${replyHints(m.msg).map((a, i) => `<button class="rtpl-hint" onclick="replyHintPick(${i},'${key}')">${esc(a)}</button>`).join('')}<div style="height:10px"></div>` : ''}
       <div id="rtplList">${tplRows}</div>
       <button class="rtpl-add" onclick="addTemplate('${key}')">+ 템플릿 추가</button>
       <div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:12px">
-        <textarea id="replyCustomInp" rows="2" placeholder="직접 입력해서 보내기" style="width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:10px;font-size:12.5px;font-family:inherit;box-sizing:border-box;resize:vertical;outline:none"></textarea>
+        <textarea id="replyCustomInp" rows="3" placeholder="직접 입력해서 보내기" style="width:100%;padding:9px 11px;border:1.5px solid var(--bd);border-radius:10px;font-size:12.5px;font-family:inherit;box-sizing:border-box;resize:vertical;outline:none"></textarea>
+        <div class="tx-tools">${micBtn('#replyCustomInp')}<button type="button" class="tx-btn" onclick="spellRun('#replyCustomInp')">맞춤법 손보기</button></div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button onclick="closeReplyPicker()" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:13px;cursor:pointer;font-family:inherit">닫기</button>
           <button onclick="sendReply('${key}',document.getElementById('replyCustomInp').value)" style="flex:1;padding:10px;border-radius:10px;border:none;background:var(--folio-indigo);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">보내기</button>
@@ -13237,6 +13428,7 @@ function openReplyPicker(key) {
   overlay.addEventListener('click', ev => { if (ev.target === overlay) overlay.remove(); });
 }
 function closeReplyPicker() {
+  voiceStop();
   document.getElementById('replyPickerOverlay')?.remove();
 }
 async function sendReply(key, text) {
