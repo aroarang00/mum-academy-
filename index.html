@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-22.3">
+<meta name="app-ver" content="2026-12-22.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -9294,25 +9294,42 @@ function spellRun(sel) {
 const _SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let _vc = null;
 function micBtn(sel, lang) { return _SR ? `<button type="button" class="tx-btn tx-mic" onclick="voiceToggle(this,'${sel}','${lang || 'ko-KR'}')">🎤 말로 적기</button>` : ''; }
-function voiceStop() { if (!_vc) return; const v = _vc; _vc = null; try { v.rec.onend = null; v.rec.stop(); } catch (e) {} try { v.btn.classList.remove('on'); v.btn.textContent = '🎤 말로 적기'; } catch (e) {} }
+let _vcBusy = 0;   // 앞의 듣기가 완전히 끝난 시각(예상) — 끝나기 전에 새로 시작하면 브라우저가 막음
+function voiceStop(msg) {
+  if (!_vc) return; const v = _vc; _vc = null;
+  try { const r = v.rec; if (r) { r.onresult = null; r.onerror = null; _vcBusy = Date.now() + 700; r.onend = () => { _vcBusy = 0; }; r.abort(); } } catch (e) {}
+  try { v.btn.classList.remove('on'); v.btn.textContent = v.label; } catch (e) {}
+  if (msg) showToast(msg, 3200);
+}
 function voiceToggle(btn, sel, lang) {
   if (!_SR) { showToast('이 기기에서는 말로 적기가 안 돼요'); return; }
   if (_vc) { const same = _vc.btn === btn; voiceStop(); if (same) return; }
   const el = document.querySelector(sel); if (!el) return;
-  const v = _vc = { btn, el, rec: null, idle: 0 };
+  const v = _vc = { btn, el, rec: null, idle: 0, fail: 0, label: btn.textContent, last: null };
   const start = () => {
-    if (_vc !== v || !document.body.contains(el)) { if (_vc === v) voiceStop(); return; }
+    if (_vc !== v) return;
+    if (!document.body.contains(el)) { voiceStop(); return; }
+    const wait = _vcBusy - Date.now(); if (wait > 0) { setTimeout(start, Math.min(wait, 300)); return; }
     const base = el.value ? el.value.replace(/\s+$/, '') + ' ' : '';
     const rec = v.rec = new _SR(); rec.lang = lang || 'ko-KR'; rec.interimResults = true; rec.continuous = false;
     let got = false;
-    rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; got = true; txtPut(el, base + t.trim()); };
-    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { showToast('마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요', 3600); voiceStop(); } else if (e.error === 'audio-capture') { showToast('마이크를 찾지 못했어요'); voiceStop(); } };
-    rec.onend = () => { if (_vc !== v) return; v.idle = got ? 0 : v.idle + 1; if (v.idle >= 2) { voiceStop(); return; } setTimeout(start, 150); };   // 말을 잠깐 멈춰도 이어 듣고, 두 번 연달아 조용하면 끝
-    try { rec.start(); } catch (e) { voiceStop(); }
+    rec.onresult = e => { if (_vc !== v || v.rec !== rec) return; let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; got = true; v.fail = 0; v.last = base + t.trim(); txtPut(el, v.last); v.last = el.value; };
+    rec.onerror = e => { if (_vc !== v) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') voiceStop('마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요');
+      else if (e.error === 'audio-capture') voiceStop('마이크를 찾지 못했어요');
+      else if (e.error === 'network') voiceStop('인터넷이 끊겨 받아쓰기를 멈췄어요');
+      else if (e.error !== 'no-speech') v.fail++; };
+    rec.onend = () => { if (_vc !== v || v.rec !== rec) return;
+      if (v.fail >= 3) { voiceStop('받아쓰기가 잘 안 돼요. 잠시 뒤 다시 눌러 주세요'); return; }
+      v.idle = got ? 0 : v.idle + 1; if (v.idle >= 3) { voiceStop('말소리가 없어 듣기를 끝냈어요'); return; }   // 말을 잠깐 멈춰도 이어 듣고, 한동안 조용하면 끝
+      setTimeout(start, 200); };
+    try { rec.start(); } catch (e) { v.fail++; if (v.fail >= 3) voiceStop('받아쓰기를 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요'); else setTimeout(start, 400); }
   };
-  btn.classList.add('on'); btn.textContent = '■ 듣는 중 · 누르면 끝';
+  btn.classList.add('on'); btn.textContent = lang === 'en-US' ? '■ Listening · tap to stop' : '■ 듣는 중 · 누르면 끝';
   start();
 }
+/* 듣는 중에 손으로 글을 고치면 듣기를 멈춤 — 예전엔 받아쓴 글이 계속 덮어써서 고친 내용이 사라졌음. 고친 뒤 다시 누르면 그 뒤에 이어 적음 */
+document.addEventListener('input', ev => { if (_vc && ev.isTrusted && ev.target === _vc.el) voiceStop('고치는 동안 듣기를 멈췄어요 · 다시 누르면 이어서 적어요'); }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) voiceStop(); });
 
 /* ── ① 입력한 내용으로 코멘트 만들기 ── 누른 것(별·과제·테스트·태그·읽은 책)을 문장으로 엮음. 다시 누르면 다른 표현.
