@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-21.19">
+<meta name="app-ver" content="2026-12-22.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -4709,9 +4709,17 @@ function fbSet(path, data) {
    서버 값을 아직 못 받은 기기(_fbBase 없음)는 지우기 없이 덧쓰기만 함 → 서버 데이터를 지우지 못함 */
 const DIFF_DEPTH = { db: 3, att: 3, hw: 3, rv: 3 };
 const _fbBase = {};
-function fbBaseSet(root, val) { try { _fbBase[root] = val == null ? null : JSON.parse(JSON.stringify(val)); } catch(e) { _fbBase[root] = null; } }
+const _fbSeed = {};   // 묶음: true = 기준이 서버 값이 아니라 이 기기에 남아 있던 값
+function fbBaseSet(root, val) { _fbSeed[root] = false; try { _fbBase[root] = val == null ? null : JSON.parse(JSON.stringify(val)); } catch(e) { _fbBase[root] = null; } }
 function fbDiff(a, b, path, depth, out) {
   const isObj = x => x !== null && typeof x === 'object';
+  /* 12-22: 내 기준에는 없던 묶음(예: 오늘 날짜)이 새로 생겼을 때 묶음을 통째로 쓰지 않고 안쪽 칸만 씀.
+     예전엔 서버 값을 아직 못 받은 폰(앱을 다시 연 직후)에서 그날 첫 체크를 하면 'att/오늘'을 통째로 덮어써서
+     다른 기기(키오스크·다른 선생님)가 먼저 찍은 그날 출석이 지워졌음 */
+  if (depth > 0 && isObj(b) && (a === undefined || a === null)) {
+    Object.keys(b).forEach(k => fbDiff(undefined, b[k], path + '/' + k, depth - 1, out));
+    return;
+  }
   if (depth <= 0 || !isObj(a) || !isObj(b)) {
     if (JSON.stringify(a === undefined ? null : a) !== JSON.stringify(b === undefined ? null : b)) out[path] = b === undefined ? null : b;
     return;
@@ -4730,6 +4738,7 @@ function fbSaveDiff(root, now) {
     };
     add(cur, root, DIFF_DEPTH[root] || 3);
   } else fbDiff(base, cur, root, DIFF_DEPTH[root] || 3, out);
+  if (_fbSeed[root]) Object.keys(out).forEach(p => { if (out[p] === null) delete out[p]; });
   const n = Object.keys(out).length;
   if (!n) return Promise.resolve();
   // 내가 쓴 것 = 새 기준 (서버 대답이 오기 전에 또 저장해도 같은 걸 두 번 안 씀)
@@ -4782,6 +4791,10 @@ const CD_KEY  = 'muem_kiosk_cd';
 
 let db    = JSON.parse(localStorage.getItem(DB_KEY)  || 'null') || {students:[],nextId:1};
 let attDB = JSON.parse(localStorage.getItem(ATT_KEY) || '{}');
+/* 12-22: 서버 값을 받기 전(앱을 연 직후·인터넷이 느릴 때) 출석을 찍어도 내가 바꾼 칸만 올라가게 —
+   이 기기에 남아 있던 값을 임시 기준으로 둠. 예전엔 기준이 없으면 기기에 있던 예전 출석을 전부 다시 올려서 그 사이 다른 기기가 고친 것을 되돌릴 수 있었음.
+   임시 기준일 때는 지우기는 안 올림(_fbSeed) — 서버 값을 받으면 풀림 */
+fbBaseSet('att', attDB || {}); _fbSeed.att = true;
 
 function saveDB() {
   try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
@@ -4980,7 +4993,7 @@ async function _loadFirebase() {
     const [fbDbVal, fbAttVal, fbHwVal, fbRvVal, fbReactVal] = await Promise.all([
       fbGet('db'), fbGet('att'), fbGet('hw'), fbGet('rv'), fbGet('parentReactions')
     ]);
-    fbBaseSet('db', fbDbVal); fbBaseSet('att', fbAttVal); fbBaseSet('hw', fbHwVal); fbBaseSet('rv', fbRvVal);
+    fbBaseSet('db', fbDbVal); if (fbAttVal || !_fbSeed.att) fbBaseSet('att', fbAttVal); fbBaseSet('hw', fbHwVal); fbBaseSet('rv', fbRvVal);
     if (fbDbVal)  { db    = fbDbVal;  try { localStorage.setItem(DB_KEY,  JSON.stringify(db));    } catch(e) {} }
     if (fbAttVal) { attDB = fbAttVal; try { localStorage.setItem(ATT_KEY, JSON.stringify(attDB)); } catch(e) {} }
     if (fbHwVal)  hwDB = fbHwVal;
@@ -6801,12 +6814,16 @@ function applyAttTime(sid, type, timeVal) {
   showToast(`${type==='in'?'등원':'하원'} 시간이 ${timeVal}로 변경됐어요`);
 }
 
+let _attTap = { sid: null, t: 0 };
 function adminMark(sid, type, e) {
   if (e) e.stopPropagation();
   if (!attDB[attDate]) attDB[attDate] = {};
   if (!attDB[attDate][sid]) attDB[attDate][sid] = {};
   const rec = attDB[attDate][sid];
   const now = nowHHMM();
+  /* 12-22: 등원을 누르면 같은 자리에 하원 단추가 생겨서, 폰에서 손가락이 두 번 닿으면 등원·하원이 같은 시각으로 찍혔음 → 등원 직후 1.5초 안의 하원은 무시 */
+  if (type === 'out' && !rec.outTime && _attTap.sid === sid && Date.now() - _attTap.t < 1500) return;
+  if (type === 'in' && !rec.inTime) _attTap = { sid, t: Date.now() };
   if (type === 'in') {
     if (rec.inTime) { rec.inTime = ''; }
     else { rec.inTime = now; rec.absent = false; delete rec.mk; }
@@ -6826,8 +6843,8 @@ function adminMark(sid, type, e) {
       rec.inTime = ''; rec.outTime = '';
     } else return;
   }
-  saveAtt();
-  if (type === 'abs' || type === 'in') amPvSync(sid);
+  try { saveAtt(); } catch (err) { console.warn('출석 저장 오류:', err); showToast('저장 중 오류가 났어요. 새로고침한 뒤 다시 눌러 주세요'); }
+  try { if (type === 'abs' || type === 'in') amPvSync(sid); } catch (err) { console.warn(err); }
   renderAttList();
   try { renderTodaySchedule(); } catch(e) {}
 }
