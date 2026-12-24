@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.10">
+<meta name="app-ver" content="2026-12-24.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -3414,7 +3414,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
       </div>
       <div class="sb-item s-nav owner-only" id="nl-lg" onclick="openLG()">
         <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="15" rx="2"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg></span>
-        살림 장부
+        수입·지출
       </div>
       <div class="sb-item s-nav" id="nl-jr" onclick="openJR(this)" style="display:none;position:relative">
         <span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><line x1="9" y1="7" x2="16" y2="7"></line><line x1="9" y1="11" x2="16" y2="11"></line></svg></span>
@@ -13694,7 +13694,7 @@ function openLG() {
       .lg-in{width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box;outline:none;background:#fff;color:var(--t1)}
       .lg-f{margin-bottom:10px}.lg-f label{display:block;font-size:12px;font-weight:700;color:var(--t4);margin-bottom:4px}
       @media (min-width:560px){.lg-three{grid-template-columns:1fr 1fr 1fr 1fr}}
-    </style><div class="lg-wrap"><div class="lg-head"><h2>살림 장부<small>원장님만 볼 수 있어요 · 선생님 화면에는 안 보여요</small></h2><button class="lg-btn" onclick="closeLG()">닫기</button></div><div id="lgBody"><div class="lg-empty">불러오는 중…</div></div></div>`;
+    </style><div class="lg-wrap"><div class="lg-head"><h2>수입·지출<small>원장님만 볼 수 있어요 · 선생님 화면에는 안 보여요</small></h2><button class="lg-btn" onclick="closeLG()">닫기</button></div><div id="lgBody"><div class="lg-empty">불러오는 중…</div></div></div>`;
     document.body.appendChild(o);
   }
   o.style.display = '';
@@ -13725,14 +13725,14 @@ function lgRender() {
   const insRows = M.ins.map(x => `<div class="lg-row tap" onclick="lgForm('in','${E(x.id)}')"><div class="nm">${E(x.name || '기타 수입')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><span class="go">›</span></div>`).join('');
   // 매달 나가는 돈
   const fixedRows = M.fixed.length ? M.fixed.map(f => `<div class="lg-row tap" onclick="lgForm('fx','${E(f.id)}')"><div class="nm"><span class="lg-chip">${E(f.cat || '기타')}</span>${E(f.name || f.cat || '')}${f.changed ? `<br><span class="lg-tag">${+ym.slice(5)}월만 ${f.amt ? '다른 금액' : '안 나감'} · 평소 ${lgWon(f.base)}</span>` : (f.from === ym ? `<br><span class="lg-tag" style="background:#E3F6EA;color:#137A3B">${+ym.slice(5)}월부터</span>` : '')}${!f.amt && !f.changed ? '<small>금액을 아직 안 적었어요 · 눌러서 적기</small>' : ''}</div><div class="am">${lgWon(f.amt)}</div><span class="go">›</span></div>`).join('')
-    : '<div class="lg-empty">아직 없어요. 월세·급여·렌탈처럼 매달 같은 돈이 나가는 것을 한 번만 적어 두면, 달마다 자동으로 들어가요.</div>';
+    : '<div class="lg-empty">아직 없어요. 월세·급여·렌탈처럼 매달 똑같이 나가는 지출을 한 번만 적어 두면, 달마다 자동으로 들어가요.</div>';
   const fixedSum = M.fixed.reduce((n, x) => n + x.amt, 0), outsSum = M.outs.reduce((n, x) => n + x.amt, 0);
   const paid = new Set(Object.values(_lg.fixed || {}).filter(f => f && f.cat === '급여').map(f => f.who || f.name));
   const teachers = Object.entries(typeof _snNames === 'object' && _snNames ? _snNames : {}).filter(([uid, nm]) => nm && uid !== (typeof snUid === 'function' ? snUid() : '') && !paid.has(nm) && !paid.has(nm + ' 급여'));
   const payHint = teachers.length ? `<button class="lg-btn sm" onclick="lgAddPay()">선생님 ${teachers.length}분 급여 줄 만들기</button>` : '';
   // 이번 달에 쓴 돈
   const outRows = M.outs.length ? M.outs.map(x => `<div class="lg-row tap" onclick="lgForm('out','${E(x.id)}')"><div class="nm"><span class="lg-chip">${E(x.cat || '기타')}</span>${E(x.name || '')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><span class="go">›</span></div>`).join('')
-    : '<div class="lg-empty">이 달에 따로 쓴 돈이 아직 없어요. 교재·비품·세금처럼 그때그때 나간 돈을 적어 주세요.</div>';
+    : '<div class="lg-empty">이 달에 따로 적은 지출이 아직 없어요. 교재·비품·세금처럼 그때그때 나간 것을 적어 주세요.</div>';
   // 항목별
   /* 항목별로 모아 보기 (12-24 원장님과 두 번 고침: ① 비중 막대는 늘 월세·급여라 볼 게 없다 ② 고정을 빼면 안 되고, 위 목록을 되풀이하면 의미가 없다)
      → 위 목록은 한 줄 한 줄, 여기는 같은 항목끼리 합친 값(급여 여러 분·교재 여러 번) + 들어온 돈의 몇 %인지 + 지난달과 견준 차이 */
@@ -13741,7 +13741,7 @@ function lgRender() {
   const pct = n => M.inSum > 0 ? Math.round(n / M.inSum * 100) + "%" : "–";
   const diffTxt = (n, p) => !hasPrev ? "" : !p ? "새로 생김" : !n ? "이번 달 없음" : n === p ? "같음" : `<b class="${n > p ? "lg-minus" : "lg-plus"}">${n > p ? "+" : "−"}${lgWon(Math.abs(n - p))}</b>`;
   const catRows = cats.map(([c, n, p]) => `<tr><td>${E(c)}</td><td>${lgWon(n)}</td><td>${pct(n)}</td>${hasPrev ? `<td>${diffTxt(n, p)}</td>` : ""}</tr>`).join("")
-    + `<tr class="now"><td>나간 돈 모두</td><td>${lgWon(M.outSum)}</td><td>${pct(M.outSum)}</td>${hasPrev ? "<td></td>" : ""}</tr>`;
+    + `<tr class="now"><td>지출 합계</td><td>${lgWon(M.outSum)}</td><td>${pct(M.outSum)}</td>${hasPrev ? "<td></td>" : ""}</tr>`;
   // 올해 한눈에
   const y = ym.slice(0, 4); let tI = 0, tO = 0;
   const yearRows = Array.from({ length: 12 }, (_, i) => {
@@ -13753,29 +13753,29 @@ function lgRender() {
     return `<tr class="pick${k === ym ? ' now' : ''}${soon ? ' soon' : ''}" onclick="lgPick('${k}')"><td>${i + 1}월${soon ? ' <small>(예상)</small>' : ''}</td><td>${lgWon(inn)}</td><td>${lgWon(m.outSum)}</td><td class="${soon ? '' : cls(left)}">${sign(left)}</td></tr>`;
   }).join('');
   body.innerHTML = `
-    ${!Object.keys(_lg.fixed || {}).length && !Object.keys(_lg.m || {}).length ? `<div class="lg-guide"><b>이렇게 써요</b><br>① 월세·급여·렌탈처럼 <b>매달 똑같이 나가는 돈</b>을 한 번만 적어요. 다음 달부터는 자동으로 들어가요.<br>② 교재·비품·세금처럼 <b>그때그때 쓴 돈</b>은 쓸 때마다 적어요.<br>③ 원비는 자동으로 계산돼서, 맨 위에 <b>남는 돈</b>이 바로 보여요.<br><span style="font-size:12px">${lgYmLabel(lgStart())}부터 계산해요. 지난 달은 거슬러 올라가지 않아요.</span></div>` : ''}
-    <div class="lg-mon"><button class="lg-btn" onclick="lgGo(-1)" aria-label="앞 달"${ym <= lgStart() ? ' disabled style="opacity:.35"' : ''}>‹</button><b>${lgYmLabel(ym)}</b><button class="lg-btn" onclick="lgGo(1)" aria-label="다음 달">›</button>${isNow ? '' : '<button class="lg-btn sm" onclick="lgGo(0)">이번 달로</button>'}<span style="flex:1"></span><button class="lg-btn go" onclick="lgForm('add')">＋ 돈 적기</button></div>
+    ${!Object.keys(_lg.fixed || {}).length && !Object.keys(_lg.m || {}).length ? `<div class="lg-guide"><b>이렇게 써요</b><br>① 월세·급여·렌탈처럼 매달 똑같이 나가는 <b>고정 지출</b>을 한 번만 적어요. 다음 달부터는 자동으로 들어가요.<br>② 교재·비품·세금 같은 <b>이번 달 지출</b>은 쓸 때마다 적어요.<br>③ 원비는 자동으로 계산돼서, 맨 위에 <b>남는 돈</b>이 바로 보여요.<br><span style="font-size:12px">${lgYmLabel(lgStart())}부터 계산해요. 지난 달은 거슬러 올라가지 않아요.</span></div>` : ''}
+    <div class="lg-mon"><button class="lg-btn" onclick="lgGo(-1)" aria-label="앞 달"${ym <= lgStart() ? ' disabled style="opacity:.35"' : ''}>‹</button><b>${lgYmLabel(ym)}</b><button class="lg-btn" onclick="lgGo(1)" aria-label="다음 달">›</button>${isNow ? '' : '<button class="lg-btn sm" onclick="lgGo(0)">이번 달로</button>'}<span style="flex:1"></span><button class="lg-btn go" onclick="lgForm('add')">＋ 지출 적기</button></div>
     <div class="lg-card">
       <div style="font-size:13px;font-weight:700;color:var(--t4)">${future ? '이대로면 남는 돈 (예상)' : isNow ? '지금까지 남는 돈' : '남은 돈'}</div>
       <div class="lg-big ${cls(future ? ifAll : M.left)}">${sign(future ? ifAll : M.left)}</div>
       ${!future && !M.tuFixed && M.tu.wait ? `<div style="font-size:12.5px;color:var(--t2)">아직 안 들어온 원비 ${lgWon(M.tu.wait)}까지 다 들어오면 <b class="${cls(ifAll)}">${sign(ifAll)}</b></div>` : ''}
-      <div class="lg-three"><div><small>들어온 돈</small><b>${lgWon(M.inSum)}</b></div><div><small>나간 돈</small><b>${lgWon(M.outSum)}</b></div><div><small>매달 나가는 돈</small><b>${lgWon(fixedSum)}</b></div><div><small>이 달에 쓴 돈</small><b>${lgWon(outsSum)}</b></div></div>
+      <div class="lg-three"><div><small>수입</small><b>${lgWon(M.inSum)}</b></div><div><small>지출</small><b>${lgWon(M.outSum)}</b></div><div><small>고정 지출</small><b>${lgWon(fixedSum)}</b></div><div><small>이번 달 지출</small><b>${lgWon(outsSum)}</b></div></div>
     </div>
-    <div class="lg-card"><h3>들어온 돈 <span>${lgWon(M.inSum)}</span></h3>
+    <div class="lg-card"><h3>수입 <span>${lgWon(M.inSum)}</span></h3>
       ${tuLine}${waitLine}${insRows}
       <div class="lg-add"><button class="lg-btn sm" onclick="lgForm('in')">+ 다른 수입 적기</button></div></div>
-    <div class="lg-card"><h3>매달 나가는 돈 (고정) <span>${lgWon(fixedSum)}</span></h3><p class="lg-note">한 번 적어 두면 달마다 자동으로 들어가요. 금액이 바뀌거나 그만 나가게 되면 그 줄을 눌러 주세요.</p>
+    <div class="lg-card"><h3>고정 지출 <small style="font-size:11.5px;font-weight:500;color:var(--t4)">매달 똑같이</small> <span>${lgWon(fixedSum)}</span></h3><p class="lg-note">한 번 적어 두면 달마다 자동으로 들어가요. 금액이 바뀌거나 그만 나가게 되면 그 줄을 눌러 주세요.</p>
       ${fixedRows}
-      <div class="lg-add"><button class="lg-btn sm go" onclick="lgForm('fixed')">+ 매달 나가는 돈 추가</button>${payHint}</div></div>
-    <div class="lg-card"><h3>이 달에 쓴 돈 <span>${lgWon(outsSum)}</span></h3>
+      <div class="lg-add"><button class="lg-btn sm go" onclick="lgForm('fixed')">+ 고정 지출 추가</button>${payHint}</div></div>
+    <div class="lg-card"><h3>이번 달 지출 <small style="font-size:11.5px;font-weight:500;color:var(--t4)">그때그때</small> <span>${lgWon(outsSum)}</span></h3>
       ${outRows}
-      <div class="lg-add"><button class="lg-btn sm go" onclick="lgForm('out')">+ 쓴 돈 적기</button></div></div>
-    ${cats.length ? `<div class="lg-card"><h3>항목별로 모아 보면</h3><p class="lg-note">같은 항목끼리 합친 금액이에요 (급여 여러 분, 교재 여러 번 → 한 줄). 들어온 돈 100원 가운데 몇 원이 그 항목으로 나갔는지도 같이 보여요.</p><table class="lg-tbl"><thead><tr><th>항목</th><th>합계</th><th>들어온 돈의</th>${hasPrev ? "<th>지난달보다</th>" : ""}</tr></thead><tbody>${catRows}</tbody></table>${M.inSum > 0 ? "" : `<p class="lg-note" style="margin:8px 0 0">이 달에 들어온 돈이 아직 없어 비율은 비워 뒀어요.</p>`}</div>` : ""}
-    <div class="lg-card"><h3>${y}년 한눈에</h3><p class="lg-note">달을 누르면 그 달로 가요. 앞으로 올 달은 매달 나가는 돈과 받을 원비로 어림한 값이에요.</p>
-      <table class="lg-tbl"><thead><tr><th>달</th><th>들어온 돈</th><th>나간 돈</th><th>남는 돈</th></tr></thead><tbody>${yearRows}
+      <div class="lg-add"><button class="lg-btn sm go" onclick="lgForm('out')">+ 지출 적기</button></div></div>
+    ${cats.length ? `<div class="lg-card"><h3>항목별로 모아 보면</h3><p class="lg-note">같은 항목끼리 합친 금액이에요 (급여 여러 분, 교재 여러 번 → 한 줄). 수입 100원 가운데 몇 원이 그 항목으로 나갔는지도 같이 보여요.</p><table class="lg-tbl"><thead><tr><th>항목</th><th>합계</th><th>수입의</th>${hasPrev ? "<th>지난달보다</th>" : ""}</tr></thead><tbody>${catRows}</tbody></table>${M.inSum > 0 ? "" : `<p class="lg-note" style="margin:8px 0 0">이 달 수입이 아직 없어 비율은 비워 뒀어요.</p>`}</div>` : ""}
+    <div class="lg-card"><h3>${y}년 한눈에</h3><p class="lg-note">달을 누르면 그 달로 가요. 앞으로 올 달은 고정 지출과 받을 원비로 어림한 값이에요.</p>
+      <table class="lg-tbl"><thead><tr><th>달</th><th>수입</th><th>지출</th><th>남는 돈</th></tr></thead><tbody>${yearRows}
       <tr class="now"><td>지금까지</td><td>${lgWon(tI)}</td><td>${lgWon(tO)}</td><td class="${cls(tI - tO)}">${sign(tI - tO)}</td></tr></tbody></table></div>
     <div class="lg-card"><h3 style="cursor:pointer" onclick="_lgCatOpen=!_lgCatOpen;lgRender()">지출 항목 정하기 <span style="font-size:12px;color:var(--t4);font-weight:700">${_lgCatOpen ? '접기 ▴' : '펼치기 ▾'}</span></h3>
-      ${_lgCatOpen ? `<p class="lg-note">돈을 적을 때 고르는 항목이에요. 항목을 지워도 이미 적은 기록은 그대로 남아요.</p>
+      ${_lgCatOpen ? `<p class="lg-note">지출을 적을 때 고르는 항목이에요. 항목을 지워도 이미 적은 기록은 그대로 남아요.</p>
         <div>${lgCats().map((c, i) => `<span class="lg-cat">${E(c)}<button onclick="lgCatDel(${i})" aria-label="${E(c)} 지우기">✕</button></span>`).join('')}</div>
         <div class="lg-add"><input id="lgCatNew" class="lg-in" style="flex:1;min-width:150px" maxlength="20" placeholder="새 항목 이름 (예: 차량 유지비)" onkeydown="if(event.key==='Enter')lgCatAdd()"><button class="lg-btn go" onclick="lgCatAdd()">추가</button></div>` : ''}</div>
     <p class="lg-note">장부는 ${lgYmLabel(lgStart())}부터 계산해요. <button class="lg-btn sm" onclick="lgForm('start')">시작한 달 바꾸기</button></p>
@@ -13823,10 +13823,9 @@ function lgForm(kind, id) {
   const mm = +ym.slice(5), opt = (k, b, sm, arg) => `<button class="lg-opt" onclick="lgForm('${k}'${arg ? ",'" + E(arg) + "'" : ''})"><b>${b}</b><small>${sm}</small></button>`;
   let noSave = false;
   if (kind === 'add') {
-    noSave = true; title = '어떤 돈을 적을까요?';
-    fields = opt('fixed', '매달 똑같이 나가는 돈', '월세 · 급여 · 정수기 · 복합기 렌탈 — 한 번만 적으면 달마다 자동으로 들어가요')
-      + opt('out', '이번에 쓴 돈', '교재 · 비품 · 세금 · 공과금 — 쓸 때마다 적어요')
-      + opt('in', '원비 말고 들어온 돈', '특강비 · 교재 판매 같은 수입');
+    noSave = true; title = '어떤 지출인가요?';
+    fields = opt('fixed', '고정 지출 · 매달 똑같이 나가요', '월세 · 급여 · 정수기 · 복합기 렌탈 — 한 번만 적으면 달마다 자동으로 들어가요')
+      + opt('out', '이번 달 지출 · 그때그때 나가요', '교재 · 비품 · 세금 · 공과금 — 쓸 때마다 적어요');   // 수입은 '수입' 칸의 [+ 다른 수입 적기]에서
   } else if (kind === 'fx') {
     if (!cur) return;
     const ov = cur.ov && cur.ov[ym];
@@ -13855,7 +13854,7 @@ function lgForm(kind, id) {
       <p class="lg-note">금액을 바꾸려면 닫고, 줄을 눌러 '${mm}월부터 금액이 바뀌어요'를 골라 주세요.</p>`;
     del = `<button class="lg-btn" style="color:#C0392B" onclick="lgFormDel()">잘못 적었어요 · 지우기</button>`;
   } else if (kind === 'fixed') {
-    title = cur ? '매달 나가는 돈 고치기' : '매달 똑같이 나가는 돈';
+    title = cur ? '고정 지출 고치기' : '고정 지출 추가';
     fields = `<div class="lg-f"><label>항목</label>${catSel(cur ? cur.cat : cats[0])}</div>
       <div class="lg-f"><label>이름 (예: 월세, 김선생님 급여, 정수기)</label><input id="lgFName" class="lg-in" maxlength="30" value="${E(cur ? cur.name || '' : '')}"></div>
       <div class="lg-f"><label>매달 금액</label>${amtIn(cur && cur.amt)}</div>
@@ -13875,10 +13874,10 @@ function lgForm(kind, id) {
       <div class="lg-f"><label>실제 받은 원비</label>${amtIn(v)}</div>`;
     if (v != null) del = `<button class="lg-btn" onclick="lgFormDel()">계산한 금액으로 되돌리기</button>`;
   } else {
-    title = kind === 'in' ? (cur ? '다른 수입 고치기' : '다른 수입 적기') : (cur ? '쓴 돈 고치기' : '쓴 돈 적기');
+    title = kind === 'in' ? (cur ? '다른 수입 고치기' : '다른 수입 적기') : (cur ? '지출 고치기' : '이번 달 지출 적기');
     fields = `<div class="lg-f"><label>날짜</label><input id="lgFDay" type="date" class="lg-in" value="${E(day)}"></div>
       ${kind === 'out' ? `<div class="lg-f"><label>항목</label>${catSel(cur ? cur.cat : cats[0])}</div>` : ''}
-      <div class="lg-f"><label>${kind === 'in' ? '무엇으로 들어온 돈인지 (예: 특강비, 교재 판매)' : '내용 (예: 복합기 토너, 12월 전기요금)'}</label><input id="lgFName" class="lg-in" maxlength="40" value="${E(cur ? cur.name || '' : '')}"></div>
+      <div class="lg-f"><label>${kind === 'in' ? '어떤 수입인지 (예: 특강비, 교재 판매)' : '내용 (예: 복합기 토너, 12월 전기요금)'}</label><input id="lgFName" class="lg-in" maxlength="40" value="${E(cur ? cur.name || '' : '')}"></div>
       <div class="lg-f"><label>금액</label>${amtIn(cur && cur.amt)}</div>`;
     if (cur) del = `<button class="lg-btn" style="color:#C0392B" onclick="lgFormDel()">지우기</button>`;
   }
