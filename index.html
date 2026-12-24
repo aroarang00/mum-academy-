@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.8">
+<meta name="app-ver" content="2026-12-24.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13713,12 +13713,14 @@ function lgRender() {
   const outRows = M.outs.length ? M.outs.map(x => `<div class="lg-row tap" onclick="lgForm('out','${E(x.id)}')"><div class="nm"><span class="lg-chip">${E(x.cat || '기타')}</span>${E(x.name || '')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><span class="go">›</span></div>`).join('')
     : '<div class="lg-empty">이 달에 따로 쓴 돈이 아직 없어요. 교재·비품·세금처럼 그때그때 나간 돈을 적어 주세요.</div>';
   // 항목별
-  /* 12-24 원장님: 월세·급여가 늘 가장 크니 전체 비중 막대는 볼 게 없음 → 고정은 빼고, 그때그때 쓴 돈만 항목별로 + 지난달과 견줘 얼마나 늘고 줄었는지 */
-  const sumBy = list => list.reduce((o, x) => { const c = x.cat || "기타"; o[c] = (o[c] || 0) + x.amt; return o; }, {});
-  const vNow = sumBy(M.outs), prevYm = lgYmAdd(ym, -1), hasPrev = prevYm >= lgStart(), vPrev = hasPrev ? sumBy(lgItemsOf(prevYm).filter(x => x.kind !== "in")) : {};
-  const cats = Object.keys({ ...vNow, ...vPrev }).map(c => [c, vNow[c] || 0, vPrev[c] || 0]).filter(r => r[1] || r[2]).sort((x, y) => y[1] - x[1]);
-  const diffTxt = (n, p) => !hasPrev ? "" : !p ? "지난달엔 없었어요" : !n ? `지난달 ${lgWon(p)} · 이번 달은 없어요` : n === p ? "지난달과 같아요" : `지난달보다 <b class="${n > p ? "lg-minus" : "lg-plus"}">${n > p ? "+" : "−"}${lgWon(Math.abs(n - p))}</b>`;
-  const catRows = cats.map(([c, n, p]) => `<div class="lg-row"><div class="nm">${E(c)}${hasPrev ? `<small>${diffTxt(n, p)}</small>` : ""}</div><div class="am">${lgWon(n)}</div></div>`).join("");
+  /* 항목별로 모아 보기 (12-24 원장님과 두 번 고침: ① 비중 막대는 늘 월세·급여라 볼 게 없다 ② 고정을 빼면 안 되고, 위 목록을 되풀이하면 의미가 없다)
+     → 위 목록은 한 줄 한 줄, 여기는 같은 항목끼리 합친 값(급여 여러 분·교재 여러 번) + 들어온 돈의 몇 %인지 + 지난달과 견준 차이 */
+  const prevYm = lgYmAdd(ym, -1), hasPrev = prevYm >= lgStart(), pCat = hasPrev ? lgMonth(prevYm).byCat : {};
+  const cats = Object.keys({ ...M.byCat, ...pCat }).map(c => [c, M.byCat[c] || 0, pCat[c] || 0]).filter(r => r[1] || r[2]).sort((x, y) => y[1] - x[1]);
+  const pct = n => M.inSum > 0 ? Math.round(n / M.inSum * 100) + "%" : "–";
+  const diffTxt = (n, p) => !hasPrev ? "" : !p ? "새로 생김" : !n ? "이번 달 없음" : n === p ? "같음" : `<b class="${n > p ? "lg-minus" : "lg-plus"}">${n > p ? "+" : "−"}${lgWon(Math.abs(n - p))}</b>`;
+  const catRows = cats.map(([c, n, p]) => `<tr><td>${E(c)}</td><td>${lgWon(n)}</td><td>${pct(n)}</td>${hasPrev ? `<td>${diffTxt(n, p)}</td>` : ""}</tr>`).join("")
+    + `<tr class="now"><td>나간 돈 모두</td><td>${lgWon(M.outSum)}</td><td>${pct(M.outSum)}</td>${hasPrev ? "<td></td>" : ""}</tr>`;
   // 올해 한눈에
   const y = ym.slice(0, 4); let tI = 0, tO = 0;
   const yearRows = Array.from({ length: 12 }, (_, i) => {
@@ -13747,7 +13749,7 @@ function lgRender() {
     <div class="lg-card"><h3>이 달에 쓴 돈 <span>${lgWon(outsSum)}</span></h3>
       ${outRows}
       <div class="lg-add"><button class="lg-btn sm go" onclick="lgForm('out')">+ 쓴 돈 적기</button></div></div>
-    ${cats.length ? `<div class="lg-card"><h3>이 달에 쓴 돈, 항목별</h3><p class="lg-note">월세·급여 같은 매달 나가는 돈은 뺐어요.${hasPrev ? " 지난달과 견줘 늘었는지 줄었는지 같이 보여요." : " 다음 달부터는 지난달과 견줘 보여 드려요."}</p>${catRows}</div>` : ""}
+    ${cats.length ? `<div class="lg-card"><h3>항목별로 모아 보면</h3><p class="lg-note">같은 항목끼리 합친 금액이에요 (급여 여러 분, 교재 여러 번 → 한 줄). 들어온 돈 100원 가운데 몇 원이 그 항목으로 나갔는지도 같이 보여요.</p><table class="lg-tbl"><thead><tr><th>항목</th><th>합계</th><th>들어온 돈의</th>${hasPrev ? "<th>지난달보다</th>" : ""}</tr></thead><tbody>${catRows}</tbody></table>${M.inSum > 0 ? "" : `<p class="lg-note" style="margin:8px 0 0">이 달에 들어온 돈이 아직 없어 비율은 비워 뒀어요.</p>`}</div>` : ""}
     <div class="lg-card"><h3>${y}년 한눈에</h3><p class="lg-note">달을 누르면 그 달로 가요. 앞으로 올 달은 매달 나가는 돈과 받을 원비로 어림한 값이에요.</p>
       <table class="lg-tbl"><thead><tr><th>달</th><th>들어온 돈</th><th>나간 돈</th><th>남는 돈</th></tr></thead><tbody>${yearRows}
       <tr class="now"><td>지금까지</td><td>${lgWon(tI)}</td><td>${lgWon(tO)}</td><td class="${cls(tI - tO)}">${sign(tI - tO)}</td></tr></tbody></table></div>
