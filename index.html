@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.14">
+<meta name="app-ver" content="2026-12-24.15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -9450,34 +9450,34 @@ function rpDraftText(st, ym, prev, seed) {
   const pick = (arr, i) => arr[((seed || 0) + M + (i || 0)) % arr.length];
   const r = st.hwDays ? st.hwDone / st.hwDays : null, pr = prev && prev.n && prev.hwDays ? prev.hwDone / prev.hwDays : null;
   const fine = (!st.att || st.att >= 4) && (r == null || r >= .8);
-  L.push(fine ? pick([`${M}월 한 달도 성실하게 잘 따라와 주었어요.`, `${M}월은 수업마다 안정적으로 잘 해 준 달이었어요.`, `이번 달도 꾸준한 모습을 보여 주었어요.`])
-              : pick([`${M}월 한 달 수업을 마무리하며 말씀드려요.`, `${M}월 한 달 동안의 모습을 정리해 드려요.`, `이번 달 수업을 돌아보며 적어요.`]));
+  L.push(fine ? pick([`${M}월 한 달도 성실하게 잘 따라와 주었습니다.`, `${M}월은 수업마다 안정적으로 잘 해 준 달이었습니다.`, `이번 달도 꾸준한 모습을 보여 주었습니다.`])
+              : pick([`${M}월 한 달 수업을 마무리하며 말씀드립니다.`, `${M}월 한 달 동안의 모습을 정리해 드립니다.`, `이번 달 수업을 돌아보며 적습니다.`]));
   // 지난달과 달라진 점 (위 숫자 칸에는 없는 내용)
   if (prev && prev.n) {
     if (st.att && prev.att) { const d = st.att - prev.att;
-      if (d >= .3) { L.push(pick(['지난달보다 수업 태도가 더 좋아졌어요.', '수업에 집중하는 모습이 지난달보다 눈에 띄게 좋아졌어요.'], 1)); used.att = 1; }
-      else if (d <= -.3) { L.push(pick(['지난달보다 수업 중 집중이 조금 흐트러졌어요.', '지난달에 견주면 수업 집중이 조금 아쉬웠어요.'], 1)); used.att = 1; used.care = 1; } }
+      if (d >= .3) { L.push(pick(['지난달보다 수업 태도가 더 좋아졌습니다.', '수업에 집중하는 모습이 지난달보다 눈에 띄게 좋아졌습니다.'], 1)); used.att = 1; }
+      else if (d <= -.3) { L.push(pick(['지난달보다 수업 중 집중이 조금 흐트러졌습니다.', '지난달에 견주면 수업 집중이 조금 아쉬웠습니다.'], 1)); used.att = 1; used.care = 1; } }
     if (r != null && pr != null) { const d = r - pr;
-      if (d >= .15) { L.push(pick(['과제는 지난달보다 더 잘 챙겨 왔어요.', '과제를 해 오는 날이 지난달보다 늘었어요.'], 2)); used.hw = 1; }
-      else if (d <= -.15) { L.push(pick(['과제는 지난달보다 빠진 날이 늘었어요.', '과제를 다 못 해 온 날이 지난달보다 많았어요.'], 2)); used.hw = 1; } }
+      if (d >= .15) { L.push(pick(['과제는 지난달보다 더 잘 챙겨 왔습니다.', '과제를 해 오는 날이 지난달보다 늘었습니다.'], 2)); used.hw = 1; }
+      else if (d <= -.15) { L.push(pick(['과제는 지난달보다 빠진 날이 늘었습니다.', '과제를 다 못 해 온 날이 지난달보다 많았습니다.'], 2)); used.hw = 1; } }
     (st.tests || []).forEach(t => { const p = (prev.tests || []).find(x => x.name === t.name); if (!p) return; const d = t.avg - p.avg;
-      if (d >= 5) { L.push(`${t.name} 평균이 지난달보다 ${d}점 올랐어요.`); used['t' + t.name] = 1; }
-      else if (d <= -5) { L.push(`${t.name} 평균은 지난달보다 ${-d}점 내려가, 다음 달에 다시 다지려고 해요.`); used['t' + t.name] = 1; } });
-    if (fine && !Object.keys(used).length) L.push(pick(['지난달의 좋은 흐름을 그대로 이어 갔어요.', '지난달과 마찬가지로 한결같은 모습이었어요.'], 3));
+      if (d >= 5) { L.push(`${t.name} 평균이 지난달보다 ${d}점 올랐습니다.`); used['t' + t.name] = 1; }
+      else if (d <= -5) { L.push(`${t.name} 평균은 지난달보다 ${-d}점 내려가, 다음 달에 다시 다지려고 합니다.`); used['t' + t.name] = 1; } });
+    if (fine && !Object.keys(used).length) L.push(pick(['지난달의 좋은 흐름을 그대로 이어 갔습니다.', '지난달과 마찬가지로 한결같은 모습이었습니다.'], 3));
   }
   // 이달에 가장 좋았던 점 (두 가지까지)
   const good = [];
-  (st.tests || []).forEach(t => { if (!used['t' + t.name] && t.n > 1 && t.last - t.first >= 10) good.push(pick([`${t.name} 점수가 월초보다 올라, 노력한 만큼 결과가 보였어요.`, `${t.name}${josa(t.name, '은', '는')} 달 뒤쪽으로 갈수록 점수가 좋아졌어요.`], 4)); });
-  if (!used.att && st.att >= 4.5) good.push(pick(['수업 시간의 집중과 태도가 특히 좋았어요.', '수업에 임하는 태도가 한 달 내내 한결같았어요.', '수업 태도는 나무랄 데가 없었어요.'], 5));
-  if (!used.hw && r != null && r >= .9) good.push(pick(['과제를 빠짐없이 챙겨 온 점을 칭찬해 주세요.', '과제를 미루지 않고 해 온 점이 가장 좋았어요.'], 6));
-  if (st.n >= 4 && !st.abs) good.push(pick(['한 번도 빠지지 않고 나온 것도 큰 힘이 됐어요.', '결석 없이 꾸준히 나온 점도 좋았어요.'], 7));
+  (st.tests || []).forEach(t => { if (!used['t' + t.name] && t.n > 1 && t.last - t.first >= 10) good.push(pick([`${t.name} 점수가 월초보다 올라, 노력한 만큼 결과가 보였습니다.`, `${t.name}${josa(t.name, '은', '는')} 달 뒤쪽으로 갈수록 점수가 좋아졌습니다.`], 4)); });
+  if (!used.att && st.att >= 4.5) good.push(pick(['수업 시간의 집중과 태도가 특히 좋았습니다.', '수업에 임하는 태도가 한 달 내내 한결같았습니다.', '수업 태도는 나무랄 데가 없었습니다.'], 5));
+  if (!used.hw && r != null && r >= .9) good.push(pick(['과제를 빠짐없이 챙겨 온 점을 칭찬해 주시면 좋겠습니다.', '과제를 미루지 않고 해 온 점이 가장 좋았습니다.'], 6));
+  if (st.n >= 4 && !st.abs) good.push(pick(['한 번도 빠지지 않고 나온 것도 큰 힘이 되었습니다.', '결석 없이 꾸준히 나온 점도 좋았습니다.'], 7));
   good.slice(0, 2).forEach(x => L.push(x));
   // 챙길 점 (하나만)
   const dip = (st.tests || []).find(t => !used['t' + t.name] && t.n > 1 && t.last - t.first <= -10);
-  if (r != null && r < .6) L.push('다만 과제를 다 하지 못한 날이 많았어요. 수업 전에 가정에서 한 번씩만 확인해 주시면 큰 도움이 돼요.');
-  else if (st.att && st.att < 3.5 && !used.care) L.push('수업 중 집중이 흐트러지는 날이 있어, 다음 달에는 이 부분을 함께 챙기려고 해요.');
-  else if (dip) L.push(`${dip.name}${josa(dip.name, '은', '는')} 월말로 갈수록 점수가 내려가 복습이 필요해요.`);
-  else if (r != null && r < .9 && !used.hw) L.push(pick(['과제만 조금 더 꾸준히 챙기면 더 좋아질 거예요.', '과제를 조금만 더 꾸준히 해 오면 좋겠어요.'], 8));
+  if (r != null && r < .6) L.push('다만 과제를 다 하지 못한 날이 많았습니다. 수업 전에 가정에서 한 번씩만 확인해 주시면 큰 도움이 됩니다.');
+  else if (st.att && st.att < 3.5 && !used.care) L.push('수업 중 집중이 흐트러지는 날이 있어, 다음 달에는 이 부분을 함께 챙기려고 합니다.');
+  else if (dip) L.push(`${dip.name}${josa(dip.name, '은', '는')} 월말로 갈수록 점수가 내려가 복습이 필요합니다.`);
+  else if (r != null && r < .9 && !used.hw) L.push(pick(['과제만 조금 더 꾸준히 챙기면 더 좋아질 것입니다.', '과제를 조금만 더 꾸준히 해 오면 좋겠습니다.'], 8));
   else if (st.abs - st.mk >= 2) L.push('결석으로 빠진 내용은 보강으로 채워 가겠습니다.');
   L.push(!fine ? pick(['다음 달에는 이 부분을 더 꼼꼼히 살펴 지도하겠습니다.', `${NM}월에는 한 걸음 더 나아가도록 함께 챙기겠습니다.`], 9) : pick(['다음 달에도 지금처럼 이어 갈 수 있게 지도하겠습니다.', '다음 달에도 잘 살펴 지도하겠습니다.', `${NM}월에도 꾸준히 이어 가도록 돕겠습니다.`], 9));
   return L.join(' ');
