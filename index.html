@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.3">
+<meta name="app-ver" content="2026-12-24.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -10489,13 +10489,15 @@ function pRenderMyMsgs(msgs) {
   if (!arr.length) { el.innerHTML = '<div style="font-size:14px;color:var(--t4);text-align:center;padding:8px 0">주고받은 메시지가 없어요</div>'; return; }
   const one = m => {
     const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    if (m.out) return `<div style="background:#EEF2FF;border-radius:12px;padding:12px 14px;margin-bottom:8px">
-        <div style="font-size:12px;font-weight:700;color:#3D4F7C;margin-bottom:4px">💌 ${nbEsc(m.by || '선생님')}이 보낸 글</div>
-        <div style="font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere">${nbEsc(m.msg)}</div>${msgImgHtml(m, 200)}
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12px;color:var(--t4)">${time}</span><span style="color:#3E7B4F;font-weight:700;font-size:13px">✓ 확인했어요</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-top:8px"><button onclick="openPMsgModal('${nbEsc(m._k)}')" style="border:0;background:none;color:#3D4F7C;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0">답장하기</button><button onclick="pHideMsg('${nbEsc(m._k)}')" style="border:0;background:none;color:var(--t4);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0">지우기</button></div></div>`;
+    /* 12-24 원장님: 확인한 글이 지우기 전까지 사진째 펼쳐져 있어 화면이 길었음 → 한 줄로 접어 두고 누르면 펼침 */
+    if (m.out) return `<details style="background:#EEF2FF;border-radius:12px;padding:10px 14px;margin-bottom:8px">
+        <summary style="cursor:pointer;list-style:none;outline:none">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:12px;font-weight:700;color:#3D4F7C">💌 ${nbEsc(m.by || '선생님')}이 보낸 글 · ${time}</span><span style="color:#3E7B4F;font-weight:700;font-size:12px;white-space:nowrap">✓ 확인</span></div>
+          <div style="font-size:14px;color:var(--t2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.img ? '📷 ' : ''}${nbEsc(String(m.msg || '').replace(/\s+/g, ' '))}</div>
+          <div style="font-size:12px;color:var(--t4);margin-top:2px">눌러서 펼치기</div>
+        </summary>
+        <div style="font-size:14px;color:var(--t2);line-height:1.6;margin:8px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #D9E0F5;padding-top:8px">${nbEsc(m.msg)}</div>${msgImgHtml(m, 200)}
+        <div style="display:flex;justify-content:space-between;margin-top:8px"><button onclick="openPMsgModal('${nbEsc(m._k)}')" style="border:0;background:none;color:#3D4F7C;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0">답장하기</button><button onclick="pHideMsg('${nbEsc(m._k)}')" style="border:0;background:none;color:var(--t4);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0">지우기</button></div></details>`;
     const readInfo = m.read
       ? `<span style="color:var(--blue);font-weight:700;font-size:13px">✅ 확인했어요${m.readAt ? ' · ' + nbEsc(m.readAt) : ''}</span>`
       : `<span style="color:var(--t4);font-size:13px">⏳ 확인 전</span>`;
