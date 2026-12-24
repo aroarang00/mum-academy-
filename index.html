@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.9">
+<meta name="app-ver" content="2026-12-24.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -2506,8 +2506,10 @@ html:not(.staff-entry) #lsAdminBtn{display:none}
 .ph-out-one+.ph-out-one{margin-top:12px;padding-top:12px;border-top:1px dashed #9FB0E8}
 .ph-out-h{font-size:14px;font-weight:700;color:#3D4F7C;margin-bottom:4px}
 .ph-out-t{font-size:17px;line-height:1.7;color:var(--t1);font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph-out-t.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.ph-out-more{display:block;border:0;background:none;color:#3D4F7C;font:inherit;font-size:14px;font-weight:700;padding:6px 0;cursor:pointer;text-decoration:underline}
 .ph-out-btns{display:flex;gap:8px;margin-top:10px}
-.ph-out-btns button{flex:1;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:16px;padding:12px;cursor:pointer;background:#3D4F7C;color:#fff}
+.ph-out-btns button{flex:1;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:15px;padding:10px;cursor:pointer;background:#3D4F7C;color:#fff}
 .ph-out-btns button.sub{background:#fff;color:#3D4F7C;border:1.5px solid #9FB0E8}
 .msg-panel-x{background:none;border:none;font-size:24px;color:var(--t4);
   cursor:pointer;line-height:1;padding:0 4px}
@@ -10489,18 +10491,20 @@ function pRenderMyMsgs(msgs) {
   if (!el) return;
   // 학부모가 지운(감춘) 메시지는 빼고 — 선생님 쪽 기록은 그대로 남아 있음
   // 선생님이 먼저 보낸 글은 확인한 것만 여기에 (확인 전에는 맨 위 카드에 떠 있음)
-  const arr = Object.entries(msgs || {}).filter(([k, m]) => m && !m.parentHidden && (!m.out || _pAck['m_' + k])).map(([k, m]) => ({ ...m, _k: k })).sort((a, b) => tsNum(b.ts) - tsNum(a.ts)).slice(0, 3);
+  const all = Object.entries(msgs || {}).filter(([k, m]) => m && !m.parentHidden && (!m.out || _pAck['m_' + k] || pOutOld(m))).map(([k, m]) => ({ ...m, _k: k })).sort((a, b) => tsNum(b.ts) - tsNum(a.ts));
+  const arr = [...all.slice(0, 3), ...all.slice(3).filter(m => m.out && !_pAck['m_' + m._k])];   // 최근 3개 + 맨 위에서 내려온 '확인 전' 글
   if (!arr.length) { el.innerHTML = '<div style="font-size:14px;color:var(--t4);text-align:center;padding:8px 0">주고받은 메시지가 없어요</div>'; return; }
   const one = m => {
     const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     /* 12-24 원장님: 확인한 글이 지우기 전까지 사진째 펼쳐져 있어 화면이 길었음 → 한 줄로 접어 두고 누르면 펼침 */
     if (m.out) return `<details style="background:#EEF2FF;border-radius:12px;padding:10px 14px;margin-bottom:8px">
         <summary style="cursor:pointer;list-style:none;outline:none">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:12px;font-weight:700;color:#3D4F7C">💌 ${nbEsc(m.by || '선생님')}이 보낸 글 · ${time}</span><span style="color:#3E7B4F;font-weight:700;font-size:12px;white-space:nowrap">✓ 확인</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:12px;font-weight:700;color:#3D4F7C">💌 ${nbEsc(m.by || '선생님')}이 보낸 글 · ${time}</span><span style="color:${_pAck['m_' + m._k] ? '#3E7B4F' : '#B45309'};font-weight:700;font-size:12px;white-space:nowrap">${_pAck['m_' + m._k] ? '✓ 확인' : '확인 전'}</span></div>
           <div style="font-size:14px;color:var(--t2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.img ? '📷 ' : ''}${nbEsc(String(m.msg || '').replace(/\s+/g, ' '))}</div>
           <div style="font-size:12px;color:var(--t4);margin-top:2px">눌러서 펼치기</div>
         </summary>
         <div style="font-size:14px;color:var(--t2);line-height:1.6;margin:8px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #D9E0F5;padding-top:8px">${nbEsc(m.msg)}</div>${msgImgHtml(m, 200)}
+        ${_pAck['m_' + m._k] ? '' : `<button onclick="pAckOut('${nbEsc(m._k)}')" style="width:100%;border:0;border-radius:10px;background:#3D4F7C;color:#fff;font:inherit;font-weight:800;font-size:14px;padding:10px;cursor:pointer;margin-top:6px">✓ 확인했어요</button>`}
         <div style="display:flex;justify-content:space-between;margin-top:8px"><button onclick="openPMsgModal('${nbEsc(m._k)}')" style="border:0;background:none;color:#3D4F7C;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0">답장하기</button><button onclick="pHideMsg('${nbEsc(m._k)}')" style="border:0;background:none;color:var(--t4);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0">지우기</button></div></details>`;
     const readInfo = m.read
       ? `<span style="color:var(--blue);font-weight:700;font-size:13px">✅ 확인했어요${m.readAt ? ' · ' + nbEsc(m.readAt) : ''}</span>`
@@ -10949,17 +10953,34 @@ function pRenderReports() {
 function pOutList() {
   return Object.entries(_pMsgLast || {}).filter(([k, m]) => m && m.out && !m.parentHidden).map(([k, m]) => ({ ...m, _k: k })).sort((a, b) => tsNum(b.ts) - tsNum(a.ts));
 }
+/* 12-24 원장님: 확인 안 한 글이 기한 없이, 여러 개면 전부 펼쳐져 맨 위를 차지해 정작 피드백이 안 보였음
+   → ① 보낸 지 P_OUT_DAYS일까지만 맨 위에 (그 뒤엔 아래 메시지 목록으로 — 확인한 것으로 치지는 않음, 선생님 쪽엔 계속 "아직 확인 전")
+     ② 가장 새 글 하나만 두 줄로 줄여 보이고, 나머지는 "N개 더 보기" 한 줄 ③ 긴 글·사진은 눌러야 펼쳐짐 */
+const P_OUT_DAYS = 7;
+var _pOutOpen = {}, _pOutMore = false;
+function pOutOld(m) { return Date.now() - tsNum(m.ts) > P_OUT_DAYS * 86400000; }
+function pOutRedraw() { const el = document.getElementById('pOutCard'); if (el) el.innerHTML = pOutHtml(); }
+function pOutFlip(k) { _pOutOpen[k] = !_pOutOpen[k]; pOutRedraw(); }
 function pOutHtml() {
   if (!_pToken) return '';
-  const list = pOutList().filter(m => !_pAck['m_' + m._k]);
+  const list = pOutList().filter(m => !_pAck['m_' + m._k] && !pOutOld(m));
   if (!list.length) return '';
-  return `<div class="ph-card ph-out"><h3>💌 선생님이 보낸 글</h3>${list.map(m => {
+  const one = m => {
+    const k = nbEsc(m._k), open = !!_pOutOpen[m._k], msg = String(m.msg || ''), long = msg.length > 44 || /\n/.test(msg) || !!m.img;
     const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const flip = long ? ` onclick="pOutFlip('${k}')" style="cursor:pointer"` : '';
+    const moreBtn = long ? `<button class="ph-out-more" onclick="pOutFlip('${k}')">${open ? '접기 ▴' : (m.img ? '글·사진 모두 보기 ▾' : '모두 보기 ▾')}</button>` : '';
     return `<div class="ph-out-one">
       <div class="ph-out-h">${nbEsc(m.by || '선생님')} · ${time}</div>
-      <div class="ph-out-t">${nbEsc(m.msg)}</div>${msgImgHtml(m, 260)}
-      <div class="ph-out-btns"><button class="sub" onclick="openPMsgModal('${nbEsc(m._k)}')">답장하기</button><button onclick="pAckOut('${nbEsc(m._k)}')">✓ 확인했어요</button></div>
-    </div>`; }).join('')}</div>`;
+      <div class="ph-out-t${open ? '' : ' clamp'}"${flip}>${!open && m.img ? '📷 ' : ''}${nbEsc(msg)}</div>${open ? msgImgHtml(m, 260) : ''}
+      ${moreBtn}
+      <div class="ph-out-btns"><button class="sub" onclick="openPMsgModal('${k}')">답장하기</button><button onclick="pAckOut('${k}')">✓ 확인했어요</button></div>
+    </div>`; };
+  const rest = list.slice(1);
+  const more = !rest.length ? '' : _pOutMore
+    ? rest.map(one).join('') + '<button class="ph-out-more" style="margin-top:10px" onclick="_pOutMore=false;pOutRedraw()">접기 ▴</button>'
+    : '<button class="ph-out-more" style="margin-top:10px" onclick="_pOutMore=true;pOutRedraw()">확인 안 한 글 ' + rest.length + '개 더 보기 ▾</button>';
+  return '<div class="ph-card ph-out"><h3>💌 선생님이 보낸 글' + (list.length > 1 ? ' <small style="font-weight:700;color:#3D4F7C">' + list.length + '개</small>' : '') + '</h3>' + one(list[0]) + more + '</div>';
 }
 function pAckOut(k, quiet) {
   if (!_pToken || !_fdb || _pAck['m_' + k]) return;
