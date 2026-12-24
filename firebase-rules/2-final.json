@@ -10,6 +10,7 @@
     "rv":       { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "settings": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "templates":{ ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
+    "dayoff":   { ".read": true, ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "makeup":   { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "staffNotes": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "reports": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
