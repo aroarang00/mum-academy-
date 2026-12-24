@@ -21,6 +21,7 @@
         "$date": { "$sid": { "$acad": { ".validate": "newData.hasChildren(['text','ts']) && newData.child('text').isString() && newData.child('text').val().length <= 800 && newData.child('ts').isNumber()" } } }
       }
     },
+    "ledger": { ".read": "auth != null && root.child('staff').child(auth.uid).val() === 'owner'", ".write": "auth != null && root.child('staff').child(auth.uid).val() === 'owner'" },
     "staffNames": { ".read": "auth != null && root.child('staff').child(auth.uid).exists()", ".write": "auth != null && root.child('staff').child(auth.uid).exists()" },
     "staffFcm": { "$uid": {
       ".read": "auth != null && auth.uid === $uid",
