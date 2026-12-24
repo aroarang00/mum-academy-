@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.13">
+<meta name="app-ver" content="2026-12-24.14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -9440,34 +9440,60 @@ function nbCompose() {
   showToast(mine ? '적어 두신 글 앞에 넣었어요 · 다시 누르면 다른 표현' : '만들었어요 · 다시 누르면 다른 표현으로 바뀌어요', 3000);
 }
 
-/* ── ③ 월말 리포트 총평 초안 ── 그 달 숫자(rpStats)로 문장을 엮음. 영어 과목은 영어로 */
-function rpDraftText(st, ym, EN) {
-  const M = +ym.slice(5), L = [], r = st.hwDays ? st.hwDone / st.hwDays : null;
-  if (EN) {
-    if (st.n) L.push(`In ${P_EN_MON[M - 1]}, we had ${st.n} ${st.n === 1 ? 'class' : 'classes'}${st.abs ? `, with ${st.abs} ${st.abs === 1 ? 'absence' : 'absences'}${st.mk ? ` (${st.mk} made up)` : ''}` : ''}.`);
-    if (st.att) L.push(st.att >= 4.5 ? `Class attitude was excellent all month (avg. ★${st.att}).` : st.att >= 3.5 ? `Class attitude was good overall (avg. ★${st.att}).` : `Focus slipped on some days (avg. ★${st.att}); we will work on this together next month.`);
-    if (r != null) L.push(r >= .9 ? `Homework was completed almost every time (${st.hwDone} of ${st.hwDays}).` : r >= .6 ? `Homework was completed ${st.hwDone} of ${st.hwDays} times. A little more consistency would help.` : `Homework was often missed (${st.hwDone} of ${st.hwDays} done). A quick check at home before each class would help a lot.`);
-    (st.tests || []).forEach(t => { let nm = t.name === '테스트' ? 'Test' : t.name; try { if (t.name !== '테스트') nm = enLab(t.name); } catch (e) {} const d = t.last - t.first;
-      L.push(`${nm}: average ${t.avg} over ${t.n} ${t.n === 1 ? 'test' : 'tests'}${t.n > 1 ? (d >= 10 ? ', improving through the month' : d <= -10 ? ', dipping toward the end, so some review is needed' : '') : ''}.`); });
-    if (L.length) L.push('We will keep building on this next month.');
-    return L.join(' ');
+/* ── ③ 월말 리포트 총평 초안 ──
+   12-24 원장님: ① 영어 과목도 총평은 학부모가 읽는 글이라 한글로 ② 위 숫자 칸(수업 횟수·별·과제·평균·자주 보인 모습)을 그대로 되풀이하지 않기 ③ 매달 같은 글이 되지 않게
+   → 숫자는 위 칸에 맡기고, 여기는 "잘한 점 · 지난달과 달라진 점 · 챙길 점"을 말로. 표현은 달·아이·누른 횟수에 따라 바뀜 */
+var _rpDraftN = 0, _rpDraftLast = '';
+function rpDraftText(st, ym, prev, seed) {
+  if (!st || !st.n) return '';
+  const M = +ym.slice(5), NM = M % 12 + 1, L = [], used = {};
+  const pick = (arr, i) => arr[((seed || 0) + M + (i || 0)) % arr.length];
+  const r = st.hwDays ? st.hwDone / st.hwDays : null, pr = prev && prev.n && prev.hwDays ? prev.hwDone / prev.hwDays : null;
+  const fine = (!st.att || st.att >= 4) && (r == null || r >= .8);
+  L.push(fine ? pick([`${M}월 한 달도 성실하게 잘 따라와 주었어요.`, `${M}월은 수업마다 안정적으로 잘 해 준 달이었어요.`, `이번 달도 꾸준한 모습을 보여 주었어요.`])
+              : pick([`${M}월 한 달 수업을 마무리하며 말씀드려요.`, `${M}월 한 달 동안의 모습을 정리해 드려요.`, `이번 달 수업을 돌아보며 적어요.`]));
+  // 지난달과 달라진 점 (위 숫자 칸에는 없는 내용)
+  if (prev && prev.n) {
+    if (st.att && prev.att) { const d = st.att - prev.att;
+      if (d >= .3) { L.push(pick(['지난달보다 수업 태도가 더 좋아졌어요.', '수업에 집중하는 모습이 지난달보다 눈에 띄게 좋아졌어요.'], 1)); used.att = 1; }
+      else if (d <= -.3) { L.push(pick(['지난달보다 수업 중 집중이 조금 흐트러졌어요.', '지난달에 견주면 수업 집중이 조금 아쉬웠어요.'], 1)); used.att = 1; used.care = 1; } }
+    if (r != null && pr != null) { const d = r - pr;
+      if (d >= .15) { L.push(pick(['과제는 지난달보다 더 잘 챙겨 왔어요.', '과제를 해 오는 날이 지난달보다 늘었어요.'], 2)); used.hw = 1; }
+      else if (d <= -.15) { L.push(pick(['과제는 지난달보다 빠진 날이 늘었어요.', '과제를 다 못 해 온 날이 지난달보다 많았어요.'], 2)); used.hw = 1; } }
+    (st.tests || []).forEach(t => { const p = (prev.tests || []).find(x => x.name === t.name); if (!p) return; const d = t.avg - p.avg;
+      if (d >= 5) { L.push(`${t.name} 평균이 지난달보다 ${d}점 올랐어요.`); used['t' + t.name] = 1; }
+      else if (d <= -5) { L.push(`${t.name} 평균은 지난달보다 ${-d}점 내려가, 다음 달에 다시 다지려고 해요.`); used['t' + t.name] = 1; } });
+    if (fine && !Object.keys(used).length) L.push(pick(['지난달의 좋은 흐름을 그대로 이어 갔어요.', '지난달과 마찬가지로 한결같은 모습이었어요.'], 3));
   }
-  if (st.n) L.push(`${M}월 한 달 동안 ${st.n}번 수업했어요.${st.abs ? ` 결석은 ${st.abs}번이었${st.mk ? `고 그중 ${st.mk}번은 보강했어요.` : '어요.'}` : ''}`);
-  if (st.att) L.push(st.att >= 4.5 ? `수업 태도는 한 달 내내 아주 좋았어요(평균 ★${st.att}).` : st.att >= 3.5 ? `수업 태도는 대체로 좋았어요(평균 ★${st.att}).` : `수업 중 집중이 흐트러지는 날이 있어서(평균 ★${st.att}), 다음 달에는 이 부분을 함께 챙기려고 해요.`);
-  if (r != null) L.push(r >= .9 ? `과제는 거의 빠짐없이 했어요(${st.hwDays}번 중 ${st.hwDone}번).` : r >= .6 ? `과제는 ${st.hwDays}번 중 ${st.hwDone}번 완료했어요. 조금만 더 꾸준히 하면 좋겠어요.` : `과제를 다 하지 못한 날이 많았어요(${st.hwDays}번 중 ${st.hwDone}번 완료). 수업 전에 가정에서 한 번씩만 챙겨 주세요.`);
-  (st.tests || []).forEach(t => { const d = t.last - t.first;
-    L.push(t.n === 1 ? `${t.name}${josa(t.name, '은', '는')} 한 번 봤고 ${t.avg}점이었어요.` : `${t.name}${josa(t.name, '은', '는')} ${t.n}번 봤고 평균 ${t.avg}점이에요.${d >= 10 ? ' 월초보다 점수가 올랐어요.' : d <= -10 ? ' 월말로 갈수록 조금 내려가서 복습이 필요해요.' : ''}`); });
-  if ((st.good || []).length) L.push(`이달에는 「${st.good.slice(0, 2).map(g => g.replace(/[.!\s]+$/, '')).join('」, 「')}」 칭찬을 자주 했어요.`);
-  if (L.length) L.push('다음 달에도 지금처럼 꾸준히 이어 가도록 지도하겠습니다.');
+  // 이달에 가장 좋았던 점 (두 가지까지)
+  const good = [];
+  (st.tests || []).forEach(t => { if (!used['t' + t.name] && t.n > 1 && t.last - t.first >= 10) good.push(pick([`${t.name} 점수가 월초보다 올라, 노력한 만큼 결과가 보였어요.`, `${t.name}${josa(t.name, '은', '는')} 달 뒤쪽으로 갈수록 점수가 좋아졌어요.`], 4)); });
+  if (!used.att && st.att >= 4.5) good.push(pick(['수업 시간의 집중과 태도가 특히 좋았어요.', '수업에 임하는 태도가 한 달 내내 한결같았어요.', '수업 태도는 나무랄 데가 없었어요.'], 5));
+  if (!used.hw && r != null && r >= .9) good.push(pick(['과제를 빠짐없이 챙겨 온 점을 칭찬해 주세요.', '과제를 미루지 않고 해 온 점이 가장 좋았어요.'], 6));
+  if (st.n >= 4 && !st.abs) good.push(pick(['한 번도 빠지지 않고 나온 것도 큰 힘이 됐어요.', '결석 없이 꾸준히 나온 점도 좋았어요.'], 7));
+  good.slice(0, 2).forEach(x => L.push(x));
+  // 챙길 점 (하나만)
+  const dip = (st.tests || []).find(t => !used['t' + t.name] && t.n > 1 && t.last - t.first <= -10);
+  if (r != null && r < .6) L.push('다만 과제를 다 하지 못한 날이 많았어요. 수업 전에 가정에서 한 번씩만 확인해 주시면 큰 도움이 돼요.');
+  else if (st.att && st.att < 3.5 && !used.care) L.push('수업 중 집중이 흐트러지는 날이 있어, 다음 달에는 이 부분을 함께 챙기려고 해요.');
+  else if (dip) L.push(`${dip.name}${josa(dip.name, '은', '는')} 월말로 갈수록 점수가 내려가 복습이 필요해요.`);
+  else if (r != null && r < .9 && !used.hw) L.push(pick(['과제만 조금 더 꾸준히 챙기면 더 좋아질 거예요.', '과제를 조금만 더 꾸준히 해 오면 좋겠어요.'], 8));
+  else if (st.abs - st.mk >= 2) L.push('결석으로 빠진 내용은 보강으로 채워 가겠습니다.');
+  L.push(!fine ? pick(['다음 달에는 이 부분을 더 꼼꼼히 살펴 지도하겠습니다.', `${NM}월에는 한 걸음 더 나아가도록 함께 챙기겠습니다.`], 9) : pick(['다음 달에도 지금처럼 이어 갈 수 있게 지도하겠습니다.', '다음 달에도 잘 살펴 지도하겠습니다.', `${NM}월에도 꾸준히 이어 가도록 돕겠습니다.`], 9));
   return L.join(' ');
 }
 function rpDraft(sid) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)), ta = document.getElementById('rpWord'); if (!s || !ta) return;
-  const EN = _rpAcad === 'eng', txt = rpDraftText(rpStats(s, _rpYm, _rpAcad), _rpYm, EN);
-  if (!txt) { showToast(EN ? 'No numbers this month to build a draft from' : '이달에 저장한 피드백이 없어 초안을 만들 수 없어요', 3200); return; }
-  if (ta.value.trim() && ta.value.trim() !== txt && !confirm(EN ? 'Replace your note with the draft?' : '적어 둔 총평을 초안으로 바꿀까요?')) return;
+  const EN = _rpAcad === 'eng', d = new Date(_rpYm + '-01T00:00:00'); d.setMonth(d.getMonth() - 1);
+  let prev = null; try { prev = rpStats(s, localISO(d).slice(0, 7), _rpAcad); } catch (e) {}
+  const cur = ta.value.trim(), again = !!cur && cur === _rpDraftLast;
+  if (again) _rpDraftN++;
+  const txt = rpDraftText(rpStats(s, _rpYm, _rpAcad), _rpYm, prev, (+s.id || 0) + _rpDraftN);
+  if (!txt) { showToast(EN ? 'No feedback saved this month to build a draft from' : '이달에 저장한 피드백이 없어 초안을 만들 수 없어요', 3200); return; }
+  if (cur && !again && cur !== txt && !confirm(EN ? 'Replace your note with the draft?' : '적어 둔 총평을 초안으로 바꿀까요?')) return;
+  _rpDraftLast = txt;
   txtPut(ta, txt);
-  showToast(EN ? 'Draft ready. Please edit before sending' : '초안을 넣었어요 · 읽어 보고 고쳐서 보내 주세요', 3200);
+  showToast(EN ? 'Draft ready (in Korean, for parents). Tap again for other wording' : '초안을 넣었어요 · 다시 누르면 다른 표현 · 읽어 보고 고쳐서 보내 주세요', 3500);
 }
 
 /* ── ④ 학부모 메시지에 맞는 답장 제안 ── 메시지에 든 낱말로 고름. 누르면 아래 칸에 들어가고, 고쳐서 [보내기] */
@@ -13339,7 +13365,7 @@ function renderRP() {
       <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b>${ackChip}<small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
       ${open ? `<div class="rp-ed">${ackLine}${st.n ? rpStatsHtml(st, 'rp-st', EN) : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
         <div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
-        <textarea id="rpWord" maxlength="700" data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month.')}">${nbEsc((r && r.word) || '')}</textarea>
+        <textarea id="rpWord" maxlength="700" data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', EN ? 'en-US' : 'ko-KR').replace('🎤 말로 적기', EN ? '🎤 Dictate' : '🎤 말로 적기')}${EN ? '' : `<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button>`}</div>
         <div class="acts">${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
           <button type="button" class="go" onclick="rpSave('${sid}',true)"${s.pvToken ? '' : ' disabled'}>${sent ? T('고쳐서 다시 올리기', 'Update') : T('학부모에게 보내기', 'Send to parents')}</button></div>
