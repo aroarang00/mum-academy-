@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.16">
+<meta name="app-ver" content="2026-12-24.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13172,7 +13172,7 @@ function openMsgAlert() {
           </div>
           <div style="font-size:11.5px;color:var(--t4);margin:2px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ' 외 ' + (names.length - 4) + '명' : ''}</div>
           <div class="msg-old-preview">${m.img ? '📷 ' : ''}${esc(m.msg)}</div>
-          <div class="msg-old-full">${esc(m.msg)}${msgImgHtml(m, 180)}<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd);white-space:normal"><div style="font-size:11px;font-weight:700;color:var(--t4);margin-bottom:2px">받은 집 ${g.length}곳</div>${people}</div>${m.by ? `<div style="margin-top:6px;font-size:11px;color:var(--t4)">보낸 사람 · ${esc(m.by)}</div>` : ''}</div>
+          <div class="msg-old-full">${esc(m.msg)}${msgImgHtml(m, 180)}<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd);white-space:normal"><div style="font-size:11px;font-weight:700;color:var(--t4);margin-bottom:2px">받은 집 ${g.length}곳</div>${people}<button type="button" data-odel="${keys.join(',')}" onclick="event.stopPropagation();outDelAcked(this.dataset.odel)" style="display:none;margin-top:8px;border:1px solid var(--bd);background:#fff;border-radius:8px;font:inherit;font-size:12px;font-weight:700;color:var(--t2);padding:7px 10px;cursor:pointer"></button></div>${m.by ? `<div style="margin-top:6px;font-size:11px;color:var(--t4)">보낸 사람 · ${esc(m.by)}</div>` : ''}</div>
         </div>`).replace(/<input type="checkbox"[^>]*>/, `<input type="checkbox" aria-label="이 단체 글 고르기"${allOn ? ' checked' : ''} onchange="msgPickGroup('${keys.join(',')}',this)">`).replace('class="msg-card', 'class="msg-card' + (allOn ? ' picked' : ''));
       };
       html += groups.map(g => (g.length > 1 ? outMany(g) : outOne(g[0])).replace('class="msg-card', 'class="msg-card out')).join('');
@@ -13239,7 +13239,8 @@ async function deletePickedMsgs() {
   if (!keys.length) return;
   const noReply = keys.filter(k => !_msgData[k].reply && !_msgData[k].out).length;
   const outN = keys.filter(k => _msgData[k].out).length;
-  if (!confirm(`고른 메시지 ${keys.length}개를 삭제할까요?${noReply ? `\n(아직 답장 안 한 메시지 ${noReply}개 포함)` : ''}${outN ? `\n(학부모에게 보낸 글 ${outN}개는 학부모 화면에서도 사라져요)` : ''}\n\n지우면 되돌릴 수 없어요.`)) return;
+  const notAck = keys.filter(k => _msgData[k].out && !_outAck[k]).length;   // 12-24: 아직 안 읽은 집이 있으면 알려 줌
+  if (!confirm(`고른 메시지 ${keys.length}개를 삭제할까요?${noReply ? `\n(아직 답장 안 한 메시지 ${noReply}개 포함)` : ''}${outN ? `\n(학부모에게 보낸 글 ${outN}개는 학부모 화면에서도 사라져요)` : ''}${notAck ? `\n\n⚠ 아직 확인 안 한 집 ${notAck}곳은 이 글을 못 보게 돼요.` : ''}\n\n지우면 되돌릴 수 없어요.`)) return;
   const updates = {};
   keys.forEach(k => {
     updates[`messages/${k}`] = null;   // 받은 메시지: 학부모 화면 사본은 그대로
@@ -13490,6 +13491,24 @@ function outGrpDraw() {
     el.textContent = `확인 ${n}/${ks.length}`;
     el.classList.toggle('on', n === ks.length);
   });
+  document.querySelectorAll('[data-odel]').forEach(el => {
+    const ks = el.dataset.odel.split(','), n = ks.filter(k => _outAck[k]).length;
+    el.style.display = n ? '' : 'none';
+    el.textContent = n === ks.length ? `모두 확인했어요 · ${n}곳 모두 지우기` : `확인한 집 ${n}곳 것만 지우기 (안 읽은 ${ks.length - n}곳은 남겨요)`;
+  });
+}
+/* 12-24 원장님: 단체 글에서 확인한 집 것만 지우기 — 아직 안 읽은 집에는 글이 그대로 남음 */
+async function outDelAcked(keys) {
+  if (!_fdb) return;
+  const ks = String(keys || '').split(',').filter(k => _msgData[k] && _msgData[k].out && _outAck[k]);
+  if (!ks.length) { showToast('아직 확인한 집이 없어요'); return; }
+  if (!confirm(`확인한 집 ${ks.length}곳의 글을 지울까요?\n그 집 학부모 화면에서도 사라져요. 아직 확인 안 한 집에는 그대로 남아요.\n\n지우면 되돌릴 수 없어요.`)) return;
+  const up = {};
+  ks.forEach(k => { up['messages/' + k] = null; const m = _msgData[k]; if (m.pv) up['pv/' + m.pv + '/msgs/' + k] = null; });
+  try { await _fdb.ref().update(up); } catch (e) { showToast('삭제하지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  ks.forEach(k => { delete _msgData[k]; _msgPick.delete(k); });
+  updateMsgBadge(); openMsgAlert();
+  showToast(`확인한 집 ${ks.length}곳의 글을 지웠어요`);
 }
 function msgPickGroup(keys, inp) {
   keys.split(',').forEach(k => { if (inp.checked) _msgPick.add(k); else _msgPick.delete(k); });
