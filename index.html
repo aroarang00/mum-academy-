@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.15">
+<meta name="app-ver" content="2026-12-24.16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13365,9 +13365,10 @@ function renderRP() {
       <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b>${ackChip}<small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
       ${open ? `<div class="rp-ed">${ackLine}${st.n ? rpStatsHtml(st, 'rp-st', EN) : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
         <div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
-        <textarea id="rpWord" maxlength="700" data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
+        <textarea id="rpWord" maxlength="700"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', EN ? 'en-US' : 'ko-KR').replace('🎤 말로 적기', EN ? '🎤 Dictate' : '🎤 말로 적기')}${EN ? '' : `<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button>`}</div>
-        <div class="acts">${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
+        ${r && r.by ? `<div class="rp-hint">${T('쓴 선생님', 'Written by')}: ${nbEsc(r.by)}${rpCanEdit(r) ? '' : T(' · 쓴 선생님과 원장님만 고칠 수 있어요', ' · only the writer or the director can edit')}</div>` : ''}
+        <div class="acts"${rpCanEdit(r) ? '' : ' style="display:none"'}>${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
           <button type="button" class="go" onclick="rpSave('${sid}',true)"${s.pvToken ? '' : ' disabled'}>${sent ? T('고쳐서 다시 올리기', 'Update') : T('학부모에게 보내기', 'Send to parents')}</button></div>
       </div>` : ''}
     </div>`; }).join('');
@@ -13378,17 +13379,21 @@ function renderRP() {
       <small>${T(`${kids.length}명 중 ${sentN}명 보냄 · 학부모 확인 ${ackN}명`, `${sentN} of ${kids.length} sent · ${ackN} checked`)}</small></div>
     <div class="rp-body">${_reports === null ? `<div class="rp-hint">${T('불러오는 중이에요…', 'Loading…')}</div>` : rows || `<div class="rp-hint">${T('이 과목 아이가 없어요.', 'No students.')}</div>`}</div>`;
 }
+/* 12-24 원장님: 리포트는 처음 쓴 선생님 이름으로 남기고(원장이 고쳐도 이름 유지), 고치기·거두기는 쓴 선생님과 원장만 */
+function rpCanEdit(r) { return !r || !r.uid || r.uid === snUid() || !_mumTeacher; }
 async function rpSave(sid, send) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s || !_fdb) return;
   const ta = document.getElementById('rpWord'), word = (ta ? ta.value : '').trim();
   const ym = _rpYm, acad = _rpAcad, key = ym + '_' + acad, old = rpGet(ym, s.id, acad) || {}, EN = acad === 'eng';
+  if (!rpCanEdit(old)) { showToast(EN ? `Only ${old.by || 'the writer'} or the director can edit this report` : `${old.by || '쓴 선생님'} 선생님과 원장님만 고칠 수 있어요`, 3500); return; }
   if (send) {
     if (!s.pvToken) { showToast(EN ? 'This student has no parent link' : '학부모 링크가 없는 아이예요'); return; }
     if (!word) { showToast(EN ? "Please write the teacher's note" : '총평을 적어 주세요'); return; }
     if (!old.pub && !confirm(EN ? `Send the ${P_EN_MON[+ym.slice(5) - 1]} English report to ${s.name}'s parents?\nIt stays on their home screen for 5 days.` : `${s.name} 학부모님께 ${+ym.slice(5)}월 국어 리포트를 보낼까요?\n학부모 첫 화면에 5일 동안 떠요.`)) return;
   } else if (!word && !old.word) { showToast(EN ? "Please write the teacher's note" : '총평을 적어 주세요'); return; }
   const st = rpStats(s, ym, acad);
-  const rec = { word, st, pub: send ? (old.pub || Date.now()) : 0, by: _snNames[snUid()] || nbMyName() || '선생님', uid: snUid() || null, ts: Date.now() };
+  const keep = !!(old.uid && old.by);   // 이미 쓴 사람이 있으면 그 이름 그대로
+  const rec = { word, st, pub: send ? (old.pub || Date.now()) : 0, by: keep ? old.by : (_snNames[snUid()] || nbMyName() || '선생님'), uid: keep ? old.uid : (snUid() || null), ts: Date.now() };
   const up = { [`reports/${ym}/${s.id}/${acad}`]: pvClean(rec) };
   if (send) up[`pv/${s.pvToken}/rep/${key}`] = pvClean({ ym, acad, word, st, pub: rec.pub, by: rec.by });
   if (send && !old.pub) up[`pv/${s.pvToken}/ack/r_${key}`] = null;   // 새로 보내는 리포트 — 예전에 눌린 확인은 지움
@@ -13403,6 +13408,7 @@ async function rpSave(sid, send) {
 async function rpUnsend(sid) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s || !_fdb) return;
   const ym = _rpYm, acad = _rpAcad, old = rpGet(ym, s.id, acad); if (!old) return;
+  if (!rpCanEdit(old)) { showToast(acad === 'eng' ? `Only ${old.by || 'the writer'} or the director can unsend this report` : `${old.by || '쓴 선생님'} 선생님과 원장님만 거둘 수 있어요`, 3500); return; }
   if (!confirm(acad === 'eng' ? `Unsend ${s.name}'s ${P_EN_MON[+ym.slice(5) - 1]} report?\nIt disappears from the parent screen. Your note stays as a draft.` : `${s.name} ${+ym.slice(5)}월 리포트를 거둘까요?\n학부모 화면에서 사라지고, 총평은 임시 저장으로 남아요.`)) return;
   const up = { [`reports/${ym}/${s.id}/${acad}/pub`]: 0 };
   if (s.pvToken) { up[`pv/${s.pvToken}/rep/${ym}_${acad}`] = null; up[`pv/${s.pvToken}/ack/r_${ym}_${acad}`] = null; }   // 거두면 확인 표시도 같이 지움
