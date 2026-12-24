@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.6">
+<meta name="app-ver" content="2026-12-24.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13563,6 +13563,7 @@ async function sendOutMsg() {
  *   fixed/{id}      : 매달 나가는 돈 { name, cat, amt, from:'YYYY-MM', to:''|'YYYY-MM', ov:{ 'YYYY-MM': 그 달만 다른 금액(0 = 그 달은 안 나감) } }
  *   m/{YYYY-MM}/{id}: 그 달 기록 { d:'YYYY-MM-DD', kind:'out'|'in', cat, name, amt }
  *   fix/{YYYY-MM}   : 그 달 원비를 직접 적은 금액 (없으면 학생 정보의 '원비 받은 달'로 계산)
+ *   start           : 장부를 쓰기 시작한 달 'YYYY-MM' (12-24 원장님: 지난 달까지 거슬러 계산하지 않기 — 처음 연 달부터만 셈)
  * 원비 계산: 학생마다 '몇 월분까지 냈는지'만 기록돼 있어, 그 달분을 낸 아이의 (월 원비 + 교재비)를 더함. 예전 달도 지금 금액으로 셈 */
 const LG_CATS = ['월세', '급여', '교재비', '비품·소모품', '공과금', '통신비', '렌탈(복합기·정수기)', '세금·보험', '홍보', '간식·행사', '기타'];
 var _lg = null, _lgYm = '', _lgWatch = false, _lgCatOpen = false, _lgUnpaidOpen = false;
@@ -13574,6 +13575,7 @@ const lgYmMi = ym => feeStrMi(ym);
 const lgYmAdd = (ym, n) => feeMiStr(lgYmMi(ym) + n);
 const lgYmLabel = ym => `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
 function lgCats() { const c = _lg && _lg.cats; return Array.isArray(c) && c.length ? c : (c && typeof c === 'object' ? Object.values(c) : LG_CATS); }
+function lgStart() { return (_lg && /^\d{4}-\d{2}$/.test(_lg.start || '') && _lg.start) || lgNowYm(); }
 function lgRef(p) { return _fdb.ref('ledger' + (p ? '/' + p : '')); }
 function lgSaveErr(e) { console.warn('장부 저장 오류:', e); showToast('저장하지 못했어요. 인터넷을 확인해 주세요'); }
 
@@ -13647,6 +13649,12 @@ function openLG() {
       .lg-row:first-of-type{border-top:0}
       .lg-row .nm{flex:1;min-width:0;font-size:13.5px;color:var(--t1);overflow-wrap:anywhere}
       .lg-row .nm small{display:block;font-size:11.5px;color:var(--t4)}
+      .lg-row.tap{cursor:pointer}.lg-row.tap:active{background:var(--sf,#F7F8FB)}
+      .lg-row .go{color:var(--t4);font-size:18px;padding-left:2px}
+      .lg-tag{display:inline-block;padding:2px 7px;border-radius:6px;background:#FFF1D6;color:#8A5A00;font-size:11px;font-weight:700;margin-top:3px}
+      .lg-opt{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;border:1.5px solid var(--bd);background:#fff;margin-bottom:8px;cursor:pointer;font-family:inherit}
+      .lg-opt b{display:block;font-size:14.5px;color:var(--t1)}.lg-opt small{display:block;font-size:12px;color:var(--t4);margin-top:3px;line-height:1.5}
+      .lg-guide{background:#EEF2FF;border-radius:12px;padding:13px 15px;font-size:13px;color:#2F3E66;line-height:1.8;margin-bottom:14px}
       .lg-row .am{font-size:14px;font-weight:700;color:var(--t1);white-space:nowrap}
       .lg-chip{display:inline-block;padding:2px 7px;border-radius:6px;background:#EEF2FF;color:#3D4F7C;font-size:11px;font-weight:700;margin-right:5px;white-space:nowrap}
       .lg-empty{font-size:12.5px;color:var(--t4);padding:8px 0}
@@ -13671,12 +13679,16 @@ function openLG() {
   o.style.display = '';
   if (!_lgWatch) {
     _lgWatch = true;
-    lgRef().on('value', sn => { _lg = sn.val() || {}; if (document.getElementById('lgOverlay')?.style.display !== 'none') lgRender(); },
+    lgRef().on('value', sn => { _lg = sn.val() || {}; if (!_lg.start) { _lg.start = lgNowYm(); lgRef('start').set(_lg.start).catch(() => {}); } if (_lgYm < lgStart()) _lgYm = lgStart(); if (document.getElementById('lgOverlay')?.style.display !== 'none') lgRender(); },
       err => { _lgWatch = false; console.warn('장부 읽기 오류:', err && err.message); const b = document.getElementById('lgBody'); if (b) b.innerHTML = '<div class="lg-empty">장부를 읽지 못했어요. 원장님 계정으로 로그인했는지 확인해 주세요.</div>'; });
   } else lgRender();
 }
 function closeLG() { const o = document.getElementById('lgOverlay'); if (o) o.style.display = 'none'; lgFormClose(); }
-function lgGo(n) { _lgYm = n === 0 ? lgNowYm() : lgYmAdd(_lgYm, n); _lgUnpaidOpen = false; lgRender(); }
+function lgGo(n) {
+  const to = n === 0 ? lgNowYm() : lgYmAdd(_lgYm, n);
+  if (to < lgStart()) { showToast(`장부는 ${lgYmLabel(lgStart())}부터 써요`); return; }
+  _lgYm = to; _lgUnpaidOpen = false; lgRender();
+}
 function lgPick(ym) { _lgYm = ym; _lgUnpaidOpen = false; lgRender(); const o = document.getElementById('lgOverlay'); if (o) o.scrollTop = 0; }
 
 function lgRender() {
@@ -13689,16 +13701,16 @@ function lgRender() {
     ? `<div class="lg-row"><div class="nm">원비<small>직접 적은 금액이에요 (계산으로는 ${lgWon(M.tu.got)})</small></div><div class="am">${lgWon(M.tuGot)}</div><button class="lg-btn sm" onclick="lgForm('fix')">고치기</button></div>`
     : `<div class="lg-row"><div class="nm">원비 · 받은 것<small>${M.tu.gotN}건 · 학생 정보의 '원비 받은 달'로 계산해요</small></div><div class="am">${lgWon(M.tu.got)}</div><button class="lg-btn sm" onclick="lgForm('fix')">직접 적기</button></div>`;
   const waitLine = !M.tuFixed && M.tu.waitList.length ? `<div class="lg-row" style="cursor:pointer" onclick="_lgUnpaidOpen=!_lgUnpaidOpen;lgRender()"><div class="nm">원비 · 아직 안 들어온 것<small>${M.tu.waitList.length}건 · 눌러서 ${_lgUnpaidOpen ? '접기' : '누구인지 보기'}</small></div><div class="am" style="color:var(--t4)">${lgWon(M.tu.wait)}</div></div>${_lgUnpaidOpen ? `<div style="padding:4px 0 8px;font-size:12.5px;color:var(--t2);line-height:1.9">${M.tu.waitList.map(w => `${E(w.name)} <small style="color:var(--t4)">${w.acad === 'eng' ? '영어' : '국어'} ${lgWon(w.amount)}${w.none ? ' · 받은 달 기록 없음' : ''}</small>`).join('<br>')}</div>` : ''}` : '';
-  const insRows = M.ins.map(x => `<div class="lg-row"><div class="nm">${E(x.name || '기타 수입')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><button class="lg-btn sm" onclick="lgForm('in','${E(x.id)}')">고치기</button></div>`).join('');
+  const insRows = M.ins.map(x => `<div class="lg-row tap" onclick="lgForm('in','${E(x.id)}')"><div class="nm">${E(x.name || '기타 수입')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><span class="go">›</span></div>`).join('');
   // 매달 나가는 돈
-  const fixedRows = M.fixed.length ? M.fixed.map(f => `<div class="lg-row"><div class="nm"><span class="lg-chip">${E(f.cat || '기타')}</span>${E(f.name || f.cat || '')}${f.changed ? `<small>이번 달만 다르게 적었어요 (평소 ${lgWon(f.base)})${f.amt ? '' : ' · 이번 달은 안 나감'}</small>` : ''}</div><div class="am">${lgWon(f.amt)}</div><button class="lg-btn sm" onclick="lgForm('ov','${E(f.id)}')">이번 달만</button><button class="lg-btn sm" onclick="lgForm('fixed','${E(f.id)}')">고치기</button></div>`).join('')
+  const fixedRows = M.fixed.length ? M.fixed.map(f => `<div class="lg-row tap" onclick="lgForm('fx','${E(f.id)}')"><div class="nm"><span class="lg-chip">${E(f.cat || '기타')}</span>${E(f.name || f.cat || '')}${f.changed ? `<br><span class="lg-tag">${+ym.slice(5)}월만 ${f.amt ? '다른 금액' : '안 나감'} · 평소 ${lgWon(f.base)}</span>` : (f.from === ym ? `<br><span class="lg-tag" style="background:#E3F6EA;color:#137A3B">${+ym.slice(5)}월부터</span>` : '')}${!f.amt && !f.changed ? '<small>금액을 아직 안 적었어요 · 눌러서 적기</small>' : ''}</div><div class="am">${lgWon(f.amt)}</div><span class="go">›</span></div>`).join('')
     : '<div class="lg-empty">아직 없어요. 월세·급여·렌탈처럼 매달 같은 돈이 나가는 것을 한 번만 적어 두면, 달마다 자동으로 들어가요.</div>';
   const fixedSum = M.fixed.reduce((n, x) => n + x.amt, 0), outsSum = M.outs.reduce((n, x) => n + x.amt, 0);
   const paid = new Set(Object.values(_lg.fixed || {}).filter(f => f && f.cat === '급여').map(f => f.who || f.name));
   const teachers = Object.entries(typeof _snNames === 'object' && _snNames ? _snNames : {}).filter(([uid, nm]) => nm && uid !== (typeof snUid === 'function' ? snUid() : '') && !paid.has(nm) && !paid.has(nm + ' 급여'));
   const payHint = teachers.length ? `<button class="lg-btn sm" onclick="lgAddPay()">선생님 ${teachers.length}분 급여 줄 만들기</button>` : '';
   // 이번 달에 쓴 돈
-  const outRows = M.outs.length ? M.outs.map(x => `<div class="lg-row"><div class="nm"><span class="lg-chip">${E(x.cat || '기타')}</span>${E(x.name || '')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><button class="lg-btn sm" onclick="lgForm('out','${E(x.id)}')">고치기</button></div>`).join('')
+  const outRows = M.outs.length ? M.outs.map(x => `<div class="lg-row tap" onclick="lgForm('out','${E(x.id)}')"><div class="nm"><span class="lg-chip">${E(x.cat || '기타')}</span>${E(x.name || '')}<small>${E(String(x.d || '').slice(5).replace('-', '.'))}</small></div><div class="am">${lgWon(x.amt)}</div><span class="go">›</span></div>`).join('')
     : '<div class="lg-empty">이 달에 따로 쓴 돈이 아직 없어요. 교재·비품·세금처럼 그때그때 나간 돈을 적어 주세요.</div>';
   // 항목별
   const cats = Object.entries(M.byCat).sort((a, b) => b[1] - a[1]), top = cats.length ? cats[0][1] : 0;
@@ -13706,13 +13718,16 @@ function lgRender() {
   // 올해 한눈에
   const y = ym.slice(0, 4); let tI = 0, tO = 0;
   const yearRows = Array.from({ length: 12 }, (_, i) => {
-    const k = y + '-' + String(i + 1).padStart(2, '0'), m = lgMonth(k), soon = k > nowYm;
+    const k = y + '-' + String(i + 1).padStart(2, '0');
+    if (k < lgStart()) return `<tr class="soon"><td>${i + 1}월</td><td colspan="3" style="text-align:center">장부 쓰기 전</td></tr>`;
+    const m = lgMonth(k), soon = k > nowYm;
     const inn = soon ? m.inSum + (m.tuFixed ? 0 : m.tu.wait) : m.inSum, left = inn - m.outSum;
     if (!soon) { tI += inn; tO += m.outSum; }
     return `<tr class="pick${k === ym ? ' now' : ''}${soon ? ' soon' : ''}" onclick="lgPick('${k}')"><td>${i + 1}월${soon ? ' <small>(예상)</small>' : ''}</td><td>${lgWon(inn)}</td><td>${lgWon(m.outSum)}</td><td class="${soon ? '' : cls(left)}">${sign(left)}</td></tr>`;
   }).join('');
   body.innerHTML = `
-    <div class="lg-mon"><button class="lg-btn" onclick="lgGo(-1)" aria-label="앞 달">‹</button><b>${lgYmLabel(ym)}</b><button class="lg-btn" onclick="lgGo(1)" aria-label="다음 달">›</button>${isNow ? '' : '<button class="lg-btn sm" onclick="lgGo(0)">이번 달로</button>'}</div>
+    ${!Object.keys(_lg.fixed || {}).length && !Object.keys(_lg.m || {}).length ? `<div class="lg-guide"><b>이렇게 써요</b><br>① 월세·급여·렌탈처럼 <b>매달 똑같이 나가는 돈</b>을 한 번만 적어요. 다음 달부터는 자동으로 들어가요.<br>② 교재·비품·세금처럼 <b>그때그때 쓴 돈</b>은 쓸 때마다 적어요.<br>③ 원비는 자동으로 계산돼서, 맨 위에 <b>남는 돈</b>이 바로 보여요.<br><span style="font-size:12px">${lgYmLabel(lgStart())}부터 계산해요. 지난 달은 거슬러 올라가지 않아요.</span></div>` : ''}
+    <div class="lg-mon"><button class="lg-btn" onclick="lgGo(-1)" aria-label="앞 달"${ym <= lgStart() ? ' disabled style="opacity:.35"' : ''}>‹</button><b>${lgYmLabel(ym)}</b><button class="lg-btn" onclick="lgGo(1)" aria-label="다음 달">›</button>${isNow ? '' : '<button class="lg-btn sm" onclick="lgGo(0)">이번 달로</button>'}<span style="flex:1"></span><button class="lg-btn go" onclick="lgForm('add')">＋ 돈 적기</button></div>
     <div class="lg-card">
       <div style="font-size:13px;font-weight:700;color:var(--t4)">${future ? '이대로면 남는 돈 (예상)' : isNow ? '지금까지 남는 돈' : '남은 돈'}</div>
       <div class="lg-big ${cls(future ? ifAll : M.left)}">${sign(future ? ifAll : M.left)}</div>
@@ -13722,7 +13737,7 @@ function lgRender() {
     <div class="lg-card"><h3>들어온 돈 <span>${lgWon(M.inSum)}</span></h3>
       ${tuLine}${waitLine}${insRows}
       <div class="lg-add"><button class="lg-btn sm" onclick="lgForm('in')">+ 다른 수입 적기</button></div></div>
-    <div class="lg-card"><h3>매달 나가는 돈 <span>${lgWon(fixedSum)}</span></h3><p class="lg-note">한 번 적어 두면 달마다 자동으로 들어가요. 어느 달만 금액이 다르면 [이번 달만]으로 바꿔요.</p>
+    <div class="lg-card"><h3>매달 나가는 돈 (고정) <span>${lgWon(fixedSum)}</span></h3><p class="lg-note">한 번 적어 두면 달마다 자동으로 들어가요. 금액이 바뀌거나 그만 나가게 되면 그 줄을 눌러 주세요.</p>
       ${fixedRows}
       <div class="lg-add"><button class="lg-btn sm go" onclick="lgForm('fixed')">+ 매달 나가는 돈 추가</button>${payHint}</div></div>
     <div class="lg-card"><h3>이 달에 쓴 돈 <span>${lgWon(outsSum)}</span></h3>
@@ -13736,6 +13751,7 @@ function lgRender() {
       ${_lgCatOpen ? `<p class="lg-note">돈을 적을 때 고르는 항목이에요. 항목을 지워도 이미 적은 기록은 그대로 남아요.</p>
         <div>${lgCats().map((c, i) => `<span class="lg-cat">${E(c)}<button onclick="lgCatDel(${i})" aria-label="${E(c)} 지우기">✕</button></span>`).join('')}</div>
         <div class="lg-add"><input id="lgCatNew" class="lg-in" style="flex:1;min-width:150px" maxlength="20" placeholder="새 항목 이름 (예: 차량 유지비)" onkeydown="if(event.key==='Enter')lgCatAdd()"><button class="lg-btn go" onclick="lgCatAdd()">추가</button></div>` : ''}</div>
+    <p class="lg-note">장부는 ${lgYmLabel(lgStart())}부터 계산해요. <button class="lg-btn sm" onclick="lgForm('start')">시작한 달 바꾸기</button></p>
     <p class="lg-note">원비는 학생 정보에 적은 금액과 '원비 받은 달'로 계산해요. 실제 통장과 다르면 [직접 적기]로 그 달 금액을 맞춰 주세요.</p>`;
 }
 
@@ -13757,32 +13773,67 @@ function lgCatDel(i) {
 function lgAddPay() {
   const paid = new Set(Object.values(_lg.fixed || {}).filter(f => f && f.cat === '급여').map(f => f.name));
   const up = {};
-  Object.entries(_snNames || {}).forEach(([uid, nm]) => { if (!nm || uid === snUid() || paid.has(nm + ' 급여') || paid.has(nm)) return; up[lgId()] = { name: nm + ' 급여', cat: '급여', amt: 0, from: _lgYm, to: '' }; });
+  Object.entries(_snNames || {}).forEach(([uid, nm]) => { if (!nm || uid === snUid() || paid.has(nm + ' 급여') || paid.has(nm)) return; up[lgId()] = { name: nm + ' 급여', cat: '급여', amt: 0, from: _lgYm, to: '' }; });   // 금액은 0 — 줄을 누르면 '금액 적기'가 나옴
   if (!Object.keys(up).length) return;
-  lgRef('fixed').update(up).then(() => showToast('급여 줄을 만들었어요. [고치기]로 금액을 적어 주세요')).catch(lgSaveErr);
+  lgRef('fixed').update(up).then(() => showToast('급여 줄을 만들었어요. 줄을 눌러 금액을 적어 주세요')).catch(lgSaveErr);
 }
 
-/* 적는 창 — kind: fixed(매달 나가는 돈) · ov(이번 달만 금액) · out(쓴 돈) · in(다른 수입) · fix(원비 직접 적기) */
+/* 적는 창 — kind: add(무엇을 적을지 고르기) · fixed(매달 나가는 돈 새로/이름 고치기) · fx(고정 줄을 눌렀을 때: 무슨 일이 생겼는지 고르기)
+   · ov(이 달만 다른 금액) · chg(이 달부터 금액 바뀜) · end(이 달부터 안 나감) · out(쓴 돈) · in(다른 수입) · fix(원비 직접 적기) · start(장부 시작한 달)
+   12-24 원장님: '이번 달만/고치기' 단추 두 개가 무슨 뜻인지 알기 어려웠음 → 줄을 누르면 '무슨 일이 생겼는지'를 말로 고르게 함 */
 var _lgF = null;
 function lgFormClose() { document.getElementById('lgForm')?.remove(); _lgF = null; }
 function lgAmtFmt(inp) { const n = lgNum(inp.value); inp.value = n ? n.toLocaleString('ko-KR') : ''; }
 function lgForm(kind, id) {
   lgFormClose();
   const E = nbEsc, ym = _lgYm, cats = lgCats();
-  const cur = kind === 'fixed' || kind === 'ov' ? (id && _lg.fixed && _lg.fixed[id]) : (id && _lg.m && _lg.m[ym] && _lg.m[ym][id]);
+  const cur = ['fixed', 'ov', 'fx', 'chg', 'end'].includes(kind) ? (id && _lg.fixed && _lg.fixed[id]) : (id && _lg.m && _lg.m[ym] && _lg.m[ym][id]);
   _lgF = { kind, id: id || null };
   const amtIn = (v, ph) => `<input id="lgFAmt" class="lg-in" inputmode="numeric" autocomplete="off" placeholder="${ph || '금액 (원)'}" value="${v ? (+v).toLocaleString('ko-KR') : ''}" oninput="lgAmtFmt(this)">`;
   const catSel = v => { const list = v && !cats.includes(v) ? [...cats, v] : cats; return `<select id="lgFCat" class="lg-in">${list.map(c => `<option${c === v ? ' selected' : ''}>${E(c)}</option>`).join('')}</select>`; };
   const day = cur && cur.d ? cur.d : (ym === lgNowYm() ? todayISO() : ym + '-01');
   let title = '', fields = '', del = '';
-  if (kind === 'fixed') {
-    title = cur ? '매달 나가는 돈 고치기' : '매달 나가는 돈 추가';
+  const mm = +ym.slice(5), opt = (k, b, sm, arg) => `<button class="lg-opt" onclick="lgForm('${k}'${arg ? ",'" + E(arg) + "'" : ''})"><b>${b}</b><small>${sm}</small></button>`;
+  let noSave = false;
+  if (kind === 'add') {
+    noSave = true; title = '어떤 돈을 적을까요?';
+    fields = opt('fixed', '매달 똑같이 나가는 돈', '월세 · 급여 · 정수기 · 복합기 렌탈 — 한 번만 적으면 달마다 자동으로 들어가요')
+      + opt('out', '이번에 쓴 돈', '교재 · 비품 · 세금 · 공과금 — 쓸 때마다 적어요')
+      + opt('in', '원비 말고 들어온 돈', '특강비 · 교재 판매 같은 수입');
+  } else if (kind === 'fx') {
+    if (!cur) return;
+    const ov = cur.ov && cur.ov[ym];
+    noSave = true; title = E(cur.name || cur.cat || '');
+    fields = `<p class="lg-note" style="margin-bottom:12px">매달 ${lgWon(cur.amt)}${ov != null ? ` · ${mm}월만 ${lgWon(ov)}` : ''}<br>무엇이 달라졌나요?</p>`
+      + (!(+cur.amt) ? opt('chg', '금액 적기', '매달 나가는 금액을 적어요', id) : opt('ov', `${mm}월만 금액이 달라요`, '보너스·결근·명절처럼 이 달 한 번만 다를 때 · 다음 달은 다시 평소 금액', id)
+        + opt('chg', `${mm}월부터 금액이 바뀌어요`, '급여 인상, 인턴에서 정규로, 월세 인상 · 지난 달 기록은 그대로 남아요', id)
+        + opt('end', `${mm}월부터 안 나가요`, '퇴사, 렌탈 해지 · 지난 달 기록은 그대로 남아요', id))
+      + opt('fixed', '이름·항목 고치기 / 잘못 적어서 지우기', '금액 말고 이름이나 항목을 바꿀 때', id);
+  } else if (kind === 'chg') {
+    if (!cur) return;
+    title = +cur.amt ? `${mm}월부터 금액이 바뀌어요` : '매달 금액 적기';
+    fields = `<p class="lg-note" style="margin-bottom:12px">${E(cur.name || '')}${+cur.amt ? ` · 지금 매달 ${lgWon(cur.amt)}<br>${lgYmLabel(ym)}부터 새 금액으로 계산해요. 그 전 달은 예전 금액 그대로예요.` : ''}</p>
+      <div class="lg-f"><label>${+cur.amt ? '새 금액 (매달)' : '매달 금액'}</label>${amtIn(0)}</div>`;
+  } else if (kind === 'end') {
+    if (!cur) return;
+    title = `${mm}월부터 안 나가요`;
+    fields = `<p class="lg-note" style="margin-bottom:4px;font-size:13px;color:var(--t2)"><b>${E(cur.name || '')}</b> · 매달 ${lgWon(cur.amt)}<br>${lgYmLabel(ym)}부터 계산에서 빠져요.${(cur.from || '') < ym ? ` ${lgYmLabel(lgYmAdd(ym, -1))}까지의 기록은 그대로 남아요.` : ''}<br>마지막으로 나간 달이 다르면, 그 달로 가서 다시 눌러 주세요.</p>`;
+  } else if (kind === 'start') {
+    title = '장부를 시작한 달';
+    fields = `<p class="lg-note" style="margin-bottom:12px">이 달부터 계산해요. 그 전 달은 장부에 넣지 않아요.</p><div class="lg-f"><label>시작한 달</label><input id="lgFStart" type="month" class="lg-in" value="${E(lgStart())}"></div>`;
+  } else if (kind === 'fixed' && cur) {
+    title = '이름·항목 고치기';
+    fields = `<div class="lg-f"><label>항목</label>${catSel(cur.cat)}</div>
+      <div class="lg-f"><label>이름</label><input id="lgFName" class="lg-in" maxlength="30" value="${E(cur.name || '')}"></div>
+      <p class="lg-note">금액을 바꾸려면 닫고, 줄을 눌러 '${mm}월부터 금액이 바뀌어요'를 골라 주세요.</p>`;
+    del = `<button class="lg-btn" style="color:#C0392B" onclick="lgFormDel()">잘못 적었어요 · 지우기</button>`;
+  } else if (kind === 'fixed') {
+    title = cur ? '매달 나가는 돈 고치기' : '매달 똑같이 나가는 돈';
     fields = `<div class="lg-f"><label>항목</label>${catSel(cur ? cur.cat : cats[0])}</div>
       <div class="lg-f"><label>이름 (예: 월세, 김선생님 급여, 정수기)</label><input id="lgFName" class="lg-in" maxlength="30" value="${E(cur ? cur.name || '' : '')}"></div>
       <div class="lg-f"><label>매달 금액</label>${amtIn(cur && cur.amt)}</div>
-      <div class="lg-f"><label>언제부터</label><input id="lgFFrom" type="month" class="lg-in" value="${E(cur ? cur.from || ym : ym)}"></div>
-      <div class="lg-f"><label>언제까지 (계속 나가면 비워 두세요)</label><input id="lgFTo" type="month" class="lg-in" value="${E(cur ? cur.to || '' : '')}"></div>`;
-    if (cur) del = `<button class="lg-btn" style="color:#C0392B" onclick="lgFormDel()">지우기</button>`;
+      <div class="lg-f"><label>언제부터 나가나요 (입사·계약한 달)</label><input id="lgFFrom" type="month" class="lg-in" min="${E(lgStart())}" value="${E(ym)}"></div>
+      <p class="lg-note">나중에 금액이 바뀌거나 그만 나가게 되면, 장부에서 그 줄을 눌러 알려 주세요.</p>`;
   } else if (kind === 'ov') {
     if (!cur) return;
     const ov = cur.ov && cur.ov[ym];
@@ -13809,9 +13860,9 @@ function lgForm(kind, id) {
   o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9100;display:flex;align-items:center;justify-content:center;padding:18px';
   o.innerHTML = `<div style="background:#fff;border-radius:18px;padding:20px;width:380px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
     <div style="font-size:16px;font-weight:800;color:var(--t1);margin-bottom:12px">${title}</div>${fields}
-    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${del}<span style="flex:1"></span><button class="lg-btn" onclick="lgFormClose()">닫기</button><button class="lg-btn go" onclick="lgFormSave()">저장</button></div></div>`;
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${del}<span style="flex:1"></span><button class="lg-btn" onclick="lgFormClose()">닫기</button>${noSave ? '' : `<button class="lg-btn go" onclick="lgFormSave()">${kind === 'end' ? '네, 안 나가요' : '저장'}</button>`}</div></div>`;
   document.getElementById('lgOverlay').appendChild(o);
-  setTimeout(() => { const f = o.querySelector(kind === 'ov' || kind === 'fix' ? '#lgFAmt' : '#lgFName'); if (f && !cur && window.innerWidth > 700) f.focus(); }, 50);
+  setTimeout(() => { const f = o.querySelector(['ov', 'fix', 'chg'].includes(kind) ? '#lgFAmt' : '#lgFName'); if (f && !cur && window.innerWidth > 700) f.focus(); }, 50);
 }
 function lgFormSave() {
   if (!_lgF) return;
@@ -13819,11 +13870,29 @@ function lgFormSave() {
   const rawAmt = (g('lgFAmt')?.value || '').trim(), amt = lgNum(rawAmt), name = (g('lgFName')?.value || '').trim();
   let p;
   if (kind === 'fixed') {
-    const from = g('lgFFrom').value || ym, to = g('lgFTo').value || '';
     if (!name) { showToast('이름을 적어 주세요'); return; }
-    if (to && to < from) { showToast("'언제까지'가 '언제부터'보다 앞이에요"); return; }
-    const data = { name, cat: g('lgFCat').value, amt, from, to };
-    p = id ? lgRef('fixed/' + id).update(data) : lgRef('fixed/' + lgId()).set(data);
+    if (id) p = lgRef('fixed/' + id).update({ name, cat: g('lgFCat').value });
+    else {
+      let from = g('lgFFrom').value || ym; if (from < lgStart()) from = lgStart();
+      p = lgRef('fixed/' + lgId()).set({ name, cat: g('lgFCat').value, amt, from, to: '' });
+    }
+  } else if (kind === 'chg') {
+    const f = (_lg.fixed || {})[id]; if (!f) return;
+    if (rawAmt === '') { showToast('금액을 적어 주세요'); return; }
+    if ((f.from || '') >= ym || !(+f.amt)) p = lgRef().update({ [`fixed/${id}/amt`]: amt, [`fixed/${id}/ov/${ym}`]: null });   // 이 달에 시작한 줄(또는 금액이 비어 있던 줄)은 금액만 고침
+    else {                                                // 예전 금액은 지난 달까지로 끝내고, 이 달부터 새 금액 줄
+      const keep = {}; Object.entries(f.ov || {}).forEach(([k, v]) => { if (k < ym) keep[k] = v; });
+      p = lgRef().update({ [`fixed/${id}/to`]: lgYmAdd(ym, -1), [`fixed/${id}/ov`]: Object.keys(keep).length ? keep : null, [`fixed/${lgId()}`]: { name: f.name || '', cat: f.cat || '기타', amt, from: ym, to: f.to || '' } });
+    }
+  } else if (kind === 'end') {
+    const f = (_lg.fixed || {})[id]; if (!f) return;
+    p = (f.from || '') >= ym ? lgRef('fixed/' + id).remove() : lgRef('fixed/' + id + '/to').set(lgYmAdd(ym, -1));
+  } else if (kind === 'start') {
+    const v = g('lgFStart').value;
+    if (!/^\d{4}-\d{2}$/.test(v)) { showToast('달을 골라 주세요'); return; }
+    if (v > lgNowYm()) { showToast('이번 달이나 지난 달로 골라 주세요'); return; }
+    if (_lgYm < v) _lgYm = v;
+    p = lgRef('start').set(v);
   } else if (kind === 'ov') {
     if (rawAmt === '') { showToast('금액을 적어 주세요 (안 나갔으면 0)'); return; }
     p = lgRef(`fixed/${id}/ov/${ym}`).set(amt);
@@ -13851,9 +13920,8 @@ function lgFormDel() {
   else if (kind === 'fix') p = lgRef('fix/' + ym).remove();
   else if (kind === 'fixed') {
     const f = _lg.fixed[id] || {};
-    const stop = (f.from || '') < ym && confirm(`'${f.name || ''}'\n\n[확인] ${lgYmLabel(ym)}부터 안 나가는 것으로 (지난 달 기록은 남김)\n[취소] 다음 물음에서 아예 지울지 정해요`);
-    if (stop) p = lgRef('fixed/' + id + '/to').set(lgYmAdd(ym, -1));
-    else { if (!confirm(`'${f.name || ''}'을(를) 아예 지울까요?\n지난 달 계산에서도 모두 빠져요.`)) return; p = lgRef('fixed/' + id).remove(); }
+    if (!confirm(`'${f.name || ''}'을(를) 아예 지울까요?\n지난 달 계산에서도 모두 빠져요.\n\n그만 나가게 된 것이라면 [취소]하고 '${+ym.slice(5)}월부터 안 나가요'를 골라 주세요.`)) return;
+    p = lgRef('fixed/' + id).remove();
   } else { if (!confirm('이 기록을 지울까요?')) return; p = lgRef(`m/${ym}/${id}`).remove(); }
   p.then(lgFormClose).catch(lgSaveErr);
 }
