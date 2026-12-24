@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.2">
+<meta name="app-ver" content="2026-12-24.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -10491,7 +10491,7 @@ function pRenderMyMsgs(msgs) {
     const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     if (m.out) return `<div style="background:#EEF2FF;border-radius:12px;padding:12px 14px;margin-bottom:8px">
         <div style="font-size:12px;font-weight:700;color:#3D4F7C;margin-bottom:4px">💌 ${nbEsc(m.by || '선생님')}이 보낸 글</div>
-        <div style="font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere">${nbEsc(m.msg)}</div>
+        <div style="font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere">${nbEsc(m.msg)}</div>${msgImgHtml(m, 200)}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <span style="font-size:12px;color:var(--t4)">${time}</span><span style="color:#3E7B4F;font-weight:700;font-size:13px">✓ 확인했어요</span>
         </div>
@@ -10951,7 +10951,7 @@ function pOutHtml() {
     const time = new Date(tsNum(m.ts)).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     return `<div class="ph-out-one">
       <div class="ph-out-h">${nbEsc(m.by || '선생님')} · ${time}</div>
-      <div class="ph-out-t">${nbEsc(m.msg)}</div>
+      <div class="ph-out-t">${nbEsc(m.msg)}</div>${msgImgHtml(m, 260)}
       <div class="ph-out-btns"><button class="sub" onclick="openPMsgModal('${nbEsc(m._k)}')">답장하기</button><button onclick="pAckOut('${nbEsc(m._k)}')">✓ 확인했어요</button></div>
     </div>`; }).join('')}</div>`;
 }
@@ -13092,8 +13092,8 @@ function openMsgAlert() {
             <span class="msg-old-name">→ ${esc(msgFrom(m))} 학부모</span>
             <span class="msg-out-st${_outAck[key] ? ' on' : ''}" id="oack_${key}">${outAckTxt(key)}</span>
           </div>
-          <div class="msg-old-preview">${esc(m.msg)}</div>
-          <div class="msg-old-full">${esc(m.msg)}${m.by ? `<div style="margin-top:6px;font-size:11px;color:var(--t4)">보낸 사람 · ${esc(m.by)}</div>` : ''}</div>
+          <div class="msg-old-preview">${m.img ? '📷 ' : ''}${esc(m.msg)}</div>
+          <div class="msg-old-full">${esc(m.msg)}${msgImgHtml(m, 180)}${m.by ? `<div style="margin-top:6px;font-size:11px;color:var(--t4)">보낸 사람 · ${esc(m.by)}</div>` : ''}</div>
         </div>`).replace('class="msg-card', 'class="msg-card out')).join('');
     }
     // 지난 메시지 (읽음) — 날짜별 구분 + accordion
@@ -13429,13 +13429,46 @@ function openOutMsg(sid) {
       <div class="om-bar"><button type="button" onclick="outMsgAll(true)">전체 고르기</button><button type="button" onclick="outMsgAll(false)">모두 풀기</button><span id="outMsgCnt"></span></div>
       <div class="om-list">${rows}</div>
       <textarea id="outMsgText" rows="5" maxlength="500" placeholder="예: 이번 주 금요일 수업은 30분 일찍 끝나요." style="width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;font-size:14px;line-height:1.6;font-family:inherit;box-sizing:border-box;resize:vertical;outline:none"></textarea>
+      <input type="file" id="outMsgFile" accept="image/*" style="display:none" onchange="outMsgPickImg(this)">
+      <div id="outMsgImgBox" style="margin-top:10px"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button onclick="document.getElementById('outMsgOverlay').remove()" style="flex:1;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:14px;cursor:pointer;font-family:inherit">닫기</button>
         <button id="outMsgSend" onclick="sendOutMsg()" style="flex:1;padding:11px;border-radius:10px;border:none;background:#3D4F7C;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">보내기</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  _outImg = null; outMsgImgDraw();
   outMsgCount();
+}
+/* 12-24 원장님: 보내는 글에 사진 한 장. 피드백 사진과 같은 곳(Storage fb/날짜/…)에 올려 '테스트지 사진' 보관 기간(기본 3개월)이 지나면 서버가 지움.
+   여러 명에게 보내도 사진은 한 번만 올리고 같은 주소를 씀 */
+var _outImg = null;   // 줄여 둔 사진 (보내기를 누를 때 올림)
+function outMsgImgDraw() {
+  const box = document.getElementById('outMsgImgBox'); if (!box) return;
+  box.innerHTML = _outImg
+    ? `<div style="display:flex;align-items:center;gap:10px"><img src="${_outImg}" alt="넣은 사진" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)"><span style="font-size:12.5px;color:var(--t4);flex:1">사진 1장 · 글과 함께 보내요</span><button type="button" onclick="_outImg=null;outMsgImgDraw()" style="padding:7px 11px;border-radius:9px;border:1px solid var(--bd);background:var(--sf);font-size:12.5px;cursor:pointer;font-family:inherit">빼기</button></div>`
+    : `<button type="button" onclick="document.getElementById('outMsgFile').click()" style="padding:9px 12px;border-radius:10px;border:1px dashed var(--bd);background:var(--sf);font-size:13px;font-weight:700;color:var(--t1);cursor:pointer;font-family:inherit">📷 사진 넣기 (1장)</button>`;
+}
+async function outMsgPickImg(inp) {
+  const f = inp.files && inp.files[0]; inp.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { showToast('사진 파일만 넣을 수 있어요'); return; }
+  try { _outImg = await compressImage(f, 1280, 0.72); outMsgImgDraw(); }
+  catch (e) { showToast('사진을 읽지 못했어요. 다른 사진으로 해 주세요'); }
+}
+/* 메시지에 붙은 사진 (학원이 올린 주소만 그림). 누르면 크게 */
+function msgImgHtml(m, h) {
+  const u = m && typeof m.img === 'string' && /^https:\/\/firebasestorage\.googleapis\.com\//.test(m.img) ? m.img : '';
+  return u ? `<img src="${nbEsc(u)}" alt="함께 보낸 사진" loading="lazy" onclick="event.stopPropagation();imgBig(this.src)" onerror="this.remove()" style="display:block;max-width:100%;max-height:${h || 220}px;border-radius:10px;margin:8px 0 4px;cursor:zoom-in">` : '';
+}
+function imgBig(u) {
+  document.getElementById('imgBigOverlay')?.remove();
+  const o = document.createElement('div');
+  o.id = 'imgBigOverlay';
+  o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10050;display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out';
+  const im = document.createElement('img'); im.src = u; im.alt = '함께 보낸 사진'; im.style.cssText = 'max-width:100%;max-height:100%;border-radius:8px';
+  o.appendChild(im); o.onclick = () => o.remove();
+  document.body.appendChild(o);
 }
 function outMsgPicked() { return [...document.querySelectorAll('#outMsgOverlay .om-chk:checked')].map(c => c.value); }
 function outMsgCount() { const el = document.getElementById('outMsgCnt'); if (el) { const n = outMsgPicked().length; el.textContent = n ? n + '명 고름' : '아이를 골라 주세요'; } }
@@ -13450,12 +13483,20 @@ async function sendOutMsg() {
   if (!_fdb || !snUid()) { showToast('서버에 연결되지 않았어요'); return; }
   const names = list.map(s => s.name);
   const who = list.length === 1 ? names[0] + ' 학부모님께' : `${list.length}명의 학부모님께 (${names.slice(0, 8).join(', ')}${names.length > 8 ? ' 외 ' + (names.length - 8) + '명' : ''})`;
-  if (!confirm(`${who} 보낼까요?\n\n"${text.length > 80 ? text.slice(0, 80) + '…' : text}"`)) return;   // 다른 아이에게 잘못 보내는 것 막기
+  if (!confirm(`${who} 보낼까요?\n\n"${text.length > 80 ? text.slice(0, 80) + '…' : text}"${_outImg ? '\n\n📷 사진 1장 포함' + (list.length > 1 ? ' — 고른 모든 집에 같은 사진이 가요' : '') : ''}`)) return;   // 다른 아이에게 잘못 보내는 것 막기
   const btn = document.getElementById('outMsgSend'); if (btn) btn.disabled = true;
+  let pic = null;
+  if (_outImg) {
+    try {
+      if (typeof firebase === 'undefined' || !firebase.storage) throw new Error('저장소에 연결되지 않았어요');
+      showToast('사진 올리는 중…', 4000);
+      pic = await nbUploadPhoto(_outImg, todayISO(), 'msg', 'out');
+    } catch (e) { if (btn) btn.disabled = false; showToast('사진을 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+  }
   const t0 = Date.now(), up = {}, keys = [];
   list.forEach((s, i) => {
     const k = t0 + i;   // 아이마다 글 하나씩 (메시지함·확인 표시도 아이마다)
-    const data = { out: true, from: s.name, sid: s.id, msg: text, ts: k, read: true, by: _snNames[snUid()] || '선생님', uid: snUid() };
+    const data = { out: true, from: s.name, sid: s.id, msg: text, ts: k, read: true, by: _snNames[snUid()] || '선생님', uid: snUid(), ...(pic ? { img: pic.data, imgPath: pic.path } : {}) };
     up['pv/' + s.pvToken + '/msgs/' + k] = data;
     up['messages/' + k] = { ...data, pv: s.pvToken };
     keys.push(k);
@@ -13463,6 +13504,7 @@ async function sendOutMsg() {
   try {
     await _fdb.ref().update(up);
     keys.forEach(k => _outAck[k] = 0);
+    _outImg = null;
     document.getElementById('outMsgOverlay')?.remove();
     showToast(list.length === 1 ? `${names[0]} 학부모님께 보냈어요` : `${list.length}명의 학부모님께 보냈어요`);
     if (_msgPopupOpen) openMsgAlert();
