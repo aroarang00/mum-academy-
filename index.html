@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.4">
+<meta name="app-ver" content="2026-12-24.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -13089,14 +13089,38 @@ function openMsgAlert() {
     // 학원이 먼저 보낸 글 — 학부모가 [확인했어요]를 눌렀는지 같이
     if (outMsgs.length) {
       html += `<div class="msg-sec-lbl" style="margin-top:${unread.length ? 18 : 0}px">학부모에게 보낸 글</div>`;
-      html += outMsgs.map(([key, m]) => card(key, m, false, `<div class="msg-old-item" onclick="this.classList.toggle('expanded')">
+      /* 12-24 원장님: 여러 집에 한 번에 보낸 글이 아이마다 한 줄씩 떠서 불편 → 한 장으로 묶고 누구에게 보냈는지·몇 집이 확인했는지 보여 줌.
+         묶음 번호(grp)가 없는 예전 글은 같은 사람이 같은 글을 거의 같은 때(1초 안)에 보낸 것끼리 묶음 */
+      const groups = [];
+      outMsgs.forEach(e => {
+        const m = e[1], g = groups[groups.length - 1], f = g && g[0][1];
+        const same = f && (m.grp ? f.grp === m.grp : !f.grp && f.msg === m.msg && (f.uid || '') === (m.uid || '') && Math.abs(tsNum(f.ts) - tsNum(m.ts)) < 1000);
+        if (same) g.push(e); else groups.push([e]);
+      });
+      const outOne = ([key, m]) => card(key, m, false, `<div class="msg-old-item" onclick="this.classList.toggle('expanded')">
           <div class="msg-old-top">
             <span class="msg-old-name">→ ${esc(msgFrom(m))} 학부모</span>
             <span class="msg-out-st${_outAck[key] ? ' on' : ''}" id="oack_${key}">${outAckTxt(key)}</span>
           </div>
           <div class="msg-old-preview">${m.img ? '📷 ' : ''}${esc(m.msg)}</div>
           <div class="msg-old-full">${esc(m.msg)}${msgImgHtml(m, 180)}${m.by ? `<div style="margin-top:6px;font-size:11px;color:var(--t4)">보낸 사람 · ${esc(m.by)}</div>` : ''}</div>
-        </div>`).replace('class="msg-card', 'class="msg-card out')).join('');
+        </div>`);
+      const outMany = g => {
+        const [key, m] = g[0], keys = g.map(e => e[0]), names = g.map(e => msgFrom(e[1])).sort((x, y) => String(x).localeCompare(String(y), 'ko'));
+        const people = g.slice().sort((x, y) => String(msgFrom(x[1])).localeCompare(String(msgFrom(y[1])), 'ko'))
+          .map(([k, mm]) => `<div style="display:flex;gap:8px;padding:3px 0;font-size:12px"><span>${esc(msgFrom(mm))}</span><span class="msg-out-st${_outAck[k] ? ' on' : ''}" id="oack_${k}">${outAckTxt(k)}</span></div>`).join('');
+        const allOn = keys.every(k => _msgPick.has(k));
+        return card(key, m, false, `<div class="msg-old-item" onclick="this.classList.toggle('expanded')">
+          <div class="msg-old-top">
+            <span class="msg-old-name">→ 단체 ${g.length}명</span>
+            <span class="msg-out-st" data-okeys="${keys.join(',')}"></span>
+          </div>
+          <div style="font-size:11.5px;color:var(--t4);margin:2px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ' 외 ' + (names.length - 4) + '명' : ''}</div>
+          <div class="msg-old-preview">${m.img ? '📷 ' : ''}${esc(m.msg)}</div>
+          <div class="msg-old-full">${esc(m.msg)}${msgImgHtml(m, 180)}<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd);white-space:normal"><div style="font-size:11px;font-weight:700;color:var(--t4);margin-bottom:2px">받은 집 ${g.length}곳</div>${people}</div>${m.by ? `<div style="margin-top:6px;font-size:11px;color:var(--t4)">보낸 사람 · ${esc(m.by)}</div>` : ''}</div>
+        </div>`).replace(/<input type="checkbox"[^>]*>/, `<input type="checkbox" aria-label="이 단체 글 고르기"${allOn ? ' checked' : ''} onchange="msgPickGroup('${keys.join(',')}',this)">`).replace('class="msg-card', 'class="msg-card' + (allOn ? ' picked' : ''));
+      };
+      html += groups.map(g => (g.length > 1 ? outMany(g) : outOne(g[0])).replace('class="msg-card', 'class="msg-card out')).join('');
     }
     // 지난 메시지 (읽음) — 날짜별 구분 + accordion
     if (readMsgs.length) {
@@ -13116,6 +13140,7 @@ function openMsgAlert() {
       }).join('');
     }
     list.innerHTML = html;
+    outGrpDraw();
     outAckLoad(outMsgs);
   }
   renderMsgFoot();
@@ -13394,6 +13419,19 @@ function ksGo(where) {
  * 학부모 답장은 보통 메시지로 오고 re(보낸 글 앞부분)가 붙음. */
 const _outAck = {};   // k → 학부모가 확인한 시각 (없으면 0)
 function outAckTxt(k) { return _outAck[k] ? '✓ 학부모 확인 · ' + snTime(_outAck[k]) : (k in _outAck ? '아직 확인 전' : ''); }
+/* 단체로 보낸 글: 몇 집이 확인했는지 */
+function outGrpDraw() {
+  document.querySelectorAll('[data-okeys]').forEach(el => {
+    const ks = el.dataset.okeys.split(','), n = ks.filter(k => _outAck[k]).length;
+    el.textContent = `확인 ${n}/${ks.length}`;
+    el.classList.toggle('on', n === ks.length);
+  });
+}
+function msgPickGroup(keys, inp) {
+  keys.split(',').forEach(k => { if (inp.checked) _msgPick.add(k); else _msgPick.delete(k); });
+  inp.closest('.msg-card')?.classList.toggle('picked', inp.checked);
+  renderMsgFoot();
+}
 function outAckLoad(list) {
   if (!_fdb) return;
   list.forEach(([k, m]) => {
@@ -13402,6 +13440,7 @@ function outAckLoad(list) {
       _outAck[k] = Number(sn.val()) || 0;
       const el = document.getElementById('oack_' + k);
       if (el) { el.textContent = outAckTxt(k); el.classList.toggle('on', !!_outAck[k]); }
+      outGrpDraw();
     }).catch(() => {});
   });
 }
@@ -13498,7 +13537,7 @@ async function sendOutMsg() {
   const t0 = Date.now(), up = {}, keys = [];
   list.forEach((s, i) => {
     const k = t0 + i;   // 아이마다 글 하나씩 (메시지함·확인 표시도 아이마다)
-    const data = { out: true, from: s.name, sid: s.id, msg: text, ts: k, read: true, by: _snNames[snUid()] || '선생님', uid: snUid(), ...(pic ? { img: pic.data, imgPath: pic.path } : {}) };
+    const data = { out: true, from: s.name, sid: s.id, msg: text, ts: k, read: true, by: _snNames[snUid()] || '선생님', uid: snUid(), ...(pic ? { img: pic.data, imgPath: pic.path } : {}), ...(list.length > 1 ? { grp: t0 } : {}) };
     up['pv/' + s.pvToken + '/msgs/' + k] = data;
     up['messages/' + k] = { ...data, pv: s.pvToken };
     keys.push(k);
