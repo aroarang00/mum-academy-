@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.11">
+<meta name="app-ver" content="2026-12-24.12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -10930,13 +10930,14 @@ function pRepOneHtml(r) {
 function pRepCardHtml() {
   if (!_pToken) return '';
   const cut = Date.now() - P_REP_DAYS * 86400000;
-  const list = pRepList().filter(r => r.pub >= cut && !_pAck['r_' + r._k]);
+  const list = pRepList().filter(r => r.pub >= cut && !(_pAck['r_' + r._k] >= r.pub));   // 이번에 보낸 뒤에 누른 확인만 침
   if (!list.length) return '';
   return `<div class="ph-card ph-rep"><h3>📄 ${list.every(r => r.acad === 'eng') ? 'Monthly Report' : list.some(r => r.acad === 'eng') ? 'Monthly Report · 월말 리포트' : '월말 리포트'}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
       <button class="ph-note-btn" onclick="pAckRep('${nbEsc(r._k)}')">${r.acad === 'eng' ? '✓ Got it' : '✓ 확인했어요'}</button></div>`).join('')}</div>`;
 }
 function pAckRep(k) {
-  if (!_pToken || !_fdb || _pAck['r_' + k]) return;
+  const cur = pRepList().find(r => r._k === k);
+  if (!_pToken || !_fdb || (_pAck['r_' + k] && !(cur && _pAck['r_' + k] < cur.pub))) return;
   const t = Date.now();
   _pAck = { ..._pAck, ['r_' + k]: t };
   const el = document.getElementById('pRepCard'); if (el) el.innerHTML = pRepCardHtml();
@@ -13322,7 +13323,9 @@ function renderRP() {
   const rows = kids.map(s => {
     const r = rpGet(_rpYm, s.id, _rpAcad), sent = !!(r && r.pub), open = String(_rpOpen) === String(s.id);
     if (sent) sentN++;
-    const ack = sent && s.pvToken && _nbAck[s.pvToken] && _nbAck[s.pvToken].v ? _nbAck[s.pvToken].v['r_' + key] : 0;
+    /* 12-24: 보냈다가 거둔 뒤 다시 보내면, 거두기 전에 학부모가 눌렀던 확인이 남아 '이미 확인'으로 보였음 → 이번에 보낸 시각 뒤의 확인만 침 */
+    let ack = sent && s.pvToken && _nbAck[s.pvToken] && _nbAck[s.pvToken].v ? _nbAck[s.pvToken].v['r_' + key] : 0;
+    if (ack && ack < r.pub) ack = 0;
     const st = open ? rpStats(s, _rpYm, _rpAcad) : null;
     if (ack) ackN++;
     const stTxt = sent ? (ack ? '' : T('보냄 · 학부모 확인 전', 'Sent · Not checked yet')) : (r && r.word ? T('임시 저장', 'Draft') : '');
@@ -13359,6 +13362,7 @@ async function rpSave(sid, send) {
   const rec = { word, st, pub: send ? (old.pub || Date.now()) : 0, by: _snNames[snUid()] || nbMyName() || '선생님', uid: snUid() || null, ts: Date.now() };
   const up = { [`reports/${ym}/${s.id}/${acad}`]: pvClean(rec) };
   if (send) up[`pv/${s.pvToken}/rep/${key}`] = pvClean({ ym, acad, word, st, pub: rec.pub, by: rec.by });
+  if (send && !old.pub) up[`pv/${s.pvToken}/ack/r_${key}`] = null;   // 새로 보내는 리포트 — 예전에 눌린 확인은 지움
   try {
     await _fdb.ref().update(up);
     ((_reports = _reports || {})[ym] = _reports[ym] || {})[s.id] = { ...(_reports[ym][s.id] || {}), [acad]: rec };
@@ -13372,7 +13376,7 @@ async function rpUnsend(sid) {
   const ym = _rpYm, acad = _rpAcad, old = rpGet(ym, s.id, acad); if (!old) return;
   if (!confirm(acad === 'eng' ? `Unsend ${s.name}'s ${P_EN_MON[+ym.slice(5) - 1]} report?\nIt disappears from the parent screen. Your note stays as a draft.` : `${s.name} ${+ym.slice(5)}월 리포트를 거둘까요?\n학부모 화면에서 사라지고, 총평은 임시 저장으로 남아요.`)) return;
   const up = { [`reports/${ym}/${s.id}/${acad}/pub`]: 0 };
-  if (s.pvToken) up[`pv/${s.pvToken}/rep/${ym}_${acad}`] = null;
+  if (s.pvToken) { up[`pv/${s.pvToken}/rep/${ym}_${acad}`] = null; up[`pv/${s.pvToken}/ack/r_${ym}_${acad}`] = null; }   // 거두면 확인 표시도 같이 지움
   try { await _fdb.ref().update(up); old.pub = 0; showToast('거뒀어요'); renderRP(); } catch (e) { showToast('거두지 못했어요: ' + e.message, 4000); }
 }
 /* 학부모 링크를 새로 만들 때 보낸 리포트도 새 칸으로 */
