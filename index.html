@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-24.12">
+<meta name="app-ver" content="2026-12-24.13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -10932,7 +10932,10 @@ function pRepCardHtml() {
   const cut = Date.now() - P_REP_DAYS * 86400000;
   const list = pRepList().filter(r => r.pub >= cut && !(_pAck['r_' + r._k] >= r.pub));   // 이번에 보낸 뒤에 누른 확인만 침
   if (!list.length) return '';
-  return `<div class="ph-card ph-rep"><h3>📄 ${list.every(r => r.acad === 'eng') ? 'Monthly Report' : list.some(r => r.acad === 'eng') ? 'Monthly Report · 월말 리포트' : '월말 리포트'}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
+  /* 12-24 원장님: 첫 화면 제목이 그냥 '월말 리포트'라 몇 월 것인지 안 보였음 → '12월 리포트' (영어만이면 'December Report', 달이 섞이면 예전 제목) */
+  const yms = [...new Set(list.map(r => String(r.ym)))], M1 = yms.length === 1 ? +yms[0].slice(5) : 0;
+  const head = list.every(r => r.acad === 'eng') ? (M1 ? P_EN_MON[M1 - 1] + ' Report' : 'Monthly Report') : (M1 ? M1 + '월 리포트' : '월말 리포트');
+  return `<div class="ph-card ph-rep"><h3>📄 ${head}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
       <button class="ph-note-btn" onclick="pAckRep('${nbEsc(r._k)}')">${r.acad === 'eng' ? '✓ Got it' : '✓ 확인했어요'}</button></div>`).join('')}</div>`;
 }
 function pAckRep(k) {
