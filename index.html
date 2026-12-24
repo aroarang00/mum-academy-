@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-22.5">
+<meta name="app-ver" content="2026-12-24.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -4803,6 +4803,9 @@ let attDB = JSON.parse(localStorage.getItem(ATT_KEY) || '{}');
    이 기기에 남아 있던 값을 임시 기준으로 둠. 예전엔 기준이 없으면 기기에 있던 예전 출석을 전부 다시 올려서 그 사이 다른 기기가 고친 것을 되돌릴 수 있었음.
    임시 기준일 때는 지우기는 안 올림(_fbSeed) — 서버 값을 받으면 풀림 */
 fbBaseSet('att', attDB || {}); _fbSeed.att = true;
+/* 12-24: 학생 명단도 같은 방식 — 서버 값을 못 받은 기기가 저장하면 기기에 남아 있던 예전 명단(재원 상태 포함)을 전부 다시 올려
+   그 사이 다른 기기에서 한 퇴원·휴원 처리가 되돌아갈 수 있었음 */
+fbBaseSet('db', db || {}); _fbSeed.db = true;
 
 function saveDB() {
   try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
@@ -5001,7 +5004,7 @@ async function _loadFirebase() {
     const [fbDbVal, fbAttVal, fbHwVal, fbRvVal, fbReactVal] = await Promise.all([
       fbGet('db'), fbGet('att'), fbGet('hw'), fbGet('rv'), fbGet('parentReactions')
     ]);
-    fbBaseSet('db', fbDbVal); if (fbAttVal || !_fbSeed.att) fbBaseSet('att', fbAttVal); fbBaseSet('hw', fbHwVal); fbBaseSet('rv', fbRvVal);
+    if (fbDbVal || !_fbSeed.db) fbBaseSet('db', fbDbVal); if (fbAttVal || !_fbSeed.att) fbBaseSet('att', fbAttVal); fbBaseSet('hw', fbHwVal); fbBaseSet('rv', fbRvVal);
     if (fbDbVal)  { db    = fbDbVal;  try { localStorage.setItem(DB_KEY,  JSON.stringify(db));    } catch(e) {} }
     if (fbAttVal) { attDB = fbAttVal; try { localStorage.setItem(ATT_KEY, JSON.stringify(attDB)); } catch(e) {} }
     if (fbHwVal)  hwDB = fbHwVal;
@@ -6428,6 +6431,7 @@ function saveStudent() {
         (s.pvToken ? `\n\n🔒 학부모 링크는 바로 닫혀요 (알림도 끊겨요).\n다시 다니게 되면 새 링크를 보내 드리면 돼요.` : ''))) return;
     }
     _stuBack = !!(s.status && !obj.status);   // 휴원·퇴원 → 재원
+    _stuStPush = ST_FIELDS.some(f => (s[f] || '') !== (obj[f] || '')) ? { id: s.id, st: Object.fromEntries(ST_FIELDS.map(f => [f, obj[f] || ''])) } : null;
     Object.assign(s, obj);
     if (s.status && s.pvToken) pvCloseLink(s);
   } else {
@@ -6435,6 +6439,7 @@ function saveStudent() {
     db.students.push({ id: db.nextId++, ...obj });
   }
   saveDB();
+  if (editingId && _stuStPush) { stuStatusPush(_stuStPush.id, _stuStPush.st); _stuStPush = null; }
   if (editingId) { try { pvSyncStudent(db.students.find(x => x.id === editingId)); } catch(e) {} }
   closeModal('stuModal');
   updateStats();
@@ -6443,6 +6448,33 @@ function saveStudent() {
   if (editingId && _stuBack) { _stuBack = false; pvBackLink(editingId); }
 }
 var _stuBack = false;
+/* 12-24: 퇴원 처리한 학생이 서버에는 재원으로 남아 출석부·미납·피드백 목록에서 안 빠진 일이 있었음.
+   재원 상태 네 칸은 명단 저장과 따로 '학생 번호'로 한 번 더 쓰고, 잠시 뒤 서버 값을 읽어 정말 남았는지 확인 */
+const ST_FIELDS = ['status', 'statusDate', 'returnDate', 'statusNote'];
+var _stuStPush = null;
+function stuStatusPush(sid, st) {
+  if (!_fdb) return;
+  const put = () => _fdb.ref('db/students').transaction(arr => {
+    if (!arr) return arr;
+    for (const k of Object.keys(arr)) { const x = arr[k]; if (x && String(x.id) === String(sid)) { Object.assign(x, st); break; } }
+    return arr;
+  }).catch(e => console.warn('재원 상태 저장 오류:', e));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const saved = async () => {
+    const arr = await fbGet('db/students');
+    if (!arr) return null;
+    const x = Object.values(arr).find(v => v && String(v.id) === String(sid));
+    return !!x && ST_FIELDS.every(f => (x[f] || '') === (st[f] || ''));
+  };
+  (async () => {
+    await wait(400);            // 명단 저장이 먼저 나간 뒤에
+    await put(); await wait(2500);
+    let ok = await saved();
+    if (ok === false) { await put(); await wait(2500); ok = await saved(); }
+    if (ok === false) alert('재원 상태가 서버에 저장되지 않았어요.\n학생 정보를 다시 열어 한 번 더 저장해 주세요. 계속 안 되면 알려 주세요.');
+    else if (ok === null) showToast('재원 상태가 서버에 저장됐는지 확인하지 못했어요. 인터넷을 확인해 주세요', 4000);
+  })();
+}
 /* 휴원·퇴원 = 학부모 링크 바로 닫기 (학부모 칸 통째 삭제 → 알림 토큰·확인 표시도 같이 사라짐). 학원 기록은 그대로 */
 function pvCloseLink(s) {
   if (!s || !s.pvToken) return;
@@ -13375,15 +13407,27 @@ function openOutMsg(sid) {
   document.getElementById('outMsgOverlay')?.remove();
   const kids = snKids();
   if (!kids.length) { showToast('다니는 아이가 없어요'); return; }
-  const opts = kids.map(k => `<option value="${nbEsc(k.id)}"${k.pvToken ? '' : ' disabled'}${sid != null && String(sid) === String(k.id) && k.pvToken ? ' selected' : ''}>${nbEsc(k.name)}${k.pvToken ? '' : ' (학부모 링크 없음)'}</option>`).join('');
+  /* 12-24 원장님: 한 명씩만 보낼 수 있었음 → 여러 명 고르기·전체 고르기. 받는 쪽은 지금처럼 아이마다 따로 받음(다른 집 이름은 안 보임) */
+  const rows = kids.map(k => `<label class="om-row${k.pvToken ? '' : ' off'}"><input type="checkbox" class="om-chk" value="${nbEsc(k.id)}"${k.pvToken ? '' : ' disabled'}${sid != null && String(sid) === String(k.id) && k.pvToken ? ' checked' : ''} onchange="outMsgCount()"><span>${nbEsc(k.name)}${k.grade ? ` <small>${nbEsc(k.grade)}</small>` : ''}${k.pvToken ? '' : ' <small>(학부모 링크 없음)</small>'}</span></label>`).join('');
   const overlay = document.createElement('div');
   overlay.id = 'outMsgOverlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px';
   overlay.innerHTML = `
-    <div style="background:#fff;border-radius:18px;padding:20px;width:380px;max-width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    <style>
+      .om-list{max-height:190px;overflow-y:auto;border:1.5px solid var(--bd);border-radius:10px;padding:4px 10px;margin-bottom:10px}
+      .om-row{display:flex;align-items:center;gap:9px;min-height:38px;font-size:14px;color:var(--t1);cursor:pointer}
+      .om-row input{width:18px;height:18px;flex:none}
+      .om-row small{font-size:11.5px;color:var(--t4)}
+      .om-row.off{opacity:.5;cursor:not-allowed}
+      .om-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+      .om-bar button{padding:7px 11px;border-radius:9px;border:1px solid var(--bd);background:var(--sf);font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--t1)}
+      .om-bar span{margin-left:auto;font-size:12.5px;font-weight:700;color:#3D4F7C}
+    </style>
+    <div style="background:#fff;border-radius:18px;padding:20px;width:380px;max-width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
       <div style="font-size:16px;font-weight:800;color:var(--t1);margin-bottom:4px">학부모에게 보내기</div>
-      <div style="font-size:12px;color:var(--t4);line-height:1.6;margin-bottom:14px">이 아이 학부모님께만 보여요. 학부모님이 [확인했어요]를 누를 때까지 첫 화면 맨 위에 떠 있어요.</div>
-      <select id="outMsgSid" class="nb-inp" style="width:100%;margin-bottom:10px" aria-label="어느 아이 학부모님께"><option value="">아이를 골라 주세요</option>${opts}</select>
+      <div style="font-size:12px;color:var(--t4);line-height:1.6;margin-bottom:12px">고른 아이의 학부모님께만 보여요 (여러 명을 골라도 집마다 따로 가요). 학부모님이 [확인했어요]를 누를 때까지 첫 화면 맨 위에 떠 있어요.</div>
+      <div class="om-bar"><button type="button" onclick="outMsgAll(true)">전체 고르기</button><button type="button" onclick="outMsgAll(false)">모두 풀기</button><span id="outMsgCnt"></span></div>
+      <div class="om-list">${rows}</div>
       <textarea id="outMsgText" rows="5" maxlength="500" placeholder="예: 이번 주 금요일 수업은 30분 일찍 끝나요." style="width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;font-size:14px;line-height:1.6;font-family:inherit;box-sizing:border-box;resize:vertical;outline:none"></textarea>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button onclick="document.getElementById('outMsgOverlay').remove()" style="flex:1;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:14px;cursor:pointer;font-family:inherit">닫기</button>
@@ -13391,24 +13435,36 @@ function openOutMsg(sid) {
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  outMsgCount();
 }
+function outMsgPicked() { return [...document.querySelectorAll('#outMsgOverlay .om-chk:checked')].map(c => c.value); }
+function outMsgCount() { const el = document.getElementById('outMsgCnt'); if (el) { const n = outMsgPicked().length; el.textContent = n ? n + '명 고름' : '아이를 골라 주세요'; } }
+function outMsgAll(on) { document.querySelectorAll('#outMsgOverlay .om-chk:not(:disabled)').forEach(c => c.checked = on); outMsgCount(); }
 async function sendOutMsg() {
-  const sid = document.getElementById('outMsgSid')?.value || '';
+  const ids = outMsgPicked();
   const text = (document.getElementById('outMsgText')?.value || '').trim();
-  if (!sid) { showToast('어느 아이 학부모님께 보낼지 골라 주세요'); return; }
+  if (!ids.length) { showToast('어느 아이 학부모님께 보낼지 골라 주세요'); return; }
   if (!text) { showToast('보낼 글을 적어 주세요'); return; }
-  const s = (db.students || []).find(x => String(x.id) === String(sid));
-  if (!s || !s.pvToken) { showToast('학부모 링크가 없는 아이예요'); return; }
+  const list = ids.map(id => (db.students || []).find(x => String(x.id) === String(id))).filter(s => s && s.pvToken && isEnrolled(s));
+  if (!list.length) { showToast('학부모 링크가 없는 아이예요'); return; }
   if (!_fdb || !snUid()) { showToast('서버에 연결되지 않았어요'); return; }
-  if (!confirm(`${s.name} 학부모님께 보낼까요?\n\n"${text.length > 80 ? text.slice(0, 80) + '…' : text}"`)) return;   // 다른 아이에게 잘못 보내는 것 막기
+  const names = list.map(s => s.name);
+  const who = list.length === 1 ? names[0] + ' 학부모님께' : `${list.length}명의 학부모님께 (${names.slice(0, 8).join(', ')}${names.length > 8 ? ' 외 ' + (names.length - 8) + '명' : ''})`;
+  if (!confirm(`${who} 보낼까요?\n\n"${text.length > 80 ? text.slice(0, 80) + '…' : text}"`)) return;   // 다른 아이에게 잘못 보내는 것 막기
   const btn = document.getElementById('outMsgSend'); if (btn) btn.disabled = true;
-  const k = Date.now();
-  const data = { out: true, from: s.name, sid: s.id, msg: text, ts: k, read: true, by: _snNames[snUid()] || '선생님', uid: snUid() };
+  const t0 = Date.now(), up = {}, keys = [];
+  list.forEach((s, i) => {
+    const k = t0 + i;   // 아이마다 글 하나씩 (메시지함·확인 표시도 아이마다)
+    const data = { out: true, from: s.name, sid: s.id, msg: text, ts: k, read: true, by: _snNames[snUid()] || '선생님', uid: snUid() };
+    up['pv/' + s.pvToken + '/msgs/' + k] = data;
+    up['messages/' + k] = { ...data, pv: s.pvToken };
+    keys.push(k);
+  });
   try {
-    await _fdb.ref().update({ ['pv/' + s.pvToken + '/msgs/' + k]: data, ['messages/' + k]: { ...data, pv: s.pvToken } });
-    _outAck[k] = 0;
+    await _fdb.ref().update(up);
+    keys.forEach(k => _outAck[k] = 0);
     document.getElementById('outMsgOverlay')?.remove();
-    showToast(`${s.name} 학부모님께 보냈어요`);
+    showToast(list.length === 1 ? `${names[0]} 학부모님께 보냈어요` : `${list.length}명의 학부모님께 보냈어요`);
     if (_msgPopupOpen) openMsgAlert();
   } catch (e) { if (btn) btn.disabled = false; showToast('보내지 못했어요: ' + e.message); }
 }
