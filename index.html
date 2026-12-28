@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.10">
+<meta name="app-ver" content="2026-12-28.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1796,6 +1796,44 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 .p-dash .ph-cal span.d{background:#3D7A4A}.p-dash .ph-cal span.p{background:#F4C84A}.p-dash .ph-cal span.m{background:#E7A3A0}
 .p-dash .ph-cal span.today{outline-color:#1F2A44}
 .p-dash .p-photos button{border-radius:8px}
+/* 월말 리포트 — 한 장짜리 보고서 (12-28) */
+.p-dash .ph-rep{background:#fff !important;border:0;border-bottom:8px solid #F4F4F2}
+.p-dash .ph-rep-one+.ph-rep-one{border-top:0;margin-top:20px;padding-top:0}
+.rp2{border:1px solid #D9D9D5;background:#fff;--rb:#FFD600;--rb-ink:#1A1A1A;--rb-soft:#FFFBE0}
+.rp2.pac-kor{--rb:#3D4F7C;--rb-ink:#fff;--rb-soft:#EEF1F8}
+.rp2-head{background:var(--rb);color:var(--rb-ink);padding:18px 18px 16px}
+.rp2-head small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.12em;opacity:.75}
+.rp2-head b{display:block;font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:3px}
+.rp2-head i{display:block;font-style:normal;font-size:12.5px;opacity:.75;margin-top:2px}
+.rp2-info{display:grid;grid-template-columns:1fr 1fr;margin:0;padding:6px 16px 10px}
+.rp2-info div{display:flex;gap:8px;align-items:baseline;padding:8px 2px;border-bottom:1px solid #EFEFED;min-width:0}
+.rp2-info dt{flex:none;font-size:12.5px;color:#8A8F98;width:54px}
+.rp2-info dd{margin:0;font-size:14.5px;font-weight:700;color:#1A1A1A;overflow-wrap:anywhere}
+.rp2-bar{background:var(--rb);color:var(--rb-ink);text-align:center;font-size:13.5px;font-weight:800;letter-spacing:.04em;padding:6px 10px;margin:14px 16px 0}
+.rp2-glance{display:flex;align-items:center;gap:14px;padding:12px 16px 4px}
+.rp2-donut{flex:none;width:112px}.rp2-donut svg{display:block;width:100%}
+.rp2-glance .ph-dl{flex:1;grid-template-columns:auto 1fr}
+.rp2-glance .ph-dl dt,.rp2-glance .ph-dl dd{padding:8px 0;font-size:14.5px}
+.rp2-glance .ph-dl dd em{font-style:normal;font-size:12.5px;color:#8A8F98;font-weight:500;margin-left:2px}
+.rp2-glance .ph-stars{font-size:15px;letter-spacing:0}
+.rp2-tests{padding:14px 16px 4px}
+.rp2-chart{position:relative;display:flex;justify-content:space-around;gap:10px;height:170px;padding:0 6px 34px 30px}
+.rp2-grid{position:absolute;left:0;right:0;top:0;bottom:34px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.rp2-grid i{font-style:normal;font-size:10.5px;color:#9AA0A8;border-top:1px solid #E6E6E3;line-height:1;padding-top:2px;height:0}
+.rp2-col{position:relative;flex:1;max-width:76px;display:flex;flex-direction:column;align-items:center}
+.rp2-colbar{flex:1;width:100%;display:flex;align-items:flex-end}
+.rp2-colbar span{display:block;width:100%;background:#8FA0C8;position:relative;min-height:3px}
+.rp2.pac-kor .rp2-colbar span{background:#3D4F7C}
+.rp2-colbar b{position:absolute;left:0;right:0;top:-18px;text-align:center;font-size:13px;font-weight:800;color:#1A1A1A}
+.rp2-col em{position:absolute;top:calc(100% + 5px);left:-8px;right:-8px;text-align:center;font-style:normal;font-size:11.5px;line-height:1.25;color:#4B5563;font-weight:600;overflow-wrap:anywhere}
+.rp2-say{margin:8px 0 0;font-size:14.5px;line-height:1.7;color:#222}
+.rp2-say b{display:block;font-size:12.5px;color:#3D4F7C;letter-spacing:.03em;margin-bottom:2px}
+.rp2-say small{display:block;font-size:12px;color:#9AA0A8;margin-top:4px}
+.rp2-good{margin:0;padding:12px 16px 2px 34px;font-size:15px;line-height:1.8;color:#222}
+.rp2-word{padding:12px 16px 4px;font-size:15.5px;line-height:1.8;color:#1A1A1A;white-space:pre-wrap;overflow-wrap:anywhere}
+.rp2-word i{display:block;font-style:normal;text-align:right;font-size:13px;color:#8A8F98;margin-top:8px}
+.rp2-foot{margin-top:16px;background:var(--rb);color:var(--rb-ink);font-family:'Nunito',sans-serif;font-weight:900;font-size:15px;text-align:right;padding:8px 16px;letter-spacing:-.02em}
+.p-dash .ph-rep .ph-note-btn{margin-top:12px}
 
 /* ══ 선생님 화면 새 모습 (12-28) — 학부모 화면과 같은 결: 흰 바탕·선·각진 모서리·남색 단추. 과목 색(영어 노랑·국어 남색)은 그대로 ══ */
 body:not(.parent-mode):not(.kiosk-mode){--bg:#F6F6F4;--bd:#E4E4E0;--bdm:#CDCDC8;--sand:#F1F1EE;--sand-bd:#E4E4E0;--t2:#30343B;--t3:#5F6570;--t4:#8A8F98;--t5:#BFC3C9;--sh-sm:none;--sh-md:0 2px 10px rgba(17,24,39,.06);background-image:none}
@@ -11237,11 +11275,42 @@ var _pRep = {};
 const P_REP_DAYS = 5;
 function pRepList() { return Object.entries(_pRep || {}).filter(([k, r]) => r && r.pub).map(([k, r]) => ({ ...r, _k: k })).sort((a, b) => String(b.ym).localeCompare(String(a.ym)) || (a.acad === 'eng' ? -1 : 1)); }
 const P_EN_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/* 12-28 새 모습: 한 장짜리 보고서 (머리띠 → 인적 사항 표 → 구역마다 색 띠 제목 + 그래프 + 풀이 글 → 총평 → 꼬리띠).
+   숫자는 보낼 때 저장해 둔 r.st 그대로라 예전에 보낸 리포트도 같은 모양으로 보인다. 풀이 글은 숫자를 문장으로 옮긴 것뿐 (평가·추측은 안 넣음) */
 function pRepOneHtml(r) {
-  const EN = r.acad === 'eng', M = +String(r.ym).slice(5);
-  return `<div class="ph-rep-t">${EN ? `${P_EN_MON[M - 1] || ''} English Report` : `${M}월 국어 리포트`}</div>
-    ${r.st && r.st.n ? rpStatsHtml(r.st, 'ph-rep-st', EN) : ''}
-    <div class="ph-rep-w"><i>${EN ? `Note from ${nbEsc(r.by || 'Teacher')}` : `${nbEsc(r.by || '선생님')} 총평`}</i>${nbEsc(r.word || '')}</div>`;
+  const EN = r.acad === 'eng', M = +String(r.ym).slice(5), Y = String(r.ym).slice(0, 4);
+  const st = r.st || {}, s = _pStudent || {};
+  const T = (k, e) => EN ? e : k;
+  const bar = t => `<div class="rp2-bar">${t}</div>`;
+  const info = [[T('이름', 'Name'), s.name], [T('학년', 'Grade'), s.grade], [T('과정', 'Course'), nbCourse(s, r.acad)], [T('교재', 'Book'), nbBook(s, r.acad)],
+    [T('담당', 'Teacher'), r.by ? whoLbl(r.by, r.acad) : ''], [T('작성일', 'Date'), r.pub ? localISO(new Date(r.pub)).replace(/-/g, '.') : '']].filter(x => x[1]);
+  const out = [];
+  out.push(`<div class="rp2-head"><small>${EN ? 'MU:M ENGLISH' : 'FOLIO 국어논술'}</small><b>${EN ? `${P_EN_MON[M - 1] || ''} Report` : `${M}월 리포트`}</b><i>${EN ? `Monthly Learning Report · ${Y}` : `${Y}년 월말 학습 리포트`}</i></div>`);
+  if (info.length) out.push(`<dl class="rp2-info">${info.map(([k, v]) => `<div><dt>${k}</dt><dd>${nbEsc(v)}</dd></div>`).join('')}</dl>`);
+  if (st.n) {
+    // 한눈에: 과제 완료 동그라미 + 수업·결석·수업 태도
+    const pct = st.hwDays ? Math.round(st.hwDone / st.hwDays * 100) : null, C = 2 * Math.PI * 34;
+    const donut = pct == null ? '' : `<div class="rp2-donut"><svg viewBox="0 0 84 84" role="img" aria-label="${pct}%"><circle cx="42" cy="42" r="34" fill="none" stroke="#E6E6E3" stroke-width="11"/><circle cx="42" cy="42" r="34" fill="none" stroke="#3D4F7C" stroke-width="11" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#1A1A1A">${pct}%</text><text x="42" y="54" text-anchor="middle" font-size="8.5" fill="#6B7280">${T('과제 완료', 'Homework')}</text></svg></div>`;
+    const rows = [[T('수업', 'Classes'), EN ? st.n : st.n + '회']];
+    if (st.abs) rows.push([T('결석', 'Absent'), (EN ? st.abs : st.abs + '회') + (st.mk ? (EN ? ` (Make-up ${st.mk})` : ` (보강 ${st.mk}회)`) : '')]);
+    if (st.hwDays) rows.push([T('과제', 'Homework'), EN ? `${st.hwDone} of ${st.hwDays} done` : `${st.hwDays}번 중 ${st.hwDone}번 완료`]);
+    if (st.att) rows.push([T('수업 태도', 'Class Attitude'), `${pStarsTxt(st.att)} <em>${st.att} / 5</em>`]);
+    out.push(bar(T('이번 달 한눈에', 'This Month at a Glance')) + `<div class="rp2-glance">${donut}<dl class="ph-dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`);
+    // 테스트: 막대 그래프 + 숫자를 옮긴 풀이
+    const tests = (st.tests || []).map(t => { let nm = t.name; if (EN) { try { nm = t.name === '테스트' ? 'Test' : enLab(t.name); } catch (e) {} } return { ...t, nm }; });
+    if (tests.length) {
+      const say = tests.map(t => {
+        const d = t.last - t.first;
+        if (EN) return `${nbEsc(t.nm)}: average ${t.avg} over ${t.n} ${t.n === 1 ? 'test' : 'tests'}` + (t.n > 1 ? (d > 0 ? `, up from ${t.first} to ${t.last}.` : d < 0 ? `, from ${t.first} to ${t.last}.` : `, steady at ${t.last}.`) : '.');
+        return `${nbEsc(t.nm)}는 ${t.n}회 평균 ${t.avg}점` + (t.n > 1 ? (d > 0 ? `으로, 첫 회 ${t.first}점에서 마지막 ${t.last}점으로 올랐어요.` : d < 0 ? `으로, 첫 회 ${t.first}점, 마지막 회 ${t.last}점이었어요.` : `으로, 처음과 마지막이 ${t.last}점으로 같았어요.`) : '이었어요.');
+      });
+      out.push(bar(T('테스트 결과', 'Test Results')) + `<div class="rp2-tests"><div class="rp2-chart"><div class="rp2-grid"><i>100</i><i>50</i><i>0</i></div>${tests.map(t => `<div class="rp2-col"><div class="rp2-colbar"><span style="height:${Math.max(3, Math.min(100, t.avg))}%"><b>${t.avg}</b></span></div><em>${nbEsc(t.nm)}</em></div>`).join('')}</div><p class="rp2-say"><b>${T('결과 풀이', 'Summary')}</b>${say.join('<br>')}<small>${T('점수는 100점 기준으로 바꾼 평균이에요.', 'Scores are averages converted to a 100-point scale.')}</small></p></div>`);
+    }
+    if ((st.good || []).length) out.push(bar(T('이달에 자주 보인 모습', 'Good Job This Month')) + `<ul class="rp2-good">${st.good.map(g => `<li>${nbEsc(g)}</li>`).join('')}</ul>`);
+  }
+  if (String(r.word || '').trim()) out.push(bar(T('선생님 총평', "Teacher's Note")) + `<div class="rp2-word">${nbEsc(r.word)}${r.by ? `<i>${EN ? 'Teacher · ' + nbEsc(r.by) : nbEsc(whoLbl(r.by, 'kor'))}</i>` : ''}</div>`);
+  out.push(`<div class="rp2-foot">mu:m academy</div>`);
+  return `<div class="rp2 pac-${r.acad}">${out.join('')}</div>`;
 }
 function pRepCardHtml() {
   if (!_pToken) return '';
@@ -11251,7 +11320,7 @@ function pRepCardHtml() {
   /* 12-24 원장님: 첫 화면 제목이 그냥 '월말 리포트'라 몇 월 것인지 안 보였음 → '12월 리포트' (영어만이면 'December Report', 달이 섞이면 예전 제목) */
   const yms = [...new Set(list.map(r => String(r.ym)))], M1 = yms.length === 1 ? +yms[0].slice(5) : 0;
   const head = list.every(r => r.acad === 'eng') ? (M1 ? P_EN_MON[M1 - 1] + ' Report' : 'Monthly Report') : (M1 ? M1 + '월 리포트' : '월말 리포트');
-  return `<div class="ph-card ph-rep"><h3>📄 ${head}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
+  return `<div class="ph-card ph-rep"><h3>${head}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
       <button class="ph-note-btn" onclick="pAckRep('${nbEsc(r._k)}')">${r.acad === 'eng' ? '✓ Got it' : '✓ 확인했어요'}</button></div>`).join('')}</div>`;
 }
 function pAckRep(k) {
