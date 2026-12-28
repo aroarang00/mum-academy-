@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.19">
+<meta name="app-ver" content="2026-12-28.20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1886,6 +1886,8 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 #rpOverlay .rp-pane-h b{font-size:22px;font-weight:800;color:var(--t1)}
 #rpOverlay .rp-back{border:1px solid var(--bd);background:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--t2);cursor:pointer}
 #rpOverlay .rp-pane .rp-ed{padding:0}
+#rpOverlay .rp-ed textarea.rp-reads{min-height:0;font-size:15px;line-height:1.7;margin-bottom:10px}
+#rpOverlay .rp-reset{border:0;background:none;color:#3D4F7C;font:inherit;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 0 0 6px}
 #rpOverlay .rp-empty{padding:80px 20px;text-align:center;color:var(--t4);font-size:15px}
 @media(min-width:900px){
   #rpOverlay .rp-split{display:grid;grid-template-columns:280px minmax(0,1fr);padding:0;overflow:hidden;min-height:0}
@@ -13794,12 +13796,11 @@ function openRP(acad) {
   renderRP();
 }
 function closeRP() {
-  const ta = document.querySelector('#rpBox textarea');
-  if (ta && ta.dataset.orig !== ta.value && !confirm('쓰던 총평이 저장되지 않았어요. 닫을까요?')) return;
+  if (rpDirty() && !confirm('쓰던 총평이 저장되지 않았어요. 닫을까요?')) return;
   document.getElementById('rpOverlay')?.remove();
 }
 function rpMove(n) { const d = new Date(_rpYm + '-01T00:00:00'); d.setMonth(d.getMonth() + n); const v = localISO(d).slice(0, 7); if (v > todayISO().slice(0, 7)) { showToast('다음 달 리포트는 아직 쓸 수 없어요'); return; } _rpYm = v; _rpOpen = null; renderRP(); }
-function rpPick(sid) { const ta = document.querySelector('#rpBox textarea'); if (ta && ta.dataset.orig !== ta.value && !confirm('쓰던 총평이 저장되지 않았어요. 다른 아이로 넘어갈까요?')) return; _rpOpen = String(_rpOpen) === String(sid) ? null : sid; renderRP(); }
+function rpPick(sid) { if (rpDirty() && !confirm('쓰던 총평이 저장되지 않았어요. 다른 아이로 넘어갈까요?')) return; _rpOpen = String(_rpOpen) === String(sid) ? null : sid; renderRP(); }
 function renderRP() {
   const box = document.getElementById('rpBox'); if (!box) return;
   const listY = document.getElementById('rpList')?.scrollTop || 0;
@@ -13814,7 +13815,8 @@ function renderRP() {
     /* 12-24: 보냈다가 거둔 뒤 다시 보내면, 거두기 전에 학부모가 눌렀던 확인이 남아 '이미 확인'으로 보였음 → 이번에 보낸 시각 뒤의 확인만 침 */
     let ack = sent && s.pvToken && _nbAck[s.pvToken] && _nbAck[s.pvToken].v ? _nbAck[s.pvToken].v['r_' + key] : 0;
     if (ack && ack < r.pub) ack = 0;
-    const st = open ? rpStats(s, _rpYm, _rpAcad) : null;
+    const st0 = open ? rpStats(s, _rpYm, _rpAcad) : null, st = open ? rpReadsApply(st0, r) : null;
+    const readsTxt = open ? (st.reads || []).join('\n') : '';
     if (ack) ackN++;
     const stTxt = sent ? (ack ? '' : T('보냄 · 학부모 확인 전', 'Sent · Not checked yet')) : (r && r.word ? T('임시 저장', 'Draft') : '');
     const ackChip = ack ? `<span class="sv-chip on">${T('학부모 확인', 'Parent checked')}</span>` : '';
@@ -13824,7 +13826,8 @@ function renderRP() {
     return `<div class="rp-it${ack ? ' sent' : ''}${open ? ' on' : ''}">
       <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b>${ackChip}<small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
       ${open ? (edHtml = `<div class="rp-ed">${ackLine}<div class="rp-cols"><div class="rp-prev"><div class="rp-hint">${T('학부모님께 이렇게 보여요 (숫자는 이 달 피드백에서 자동)', 'This is what parents see (numbers come from this month\'s feedback)')}</div>${pRepOneHtml({ ym: _rpYm, acad: _rpAcad, st: st, word: '', by: (r && r.by) || '', pub: (r && r.pub) || 0 }, s, { noWord: true })}${st.n ? '' : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
-        </div><div class="rp-write"><div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
+        </div><div class="rp-write">${(st0.reads || []).length || (r && r.readsEd != null) ? `<div class="rp-hint">${T('읽은 책 (한 줄에 한 권 · 고치면 왼쪽 리포트에 바로 보여요)', 'Books read (one per line — edits show on the left)')}${r && r.readsEd != null ? ` <button type="button" class="rp-reset" onclick="const t=document.getElementById('rpReads');t.value=this.dataset.auto;rpReadsLive('${sid}')" data-auto="${nbEsc((st0.reads || []).join('\n'))}">${T('피드백대로 되돌리기', 'Reset')}</button>` : ''}</div>
+        <textarea id="rpReads" class="rp-reads" rows="${Math.min(10, Math.max(3, (st.reads || []).length + 1))}"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc(readsTxt)}" data-auto="${nbEsc((st0.reads || []).join('\n'))}" oninput="rpReadsLive('${sid}')">${nbEsc(readsTxt)}</textarea>` : ''}<div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
         <textarea id="rpWord" maxlength="700"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', EN ? 'en-US' : 'ko-KR').replace('🎤 말로 적기', EN ? '🎤 Dictate' : '🎤 말로 적기')}${EN ? '' : `<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button>`}</div>
         ${r && r.by ? `<div class="rp-hint">${T('쓴 선생님', 'Written by')}: ${nbEsc(r.by)}${rpCanEdit(r) ? '' : T(' · 쓴 선생님과 원장님만 고칠 수 있어요', ' · only the writer or the director can edit')}</div>` : ''}
@@ -13841,6 +13844,21 @@ function renderRP() {
   { const l = document.getElementById('rpList'); if (l) l.scrollTop = listY; }
 }
 /* 12-24 원장님: 리포트는 처음 쓴 선생님 이름으로 남기고(원장이 고쳐도 이름 유지), 고치기·거두기는 쓴 선생님과 원장만 */
+/* 읽은 책 목록 직접 고치기 (12-28) — 피드백 '읽은 책' 칸에 책 이름 말고 다른 글이 섞여 있으면 리포트에 그대로 나가서,
+   리포트 창에서 한 줄에 한 권으로 고치게 함. 고친 목록은 리포트에 readsEd(줄바꿈으로 이은 글, 다 지웠으면 '-')로 남고, 안 고쳤으면 자동 목록 */
+function rpDirty() { return [...document.querySelectorAll('#rpBox textarea')].some(t => t.dataset.orig !== undefined && t.dataset.orig !== t.value); }
+function rpReadsParse(v) { return String(v || '').split('\n').map(x => x.trim().slice(0, 60)).filter(x => x && x !== '-').slice(0, 20); }
+function rpReadsApply(st, r) {
+  if (!st || !r || r.readsEd == null) return st;
+  const list = rpReadsParse(r.readsEd), o = { ...st }; if (list.length) o.reads = list; else delete o.reads;
+  return o;
+}
+function rpReadsLive(sid) {
+  const s = (db.students || []).find(x => String(x.id) === String(sid)), ta = document.getElementById('rpReads'), box = document.querySelector('#rpBox .rp-prev .rp2');
+  if (!s || !ta || !box) return;
+  const r = rpGet(_rpYm, s.id, _rpAcad), st = rpReadsApply(rpStats(s, _rpYm, _rpAcad), { readsEd: ta.value.trim() || '-' });
+  box.outerHTML = pRepOneHtml({ ym: _rpYm, acad: _rpAcad, st, word: '', by: (r && r.by) || '', pub: (r && r.pub) || 0 }, s, { noWord: true });
+}
 function rpCanEdit(r) { return !r || !r.uid || r.uid === snUid() || !_mumTeacher; }
 async function rpSave(sid, send) {
   const s = (db.students || []).find(x => String(x.id) === String(sid)); if (!s || !_fdb) return;
@@ -13852,9 +13870,12 @@ async function rpSave(sid, send) {
     if (!word) { showToast(EN ? "Please write the teacher's note" : '총평을 적어 주세요'); return; }
     if (!old.pub && !confirm(EN ? `Send the ${P_EN_MON[+ym.slice(5) - 1]} English report to ${s.name}'s parents?\nIt stays on their home screen for 5 days.` : `${s.name} 학부모님께 ${+ym.slice(5)}월 국어 리포트를 보낼까요?\n학부모 첫 화면에 5일 동안 떠요.`)) return;
   } else if (!word && !old.word) { showToast(EN ? "Please write the teacher's note" : '총평을 적어 주세요'); return; }
-  const st = rpStats(s, ym, acad);
+  let st = rpStats(s, ym, acad), readsEd = old.readsEd;
+  { const rt = document.getElementById('rpReads');
+    if (rt) { const mine = rpReadsParse(rt.value).join('\n'); readsEd = mine === (st.reads || []).join('\n') ? null : (mine || '-'); } }
+  if (readsEd != null) st = rpReadsApply(st, { readsEd });
   const keep = !!(old.uid && old.by);   // 이미 쓴 사람이 있으면 그 이름 그대로
-  const rec = { word, st, pub: send ? (old.pub || Date.now()) : 0, by: keep ? old.by : (_snNames[snUid()] || nbMyName() || '선생님'), uid: keep ? old.uid : (snUid() || null), ts: Date.now() };
+  const rec = { word, st, pub: send ? (old.pub || Date.now()) : 0, by: keep ? old.by : (_snNames[snUid()] || nbMyName() || '선생님'), uid: keep ? old.uid : (snUid() || null), ts: Date.now(), ...(readsEd != null ? { readsEd } : {}) };
   const up = { [`reports/${ym}/${s.id}/${acad}`]: pvClean(rec) };
   if (send) up[`pv/${s.pvToken}/rep/${key}`] = pvClean({ ym, acad, word, st, pub: rec.pub, by: rec.by });
   if (send && !old.pub) up[`pv/${s.pvToken}/ack/r_${key}`] = null;   // 새로 보내는 리포트 — 예전에 눌린 확인은 지움
@@ -13862,6 +13883,7 @@ async function rpSave(sid, send) {
     await _fdb.ref().update(up);
     ((_reports = _reports || {})[ym] = _reports[ym] || {})[s.id] = { ...(_reports[ym][s.id] || {}), [acad]: rec };
     if (ta) ta.dataset.orig = ta.value;
+    { const rt = document.getElementById('rpReads'); if (rt) rt.dataset.orig = rt.value; }
     showToast(EN ? (send ? (old.pub ? 'Report updated' : `Sent to ${s.name}'s parents`) : 'Draft saved') : (send ? (old.pub ? '고친 리포트를 올렸어요' : `${s.name} 학부모님께 보냈어요`) : '임시 저장했어요'));
     renderRP();
   } catch (e) { showToast('저장하지 못했어요: ' + e.message, 4000); }
