@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.15">
+<meta name="app-ver" content="2026-12-28.16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1857,7 +1857,26 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 #rpOverlay .rp-ed .acts button.go{background:#1F2A44}
 #rpOverlay .rp-box.eng .rp-ed .acts button.go{background:#1F2A44;color:#fff}
 #rpOverlay .rp-ed .rp-hint{font-size:12.5px}
-@media(max-width:600px){#rpOverlay .rp-box{border-radius:0}#rpOverlay .rp-box .rp-top{border-radius:0}}
+/* 전체 화면 (12-28): 중요한 화면이라 창을 꽉 채움. 넓은 화면에서는 왼쪽 미리 보기 + 오른쪽 총평 칸(따라 내려옴) */
+#rpOverlay.rp-ov{padding:0;background:#fff}
+#rpOverlay .rp-box{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}
+#rpOverlay .rp-box .rp-top{border-radius:0;padding:14px 24px 8px}
+#rpOverlay .rp-top b{font-size:20px}
+#rpOverlay .rp-top .x{font-size:30px;padding:4px 10px}
+#rpOverlay .rp-bar{padding:0 24px 12px}
+#rpOverlay .rp-bar .mon{font-size:16px}
+#rpOverlay .rp-body{padding:16px 24px 40px}
+#rpOverlay .rp-body>*{max-width:1100px;margin-left:auto;margin-right:auto}
+#rpOverlay .rp-hd{padding:14px 16px}
+#rpOverlay .rp-hd b{font-size:16.5px}
+#rpOverlay .rp-ed{padding:0 16px 18px}
+#rpOverlay .rp-ed textarea{min-height:260px;font-size:16px;line-height:1.75}
+@media(min-width:900px){
+  #rpOverlay .rp-cols{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:28px;align-items:start}
+  #rpOverlay .rp-write{position:sticky;top:0}
+  #rpOverlay .rp-ed textarea{min-height:340px}
+}
+@media(max-width:600px){#rpOverlay .rp-box .rp-top{padding:12px 14px 8px}#rpOverlay .rp-bar{padding:0 14px 10px}#rpOverlay .rp-body{padding:12px 12px 40px}#rpOverlay .rp-ed{padding:0 10px 14px}}
 
 /* ══ 선생님 화면 새 모습 (12-28) — 학부모 화면과 같은 결: 흰 바탕·선·각진 모서리·남색 단추. 과목 색(영어 노랑·국어 남색)은 그대로 ══ */
 body:not(.parent-mode):not(.kiosk-mode){--bg:#F6F6F4;--bd:#E4E4E0;--bdm:#CDCDC8;--sand:#F1F1EE;--sand-bd:#E4E4E0;--t2:#30343B;--t3:#5F6570;--t4:#8A8F98;--t5:#BFC3C9;--sh-sm:none;--sh-md:0 2px 10px rgba(17,24,39,.06);background-image:none}
@@ -13780,14 +13799,14 @@ function renderRP() {
     const sid = nbEsc(s.id);
     return `<div class="rp-it${ack ? ' sent' : ''}">
       <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b>${ackChip}<small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
-      ${open ? `<div class="rp-ed">${ackLine}<div class="rp-hint">${T('학부모님께 이렇게 보여요 (숫자는 이 달 피드백에서 자동)', 'This is what parents see (numbers come from this month\'s feedback)')}</div>${pRepOneHtml({ ym: _rpYm, acad: _rpAcad, st: st, word: '', by: (r && r.by) || '', pub: (r && r.pub) || 0 }, s, { noWord: true })}${st.n ? '' : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
-        <div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
+      ${open ? `<div class="rp-ed">${ackLine}<div class="rp-cols"><div class="rp-prev"><div class="rp-hint">${T('학부모님께 이렇게 보여요 (숫자는 이 달 피드백에서 자동)', 'This is what parents see (numbers come from this month\'s feedback)')}</div>${pRepOneHtml({ ym: _rpYm, acad: _rpAcad, st: st, word: '', by: (r && r.by) || '', pub: (r && r.pub) || 0 }, s, { noWord: true })}${st.n ? '' : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
+        </div><div class="rp-write"><div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
         <textarea id="rpWord" maxlength="700"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', EN ? 'en-US' : 'ko-KR').replace('🎤 말로 적기', EN ? '🎤 Dictate' : '🎤 말로 적기')}${EN ? '' : `<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button>`}</div>
         ${r && r.by ? `<div class="rp-hint">${T('쓴 선생님', 'Written by')}: ${nbEsc(r.by)}${rpCanEdit(r) ? '' : T(' · 쓴 선생님과 원장님만 고칠 수 있어요', ' · only the writer or the director can edit')}</div>` : ''}
         <div class="acts"${rpCanEdit(r) ? '' : ' style="display:none"'}>${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
           <button type="button" class="go" onclick="rpSave('${sid}',true)"${s.pvToken ? '' : ' disabled'}>${sent ? T('고쳐서 다시 올리기', 'Update') : T('학부모에게 보내기', 'Send to parents')}</button></div>
-      </div>` : ''}
+      </div></div></div>` : ''}
     </div>`; }).join('');
   box.className = 'rp-box ' + _rpAcad;
   box.innerHTML = `<div class="rp-top"><b>${T('월말 리포트', 'Monthly Report')}</b><button type="button" class="x" onclick="closeRP()" aria-label="닫기">×</button></div>
