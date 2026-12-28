@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.7">
+<meta name="app-ver" content="2026-12-28.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1843,8 +1843,8 @@ body:not(.parent-mode):not(.kiosk-mode) .acb{border-radius:8px}
 body:not(.parent-mode):not(.kiosk-mode) .att-date-inp{border-radius:8px;border-width:1px;border-color:#E4E4E0}
 body:not(.parent-mode):not(.kiosk-mode) .sb-acad{border-radius:10px;box-shadow:none;background:#fff;border:1px solid #E4E4E0}
 /* 화면을 밀 때 위쪽 띠가 따라 움직이던 것(12-28): 끝에서 더 밀리는 튕김을 끄고, 화면 밖에 숨겨 둔 메시지 창이 옆으로 밀리는 틈을 만들지 않게 */
-html{overscroll-behavior:none;overflow-x:clip}
-body{overscroll-behavior:none}
+/* 주의: html 에 overflow-x:clip 을 주거나 body 에 overscroll-behavior:none 을 주면 PC 에서 마우스 휠 스크롤이 막힌다 (12-28 겪음) */
+html{overscroll-behavior-y:none}
 .msg-alert-popup:not(.show){box-shadow:none;visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
 /* 피드백 쓰는 칸 안쪽 (12-28): 폰에서는 바깥 상자 없이, 안쪽 부품도 각지게 */
 body:not(.parent-mode):not(.kiosk-mode) .nb-info{border-radius:8px;background:#fff}
