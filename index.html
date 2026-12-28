@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.2">
+<meta name="app-ver" content="2026-12-28.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1521,6 +1521,11 @@ body.parent-mode .tb-date{background:#F0EDD8}
 .p-rv-free{white-space:pre-line}   /* 선생님 코멘트: 적은 줄바꿈 그대로 */
 /* 학부모 화면: 한글을 글자 중간이 아니라 단어(띄어쓰기) 단위로 줄바꿈 · 아주 긴 영어/링크만 넘치지 않게 끊기 */
 body.parent-mode{word-break:keep-all;overflow-wrap:break-word}
+/* 학부모 화면: 뒤에 깔린 바탕이 같이 밀리면 위쪽 띠만 움직이고 내용은 안 움직였음(12-28) → 바탕은 못 움직이게 묶고, 스크롤은 안쪽 화면(#pDash)에서만 */
+html:has(body.parent-mode){overflow:hidden;height:100%}
+body.parent-mode{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;overflow:hidden;min-height:0}
+body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
+#pDash,#pLogin{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* 월별 필터 */
 .p-rv-month-row{display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;margin-bottom:4px;scrollbar-width:none}
 .p-rv-month-row::-webkit-scrollbar{display:none}
