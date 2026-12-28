@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.3">
+<meta name="app-ver" content="2026-12-28.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1796,6 +1796,52 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 .p-dash .ph-cal span.d{background:#3D7A4A}.p-dash .ph-cal span.p{background:#F4C84A}.p-dash .ph-cal span.m{background:#E7A3A0}
 .p-dash .ph-cal span.today{outline-color:#1F2A44}
 .p-dash .p-photos button{border-radius:8px}
+
+/* ══ 선생님 화면 새 모습 (12-28) — 학부모 화면과 같은 결: 흰 바탕·선·각진 모서리·남색 단추. 과목 색(영어 노랑·국어 남색)은 그대로 ══ */
+body:not(.parent-mode):not(.kiosk-mode){--bg:#F6F6F4;--bd:#E4E4E0;--bdm:#CDCDC8;--sand:#F1F1EE;--sand-bd:#E4E4E0;--t2:#30343B;--t3:#5F6570;--t4:#8A8F98;--t5:#BFC3C9;--sh-sm:none;--sh-md:0 2px 10px rgba(17,24,39,.06);background-image:none}
+body:not(.parent-mode):not(.kiosk-mode) .sidebar{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-right:1px solid #E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .sb-top-accent{display:none}
+body:not(.parent-mode):not(.kiosk-mode) .sb-logo{background:none;border-bottom-color:#E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .sb-item.on,body:not(.parent-mode):not(.kiosk-mode) .sb-item.k-nav.on{background:#1F2A44}
+body:not(.parent-mode):not(.kiosk-mode) .sb-item.e-nav.on{background:#FFD600;color:#1A1A1A}
+body:not(.parent-mode):not(.kiosk-mode) .topbar{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-bottom:1px solid #E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .subnav{background:#fff;backdrop-filter:none}
+body:not(.parent-mode):not(.kiosk-mode) .sn:hover{background:none;color:#1F2A44}
+body:not(.parent-mode):not(.kiosk-mode) .sn.on{color:#1F2A44;border-image:none;border-bottom:2px solid #1F2A44;background:none;border-radius:0}
+body:not(.parent-mode):not(.kiosk-mode) .tb-date{border-radius:6px;background:#F4F4F2;border-color:#E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) #msAdmin,body:not(.parent-mode):not(.kiosk-mode) #msParent{border-radius:8px;border-width:1px}
+body:not(.parent-mode):not(.kiosk-mode) .ss-item{border-radius:8px;border:1px solid #E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .ss-item.on{border-color:#1F2A44;background:#fff;box-shadow:inset 0 0 0 1px #1F2A44}
+body:not(.parent-mode):not(.kiosk-mode) .srch input{border-radius:8px;border-width:1px;box-shadow:none}
+body:not(.parent-mode):not(.kiosk-mode) .srch input:focus{border-color:#3D4F7C}
+body:not(.parent-mode):not(.kiosk-mode) .fc{border-radius:6px;border-width:1px}
+body:not(.parent-mode):not(.kiosk-mode) .fc.on{background:#1F2A44;border-color:#1F2A44;box-shadow:none}
+body:not(.parent-mode):not(.kiosk-mode) .view-toggle{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .btn{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .btn-sm{border-radius:7px}body:not(.parent-mode):not(.kiosk-mode) .btn-xs{border-radius:5px}
+body:not(.parent-mode):not(.kiosk-mode) .btn-br,body:not(.parent-mode):not(.kiosk-mode) .btn-kiosk{background:#1F2A44;box-shadow:none;border:0}
+body:not(.parent-mode):not(.kiosk-mode) .btn-br:hover,body:not(.parent-mode):not(.kiosk-mode) .btn-kiosk:hover{background:#2A3557;transform:none;box-shadow:none}
+body:not(.parent-mode):not(.kiosk-mode) .btn-ghost{border-width:1px}
+body:not(.parent-mode):not(.kiosk-mode) .s-card,body:not(.parent-mode):not(.kiosk-mode) .att-card{border-radius:10px;border:1px solid #E4E4E0;box-shadow:none}
+body:not(.parent-mode):not(.kiosk-mode) .s-card:hover,body:not(.parent-mode):not(.kiosk-mode) .att-card:hover{transform:none;box-shadow:none;border-color:#B9BDC6}
+body:not(.parent-mode):not(.kiosk-mode) .s-card.card-eng:hover,body:not(.parent-mode):not(.kiosk-mode) .s-card.card-kor:hover,body:not(.parent-mode):not(.kiosk-mode) .s-card.card-both:hover{box-shadow:none}
+body:not(.parent-mode):not(.kiosk-mode) .att-card.st-none{border-color:#F0DC7A;background:#FFFBE0}
+body:not(.parent-mode):not(.kiosk-mode) .att-card.st-abs{border-color:#F3C6C6}
+body:not(.parent-mode):not(.kiosk-mode) .att-hero{border-radius:10px;box-shadow:none;border:1px solid #E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .att-collapse{border-radius:10px;box-shadow:none;border:1px solid #E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .nb-card{border-radius:10px;box-shadow:none;border:1px solid #E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .nb-chip{border-radius:6px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-seg button{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .mobile-nav{background:#fff;backdrop-filter:none;box-shadow:none}
+body:not(.parent-mode):not(.kiosk-mode) .mn-btn{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .mn-btn.on[data-cat="admin"]{background:#F1F1EE}
+body:not(.parent-mode):not(.kiosk-mode) .nb-btn{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-date input,body:not(.parent-mode):not(.kiosk-mode) #nb input[type=text],body:not(.parent-mode):not(.kiosk-mode) #nb input[type=search]{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .att-scope{border-radius:8px}body:not(.parent-mode):not(.kiosk-mode) .att-scope button{border-radius:6px}
+body:not(.parent-mode):not(.kiosk-mode) .att-scope button.on{background:#1F2A44}
+body:not(.parent-mode):not(.kiosk-mode) .acb{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .att-date-inp{border-radius:8px;border-width:1px;border-color:#E4E4E0}
+body:not(.parent-mode):not(.kiosk-mode) .sb-acad{border-radius:10px;box-shadow:none;background:#fff;border:1px solid #E4E4E0}
 
 .p-fb-empty{font-size:14.5px;color:var(--t4);padding:6px 0}
 .p-fb-lines{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
