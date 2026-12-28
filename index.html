@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.6">
+<meta name="app-ver" content="2026-12-28.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1861,7 +1861,7 @@ body:not(.parent-mode):not(.kiosk-mode) .nb-field{border-radius:8px}
 .nb-ac-list[hidden]{display:none}
 .nb-ac-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:9px 10px;border-radius:6px;min-height:48px;font:inherit;cursor:pointer;color:var(--t1)}
 .nb-ac-list button:hover,.nb-ac-list li:first-child button{background:#F4F4F2}
-.nb-ac-list b{font-size:15px;font-weight:700}
+.nb-ac-list b{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
 .nb-ac-list small{grid-column:1;font-size:12.5px;color:var(--t4)}
 .nb-ac-list .nb-tag{grid-row:1/3;grid-column:2}
 .nb-ac-none{padding:12px;font-size:14px;color:var(--t4)}
@@ -9163,27 +9163,36 @@ function nbAcMatch(name, q) {
   if (/^[ㄱ-ㅎ]+$/.test(q) && typeof getChosung === 'function') return [...name].map(c => getChosung(c) || c).join('').includes(q);
   return false;
 }
+/* 명단은 과목과 상관없이 재원생 전체 (12-28): 지금 과목 아이가 먼저, 다른 과목만 듣는 아이는 과목 표시를 달고 뒤에.
+   다른 과목 아이를 누르면 그 과목 화면으로 바꿔서 연다 (영어 화면에서 국어만 듣는 아이 → 국어 피드백) */
 function nbAcShow() {
   const box = document.getElementById('nbAc'), inp = document.getElementById('nbQ'); if (!box || !inp) return;
   const q = inp.value.trim();
   const useSched = nbUsesSchedule();
-  const rows = nbStudentsOf(_nbAcad).filter(s => nbAcMatch(s.name, q)).map(s => ({ s, today: useSched ? !!nbTodayWhy(s) : true }));
-  rows.sort((a, b) => (q || !useSched ? 0 : (a.today ? 1 : 0) - (b.today ? 1 : 0)) || String(a.s.name || '').localeCompare(String(b.s.name || ''), 'ko'));
-  box.innerHTML = rows.length ? rows.slice(0, 60).map(({ s, today }) => {
-    const [cls, lbl] = nbStatus(s.id, _nbAcad);
-    const sub = [useSched && !today ? '오늘 수업 아님' : (useSched ? '오늘 수업' : ''), s.grade, nbCourse(s, _nbAcad)].filter(Boolean).join(' · ');
-    return `<li><button type="button" data-id="${nbEsc(s.id)}" onmousedown="event.preventDefault()" onclick="nbAcPick(this.dataset.id)"><b>${nbEsc(stuName(s))}</b><small>${nbEsc(sub)}</small><span class="nb-tag ${cls}">${lbl}</span></button></li>`;
+  const mine = new Set(nbStudentsOf(_nbAcad).map(s => String(s.id)));
+  const other = _nbAcad === 'eng' ? 'kor' : 'eng';
+  const rows = (db.students || []).filter(s => isEnrolled(s) && nbAcMatch(s.name, q)).map(s => {
+    const here = mine.has(String(s.id));
+    return { s, ac: here ? _nbAcad : other, here, today: here && useSched ? !!nbTodayWhy(s) : !useSched };
+  });
+  rows.sort((a, b) => (a.here ? 0 : 1) - (b.here ? 0 : 1) || (q || !useSched ? 0 : (a.today ? 1 : 0) - (b.today ? 1 : 0)) || String(a.s.name || '').localeCompare(String(b.s.name || ''), 'ko'));
+  box.innerHTML = rows.length ? rows.slice(0, 80).map(({ s, ac, here, today }) => {
+    const [cls, lbl] = here ? nbStatus(s.id, ac) : ['', ''];
+    const sub = [here ? (useSched ? (today ? '오늘 수업' : '오늘 수업 아님') : '') : (ac === 'eng' ? '영어만 수강 · 누르면 영어 피드백으로' : '국어만 수강 · 누르면 국어 피드백으로'), s.grade, nbCourse(s, ac)].filter(Boolean).join(' · ');
+    return `<li><button type="button" data-id="${nbEsc(s.id)}" data-ac="${ac}" onmousedown="event.preventDefault()" onclick="nbAcPick(this.dataset.id, this.dataset.ac)"><b><span class="dot ${ac}"></span>${nbEsc(stuName(s))}</b><small>${nbEsc(sub)}</small>${here ? `<span class="nb-tag ${cls}">${lbl}</span>` : `<span class="nb-tag">${ac === 'eng' ? '영어' : '국어'}</span>`}</button></li>`;
   }).join('') : '<li class="nb-ac-none">그 이름의 아이가 없어요</li>';
   box.hidden = false;
 }
 function nbAcHide() { const box = document.getElementById('nbAc'); if (box) box.hidden = true; }
-function nbAcPick(id) {
+function nbAcPick(id, ac) {
   const inp = document.getElementById('nbQ'); if (inp) { inp.value = ''; inp.blur(); }
-  nbAcHide(); nbPick(id);
+  nbAcHide();
+  if (ac && ac !== _nbAcad) { openNB(ac); showToast(ac === 'eng' ? '영어 피드백으로 바꿨어요' : '국어 피드백으로 바꿨어요'); }
+  nbPick(id);
 }
 function nbAcKey(e) {
   if (e.key === 'Escape') { nbAcHide(); return; }
-  if (e.key === 'Enter') { const b = document.querySelector('#nbAc button'); if (b && !document.getElementById('nbAc').hidden) { e.preventDefault(); nbAcPick(b.dataset.id); } }
+  if (e.key === 'Enter') { const b = document.querySelector('#nbAc button'); if (b && !document.getElementById('nbAc').hidden) { e.preventDefault(); nbAcPick(b.dataset.id, b.dataset.ac); } }
 }
 function nbPick(id) {
   const s = (db.students || []).find(x => String(x.id) === String(id));
