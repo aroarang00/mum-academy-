@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.13">
+<meta name="app-ver" content="2026-12-28.14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1839,6 +1839,20 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 .rp2-word i{display:block;font-style:normal;text-align:right;font-size:13px;color:#8A8F98;margin-top:8px}
 .rp2-foot{margin-top:16px;background:var(--rb);color:var(--rb-ink);font-family:'Nunito',sans-serif;font-weight:900;font-size:15px;text-align:right;padding:8px 16px;letter-spacing:-.02em}
 .p-dash .ph-rep .ph-note-btn{margin-top:12px}
+/* 선생님 리포트 쓰는 창 — 같은 결로 (12-28) */
+#rpOverlay .rp-box{border-radius:10px;border-top-width:0}
+#rpOverlay .rp-box .rp-top{border-top:6px solid var(--folio-indigo);border-radius:10px 10px 0 0}
+#rpOverlay .rp-box.eng .rp-top{border-top-color:var(--mum-yellow)}
+#rpOverlay .rp-bar button{border-radius:8px;border-width:1px}
+#rpOverlay .rp-it{border-radius:8px}
+#rpOverlay .rp-it.sent{background:#fff;border-color:#B9E0C4}
+#rpOverlay .rp-ed .rp2{margin:4px 0 12px;padding-bottom:14px}
+#rpOverlay .rp-ed textarea{border-radius:8px;border-width:1px;font-size:15px;min-height:120px}
+#rpOverlay .rp-ed .acts button{border-radius:8px}
+#rpOverlay .rp-ed .acts button.go{background:#1F2A44}
+#rpOverlay .rp-box.eng .rp-ed .acts button.go{background:#1F2A44;color:#fff}
+#rpOverlay .rp-ed .rp-hint{font-size:12.5px}
+@media(max-width:600px){#rpOverlay .rp-box{border-radius:0}#rpOverlay .rp-box .rp-top{border-radius:0}}
 
 /* ══ 선생님 화면 새 모습 (12-28) — 학부모 화면과 같은 결: 흰 바탕·선·각진 모서리·남색 단추. 과목 색(영어 노랑·국어 남색)은 그대로 ══ */
 body:not(.parent-mode):not(.kiosk-mode){--bg:#F6F6F4;--bd:#E4E4E0;--bdm:#CDCDC8;--sand:#F1F1EE;--sand-bd:#E4E4E0;--t2:#30343B;--t3:#5F6570;--t4:#8A8F98;--t5:#BFC3C9;--sh-sm:none;--sh-md:0 2px 10px rgba(17,24,39,.06);background-image:none}
@@ -11282,9 +11296,9 @@ function pRepList() { return Object.entries(_pRep || {}).filter(([k, r]) => r &&
 const P_EN_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /* 12-28 새 모습: 한 장짜리 보고서 (머리띠 → 인적 사항 표 → 구역마다 색 띠 제목 + 그래프 + 풀이 글 → 총평 → 꼬리띠).
    숫자는 보낼 때 저장해 둔 r.st 그대로라 예전에 보낸 리포트도 같은 모양으로 보인다. 풀이 글은 숫자를 문장으로 옮긴 것뿐 (평가·추측은 안 넣음) */
-function pRepOneHtml(r) {
+function pRepOneHtml(r, stu, opt) {   // stu·opt: 선생님 쓰는 창의 미리 보기 (그 아이 정보로, 총평·꼬리띠 없이)
   const EN = r.acad === 'eng', M = +String(r.ym).slice(5), Y = String(r.ym).slice(0, 4);
-  const st = r.st || {}, s = _pStudent || {};
+  const st = r.st || {}, s = stu || _pStudent || {}, o = opt || {};
   const T = (k, e) => EN ? e : k;
   const bar = t => `<div class="rp2-bar">${t}</div>`;
   const info = [[T('이름', 'Name'), s.name], [T('학년', 'Grade'), s.grade], [T('과정', 'Course'), nbCourse(s, r.acad)], [T('교재', 'Book'), nbBook(s, r.acad), 'wide'],
@@ -11313,8 +11327,8 @@ function pRepOneHtml(r) {
     }
     if ((st.good || []).length) out.push(bar(T('이달에 자주 보인 모습', 'Good Job This Month')) + `<ul class="rp2-good">${st.good.map(g => `<li>${nbEsc(g)}</li>`).join('')}</ul>`);
   }
-  if (String(r.word || '').trim()) out.push(bar(T('선생님 총평', "Teacher's Note")) + `<div class="rp2-word">${nbEsc(r.word)}${r.by ? `<i>${EN ? 'Teacher · ' + nbEsc(r.by) : nbEsc(whoLbl(r.by, 'kor'))}</i>` : ''}</div>`);
-  out.push(`<div class="rp2-foot">mu:m academy</div>`);
+  if (!o.noWord && String(r.word || '').trim()) out.push(bar(T('선생님 총평', "Teacher's Note")) + `<div class="rp2-word">${nbEsc(r.word)}${r.by ? `<i>${EN ? 'Teacher · ' + nbEsc(r.by) : nbEsc(whoLbl(r.by, 'kor'))}</i>` : ''}</div>`);
+  if (!o.noWord) out.push(`<div class="rp2-foot">mu:m academy</div>`);
   return `<div class="rp2 pac-${r.acad}">${out.join('')}</div>`;
 }
 function pRepCardHtml() {
@@ -13750,7 +13764,7 @@ function renderRP() {
     const sid = nbEsc(s.id);
     return `<div class="rp-it${ack ? ' sent' : ''}">
       <button type="button" class="rp-hd" onclick="rpPick('${sid}')"><b>${nbEsc(stuName(s))}</b>${ackChip}<small>${nbEsc(nbCourse(s, _rpAcad) || '')}${s.pvToken ? '' : T(' · 학부모 링크 없음', ' · No parent link')}</small><em class="${sent ? 'on' : ''}">${stTxt}</em></button>
-      ${open ? `<div class="rp-ed">${ackLine}${st.n ? rpStatsHtml(st, 'rp-st', EN) : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
+      ${open ? `<div class="rp-ed">${ackLine}<div class="rp-hint">${T('학부모님께 이렇게 보여요 (숫자는 이 달 피드백에서 자동)', 'This is what parents see (numbers come from this month\'s feedback)')}</div>${pRepOneHtml({ ym: _rpYm, acad: _rpAcad, st: st, word: '', by: (r && r.by) || '', pub: (r && r.pub) || 0 }, s, { noWord: true })}${st.n ? '' : `<div class="rp-hint">${T(`${M}월에 저장한 국어 피드백이 없어요. 숫자 없이 총평만 보낼 수도 있어요.`, `No English feedback saved in ${P_EN_MON[M - 1]}. You can still send a note without numbers.`)}</div>`}
         <div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
         <textarea id="rpWord" maxlength="700"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', EN ? 'en-US' : 'ko-KR').replace('🎤 말로 적기', EN ? '🎤 Dictate' : '🎤 말로 적기')}${EN ? '' : `<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button>`}</div>
