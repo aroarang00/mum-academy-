@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.11">
+<meta name="app-ver" content="2026-12-28.12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1809,13 +1809,18 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 .rp2-info div{display:flex;gap:8px;align-items:baseline;padding:8px 2px;border-bottom:1px solid #EFEFED;min-width:0}
 .rp2-info dt{flex:none;font-size:12.5px;color:#8A8F98;width:54px}
 .rp2-info dd{margin:0;font-size:14.5px;font-weight:700;color:#1A1A1A;overflow-wrap:anywhere}
+.rp2-info div.wide{grid-column:1/-1}
+.rp2-info div.nw dd{white-space:nowrap;overflow-wrap:normal}
 .rp2-bar{background:var(--rb);color:var(--rb-ink);text-align:center;font-size:13.5px;font-weight:800;letter-spacing:.04em;padding:6px 10px;margin:14px 16px 0}
-.rp2-glance{display:flex;align-items:center;gap:14px;padding:12px 16px 4px}
+.rp2-glance{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
+.rp2-glance .ph-dl dd{white-space:nowrap}
+@media(max-width:400px){.rp2-donut{width:92px !important}.rp2-glance .ph-dl dt,.rp2-glance .ph-dl dd{font-size:13.5px !important}.rp2-glance .ph-stars{font-size:13px !important}}
 .rp2-donut{flex:none;width:112px}.rp2-donut svg{display:block;width:100%}
-.rp2-glance .ph-dl{flex:1;grid-template-columns:auto 1fr}
+.rp2-glance .ph-dl{flex:1;min-width:0;grid-template-columns:auto minmax(0,1fr)}
 .rp2-glance .ph-dl dt,.rp2-glance .ph-dl dd{padding:8px 0;font-size:14.5px}
-.rp2-glance .ph-dl dd em{font-style:normal;font-size:12.5px;color:#8A8F98;font-weight:500;margin-left:2px}
-.rp2-glance .ph-stars{font-size:15px;letter-spacing:0}
+.rp2-glance .ph-dl dd em{font-style:normal;font-size:12.5px;color:#8A8F98;font-weight:500;margin-left:6px}
+.rp2-glance .ph-dl dt{white-space:nowrap;padding-right:8px}
+.rp2-glance .ph-stars{font-size:13.5px;letter-spacing:0}
 .rp2-tests{padding:14px 16px 4px}
 .rp2-chart{position:relative;display:flex;justify-content:space-around;gap:10px;height:170px;padding:0 6px 34px 30px}
 .rp2-grid{position:absolute;left:0;right:0;top:0;bottom:34px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
@@ -11282,19 +11287,19 @@ function pRepOneHtml(r) {
   const st = r.st || {}, s = _pStudent || {};
   const T = (k, e) => EN ? e : k;
   const bar = t => `<div class="rp2-bar">${t}</div>`;
-  const info = [[T('이름', 'Name'), s.name], [T('학년', 'Grade'), s.grade], [T('과정', 'Course'), nbCourse(s, r.acad)], [T('교재', 'Book'), nbBook(s, r.acad)],
-    [T('담당', 'Teacher'), r.by ? whoLbl(r.by, r.acad) : ''], [T('작성일', 'Date'), r.pub ? localISO(new Date(r.pub)).replace(/-/g, '.') : '']].filter(x => x[1]);
+  const info = [[T('이름', 'Name'), s.name], [T('학년', 'Grade'), s.grade], [T('과정', 'Course'), nbCourse(s, r.acad)], [T('교재', 'Book'), nbBook(s, r.acad), 'wide'],
+    [T('담당', 'Teacher'), r.by ? whoLbl(r.by, r.acad) : ''], [T('작성일', 'Date'), r.pub ? localISO(new Date(r.pub)).replace(/-/g, '.') : '', 'nw']].filter(x => x[1]);
   const out = [];
   out.push(`<div class="rp2-head"><small>${EN ? 'MU:M ENGLISH' : 'FOLIO 국어논술'}</small><b>${EN ? `${P_EN_MON[M - 1] || ''} Report` : `${M}월 리포트`}</b><i>${EN ? `Monthly Learning Report · ${Y}` : `${Y}년 월말 학습 리포트`}</i></div>`);
-  if (info.length) out.push(`<dl class="rp2-info">${info.map(([k, v]) => `<div><dt>${k}</dt><dd>${nbEsc(v)}</dd></div>`).join('')}</dl>`);
+  if (info.length) out.push(`<dl class="rp2-info">${info.map(([k, v, c]) => `<div class="${c || ''}"><dt>${k}</dt><dd>${nbEsc(v)}</dd></div>`).join('')}</dl>`);
   if (st.n) {
     // 한눈에: 과제 완료 동그라미 + 수업·결석·수업 태도
     const pct = st.hwDays ? Math.round(st.hwDone / st.hwDays * 100) : null, C = 2 * Math.PI * 34;
     const donut = pct == null ? '' : `<div class="rp2-donut"><svg viewBox="0 0 84 84" role="img" aria-label="${pct}%"><circle cx="42" cy="42" r="34" fill="none" stroke="#E6E6E3" stroke-width="11"/><circle cx="42" cy="42" r="34" fill="none" stroke="#3D4F7C" stroke-width="11" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#1A1A1A">${pct}%</text><text x="42" y="54" text-anchor="middle" font-size="8.5" fill="#6B7280">${T('과제 완료', 'Homework')}</text></svg></div>`;
     const rows = [[T('수업', 'Classes'), EN ? st.n : st.n + '회']];
-    if (st.abs) rows.push([T('결석', 'Absent'), (EN ? st.abs : st.abs + '회') + (st.mk ? (EN ? ` (Make-up ${st.mk})` : ` (보강 ${st.mk}회)`) : '')]);
+    if (st.abs) rows.push([T('결석', 'Absent'), (EN ? st.abs : st.abs + '회') + (st.mk ? `<em>${EN ? `Make-up ${st.mk}` : `보강 ${st.mk}회`}</em>` : '')]);
     if (st.hwDays) rows.push([T('과제', 'Homework'), EN ? `${st.hwDone} of ${st.hwDays} done` : `${st.hwDays}번 중 ${st.hwDone}번 완료`]);
-    if (st.att) rows.push([T('수업 태도', 'Class Attitude'), `${pStarsTxt(st.att)} <em>${st.att} / 5</em>`]);
+    if (st.att) rows.push([T('수업 태도', 'Attitude'), `${pStarsTxt(st.att)} <em>${st.att}</em>`]);
     out.push(bar(T('이번 달 한눈에', 'This Month at a Glance')) + `<div class="rp2-glance">${donut}<dl class="ph-dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`);
     // 테스트: 막대 그래프 + 숫자를 옮긴 풀이
     const tests = (st.tests || []).map(t => { let nm = t.name; if (EN) { try { nm = t.name === '테스트' ? 'Test' : enLab(t.name); } catch (e) {} } return { ...t, nm }; });
