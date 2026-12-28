@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.4">
+<meta name="app-ver" content="2026-12-28.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1842,6 +1842,28 @@ body:not(.parent-mode):not(.kiosk-mode) .att-scope button.on{background:#1F2A44}
 body:not(.parent-mode):not(.kiosk-mode) .acb{border-radius:8px}
 body:not(.parent-mode):not(.kiosk-mode) .att-date-inp{border-radius:8px;border-width:1px;border-color:#E4E4E0}
 body:not(.parent-mode):not(.kiosk-mode) .sb-acad{border-radius:10px;box-shadow:none;background:#fff;border:1px solid #E4E4E0}
+/* 화면을 밀 때 위쪽 띠가 따라 움직이던 것(12-28): 끝에서 더 밀리는 튕김을 끄고, 화면 밖에 숨겨 둔 메시지 창이 옆으로 밀리는 틈을 만들지 않게 */
+html{overscroll-behavior:none;overflow-x:clip}
+body{overscroll-behavior:none}
+.msg-alert-popup:not(.show){box-shadow:none;visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+/* 피드백 쓰는 칸 안쪽 (12-28): 폰에서는 바깥 상자 없이, 안쪽 부품도 각지게 */
+body:not(.parent-mode):not(.kiosk-mode) .nb-info{border-radius:8px;background:#fff}
+body:not(.parent-mode):not(.kiosk-mode) .nb-editpill{border-radius:6px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-mback{border-radius:8px;background:#fff}
+body:not(.parent-mode):not(.kiosk-mode) .nb-phr button{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-add{border-radius:8px;border-width:1px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-picker{border-radius:8px;background:#fff}
+body:not(.parent-mode):not(.kiosk-mode) .nb-tag{border-radius:4px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-field{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) .nb-scoreguide{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) #nb textarea,body:not(.parent-mode):not(.kiosk-mode) #nb select,body:not(.parent-mode):not(.kiosk-mode) #nb .nb-inp{border-radius:8px}
+body:not(.parent-mode):not(.kiosk-mode) #nb .nb-editor [style*="border-radius:999px"],body:not(.parent-mode):not(.kiosk-mode) #nb .nb-editor [style*="border-radius:14px"],body:not(.parent-mode):not(.kiosk-mode) #nb .nb-editor [style*="border-radius:12px"]{border-radius:8px !important}
+@media(max-width:980px){
+  body:not(.parent-mode):not(.kiosk-mode) #nb.nb-has .nb-editor.nb-card,body:not(.parent-mode):not(.kiosk-mode) #nb.nb-has .nb-card.nb-editor{border:0;border-radius:0;background:none;padding:0;box-shadow:none}
+  body:not(.parent-mode):not(.kiosk-mode) #nb.nb-has{background:#fff}
+  body:not(.parent-mode):not(.kiosk-mode):has(#nb.active.nb-has){--bg:#fff}
+  body:not(.parent-mode):not(.kiosk-mode) #nb.nb-has .nb-mbar{border-bottom-width:2px}
+}
 
 .p-fb-empty{font-size:14.5px;color:var(--t4);padding:6px 0}
 .p-fb-lines{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
