@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.12">
+<meta name="app-ver" content="2026-12-28.13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -11336,10 +11336,18 @@ function pAckRep(k) {
   const el = document.getElementById('pRepCard'); if (el) el.innerHTML = pRepCardHtml();
   _fdb.ref('pv/' + _pToken + '/ack/r_' + k).set(t).then(() => showToast(/_eng$/.test(k) ? "Checked. You can find it again in 'Monthly Reports'." : "확인했어요. '월말 리포트 모아보기'에서 다시 볼 수 있어요", 3500)).catch(e => showToast('확인 표시를 못 했어요. 잠시 뒤 다시 눌러 주세요'));
 }
+/* 모아보기도 과목 따로 (12-28) — 받은 리포트가 두 과목 다 있을 때만 [영어][국어] 탭. 고른 과목은 지난 피드백·성장 기록과 같이 씀 */
+function pRepAcad(a) { _pAcadSel = a; pRenderReports(); }
 function pRenderReports() {
   const box = document.getElementById('pReviewBody'); if (!box) return;
-  const list = pRepList();
-  box.innerHTML = pSubHead(list.length && list.every(r => r.acad === 'eng') ? 'Monthly Reports' : '월말 리포트') + (list.length
+  const all = pRepList();
+  const acads = ['eng', 'kor'].filter(a => all.some(r => r.acad === a));
+  if (!acads.includes(_pAcadSel)) _pAcadSel = acads[0] || _pAcadSel;
+  const ac = _pAcadSel;
+  const list = acads.length > 1 ? all.filter(r => r.acad === ac) : all;
+  const EN = list.length ? list.every(r => r.acad === 'eng') : ac === 'eng';
+  const seg = acads.length > 1 ? `<div class="ph-seg ph-subseg">${acads.map(a => `<button class="${a === ac ? 'on' : ''}" data-a="${a}" onclick="pRepAcad('${a}')">${a === 'eng' ? (ac === 'eng' ? 'English' : '영어') : '국어'}</button>`).join('')}</div>` : '';
+  box.innerHTML = pSubHead(EN && all.length ? 'Monthly Reports' : '월말 리포트') + seg + (list.length
     ? list.map(r => `<div class="ph-card ph-rep">${pRepOneHtml(r)}</div>`).join('')
     : `<div class="ph-card"><div class="ph-empty big">아직 받은 월말 리포트가 없어요</div></div>`);
 }
