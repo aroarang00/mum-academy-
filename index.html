@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.8">
+<meta name="app-ver" content="2026-12-28.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -12459,6 +12459,7 @@ function applyRoleUI() {
 }
 function enterAdminView() {
   _isAdmin = true;
+  document.body.classList.remove('parent-mode');   // 학부모 화면에서 돌아올 때 바탕 묶음(스크롤 잠금)을 꼭 푼다
   setTimeout(applyRoleUI, 0);
   hideLoginPin();
   document.getElementById('loginScreen').style.display = 'none';
