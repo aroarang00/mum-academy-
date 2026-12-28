@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.17">
+<meta name="app-ver" content="2026-12-28.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1872,9 +1872,9 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 #rpOverlay .rp-ed{padding:0 16px 18px}
 #rpOverlay .rp-ed textarea{min-height:260px;font-size:16px;line-height:1.75}
 @media(min-width:900px){
-  #rpOverlay .rp-cols{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:28px;align-items:start}
+  #rpOverlay .rp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
   #rpOverlay .rp-write{position:sticky;top:0}
-  #rpOverlay .rp-ed textarea{min-height:340px}
+  #rpOverlay .rp-ed textarea{min-height:min(60vh,620px)}
 }
 /* 이름 목록은 옆으로, 고른 아이는 오른쪽에 크게 (12-28) */
 #rpOverlay .rp-split>*{max-width:none;margin:0}
@@ -1891,7 +1891,7 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
   #rpOverlay .rp-split{display:grid;grid-template-columns:280px minmax(0,1fr);padding:0;overflow:hidden;min-height:0}
   #rpOverlay .rp-list{overflow-y:auto;padding:14px 12px 40px 20px;border-right:1px solid var(--bd);overscroll-behavior:contain}
   #rpOverlay .rp-pane{overflow-y:auto;padding:18px 28px 60px;overscroll-behavior:contain}
-  #rpOverlay .rp-pane>*{max-width:1100px}
+  #rpOverlay .rp-pane>*{max-width:none}
   #rpOverlay .rp-back{display:none}
 }
 @media(max-width:899px){
