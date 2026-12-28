@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-25.1">
+<meta name="app-ver" content="2026-12-28.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -11260,14 +11260,21 @@ function pRenderGrowth(s) {
     ? `<div class="ph-card"><h3>최근 테스트 <small>누르면 흐름을 볼 수 있어요</small></h3><div class="ph-tgrid">${cards}</div></div>${bars}`
     : `<div class="ph-card"><div class="ph-empty big">아직 ${acads.length > 1 ? acName + ' ' : ''}테스트 기록이 없어요</div></div>`) + cal;
 }
+function pHistAcad(a) { _pAcadSel = a; pRenderHistory(_pStudent); }
 function pRenderHistory(s) {
   const box = document.getElementById('pReviewBody'); if (!box) return;
-  const all = nbHistEntries({ sid: s.id }).map(e => { const { h, r } = pDayParts(e.date, s.id, e.acad); return { ...r, date: e.date, acad: e.acad, stars: +h.stars || 0 }; });
+  const every = nbHistEntries({ sid: s.id }).map(e => { const { h, r } = pDayParts(e.date, s.id, e.acad); return { ...r, date: e.date, acad: e.acad, stars: +h.stars || 0 }; });
+  // 12-28 사용자: 국어·영어 피드백이 한꺼번에 섞여 나온다 → 과목을 나눠 한 과목씩 (성장 기록과 같은 [영어][국어] 단추, 고른 과목도 같이 쓴다)
+  //   과목은 기록이 있는 것 기준 — 그만둔 과목의 지난 피드백도 볼 수 있게
+  const acads = ['eng', 'kor'].filter(a => every.some(r => r.acad === a));
+  const ac = acads.includes(_pAcadSel) ? _pAcadSel : acads[0], isEng = ac === 'eng';
+  const acSeg = acads.length > 1 ? `<div class="ph-seg">${acads.map(a => `<button class="${a === ac ? 'on' : ''}" onclick="pHistAcad('${a}')">${a === 'eng' ? '영어' : '국어'}</button>`).join('')}</div>` : '';
+  const all = every.filter(r => r.acad === ac);
   const months = [...new Set(all.map(r => r.date.slice(0, 7)))].sort().reverse();
-  window._pRvState = { reviews: all, sid: s.id };
+  window._pRvState = { reviews: all, sid: s.id, acad: ac };
   const selM = months[0] || todayISO().slice(0, 7);
-  box.innerHTML = pSubHead('지난 피드백') + (all.length
-    ? `<div class="p-rv-month-row">${months.map(m => `<button class="p-rv-month-chip${m === selM ? ' on' : ''}" onclick="filterPRvMonth('${m}',this)">${+m.slice(5)}월</button>`).join('')}</div><div id="pRvCardList"></div>`
+  box.innerHTML = pSubHead('지난 피드백') + acSeg + (all.length
+    ? `<div class="p-rv-month-row">${months.map(m => `<button class="p-rv-month-chip${m === selM ? ' on' : ''}" onclick="filterPRvMonth('${m}',this)">${isEng ? EN_MON[+m.slice(5) - 1] : +m.slice(5) + '월'}</button>`).join('')}</div><div id="pRvCardList"></div>`
     : `<div class="ph-card"><div class="ph-empty big">아직 저장된 피드백이 없어요</div></div>`);
   if (all.length) renderPRvCardList(selM);
 }
@@ -11562,7 +11569,7 @@ function renderPRvCardList(month) {
   const list = st.reviews.filter(r => r.date.startsWith(month));
   box.innerHTML = list.length
     ? list.map(r => buildPRvCard(r, st.sid)).join('')
-    : '<div class="p-empty">이 달에 저장된 수업 피드백이 없어요.</div>';
+    : `<div class="p-empty">${st.acad === 'eng' ? 'No class feedback saved for this month.' : '이 달에 저장된 수업 피드백이 없어요.'}</div>`;
 }
 
 /* 월별 필터 칩 선택 */
