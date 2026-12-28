@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.5">
+<meta name="app-ver" content="2026-12-28.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1855,6 +1855,16 @@ body:not(.parent-mode):not(.kiosk-mode) .nb-add{border-radius:8px;border-width:1
 body:not(.parent-mode):not(.kiosk-mode) .nb-picker{border-radius:8px;background:#fff}
 body:not(.parent-mode):not(.kiosk-mode) .nb-tag{border-radius:4px}
 body:not(.parent-mode):not(.kiosk-mode) .nb-field{border-radius:8px}
+.nb-ac{position:relative}
+.nb-ac .nb-inp{width:100%}
+.nb-ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:95;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #CDCDC8;border-radius:8px;box-shadow:0 8px 24px rgba(17,24,39,.12);max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.nb-ac-list[hidden]{display:none}
+.nb-ac-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:9px 10px;border-radius:6px;min-height:48px;font:inherit;cursor:pointer;color:var(--t1)}
+.nb-ac-list button:hover,.nb-ac-list li:first-child button{background:#F4F4F2}
+.nb-ac-list b{font-size:15px;font-weight:700}
+.nb-ac-list small{grid-column:1;font-size:12.5px;color:var(--t4)}
+.nb-ac-list .nb-tag{grid-row:1/3;grid-column:2}
+.nb-ac-none{padding:12px;font-size:14px;color:var(--t4)}
 body:not(.parent-mode):not(.kiosk-mode) .nb-scoreguide{border-radius:8px}
 body:not(.parent-mode):not(.kiosk-mode) #nb textarea,body:not(.parent-mode):not(.kiosk-mode) #nb select,body:not(.parent-mode):not(.kiosk-mode) #nb .nb-inp{border-radius:8px}
 body:not(.parent-mode):not(.kiosk-mode) #nb .nb-editor [style*="border-radius:999px"],body:not(.parent-mode):not(.kiosk-mode) #nb .nb-editor [style*="border-radius:14px"],body:not(.parent-mode):not(.kiosk-mode) #nb .nb-editor [style*="border-radius:12px"]{border-radius:8px !important}
@@ -4104,7 +4114,7 @@ textarea.nb-field{resize:vertical;min-height:84px;line-height:1.6}
         </div>
         <div class="nb-main">
           <aside class="nb-card nb-list" aria-label="아이 목록">
-            <input id="nbQ" type="search" class="nb-inp" placeholder="이름 찾기 (전체 학생에서)" oninput="nbRenderList()">
+            <div class="nb-ac"><input id="nbQ" type="search" class="nb-inp" placeholder="이름 찾기 (전체 학생에서)" autocomplete="off" oninput="nbRenderList();nbAcShow()" onfocus="nbAcShow()" onblur="setTimeout(nbAcHide,200)" onkeydown="nbAcKey(event)"><ul id="nbAc" class="nb-ac-list" hidden></ul></div>
             <div class="nb-filters" role="group" aria-label="보기">
               <button class="nb-chip" data-f="today" aria-pressed="true" onclick="nbSetFilter('today')">오늘 수업</button>
               <button class="nb-chip" data-f="todo" aria-pressed="false" onclick="nbSetFilter('todo')">아직 안 함</button>
@@ -9048,7 +9058,7 @@ function nbRenderList() {
   { const b = document.getElementById('nbDayBar'); if (b) b.innerHTML = dayBarHtml(_nbDate); }
   const todayAll = all.filter(s => why[s.id]);
   let list;
-  if (q) list = all.filter(s => (s.name || '').includes(q));            // 검색은 언제나 전체 학생에서 (보강 찾기)
+  if (q) list = all.filter(s => nbAcMatch(s.name, q));            // 검색은 언제나 전체 학생에서 (보강 찾기)
   else if (_nbFilter === 'today') list = todayAll;
   else if (_nbFilter === 'todo') list = todayAll.filter(s => !nbSaved(s.id, _nbAcad));
   else list = all;
@@ -9144,6 +9154,36 @@ function nbNoticeAckFill() {
     const t = sn.val();
     el.innerHTML = t ? `<b style="color:#3E7B4F">✓ 학부모 확인함 · ${nbEsc(snTime(t))}</b>` : '아직 학부모 확인 전';
   }).catch(() => {});
+}
+/* 이름 찾기 자동완성 (12-28) — 칸을 누르면 바로 아래에 명단이 뜬다. 오늘 수업이 없는 아이(보강 등)를 찾을 때 쓰라고,
+   아무것도 안 적었을 땐 오늘 목록에 없는 아이부터 가나다순. 글자를 적으면 이름·초성(ㄱㅎㄴ)으로 좁힌다 */
+function nbAcMatch(name, q) {
+  name = String(name || ''); if (!q) return true;
+  if (name.includes(q)) return true;
+  if (/^[ㄱ-ㅎ]+$/.test(q) && typeof getChosung === 'function') return [...name].map(c => getChosung(c) || c).join('').includes(q);
+  return false;
+}
+function nbAcShow() {
+  const box = document.getElementById('nbAc'), inp = document.getElementById('nbQ'); if (!box || !inp) return;
+  const q = inp.value.trim();
+  const useSched = nbUsesSchedule();
+  const rows = nbStudentsOf(_nbAcad).filter(s => nbAcMatch(s.name, q)).map(s => ({ s, today: useSched ? !!nbTodayWhy(s) : true }));
+  rows.sort((a, b) => (q || !useSched ? 0 : (a.today ? 1 : 0) - (b.today ? 1 : 0)) || String(a.s.name || '').localeCompare(String(b.s.name || ''), 'ko'));
+  box.innerHTML = rows.length ? rows.slice(0, 60).map(({ s, today }) => {
+    const [cls, lbl] = nbStatus(s.id, _nbAcad);
+    const sub = [useSched && !today ? '오늘 수업 아님' : (useSched ? '오늘 수업' : ''), s.grade, nbCourse(s, _nbAcad)].filter(Boolean).join(' · ');
+    return `<li><button type="button" data-id="${nbEsc(s.id)}" onmousedown="event.preventDefault()" onclick="nbAcPick(this.dataset.id)"><b>${nbEsc(stuName(s))}</b><small>${nbEsc(sub)}</small><span class="nb-tag ${cls}">${lbl}</span></button></li>`;
+  }).join('') : '<li class="nb-ac-none">그 이름의 아이가 없어요</li>';
+  box.hidden = false;
+}
+function nbAcHide() { const box = document.getElementById('nbAc'); if (box) box.hidden = true; }
+function nbAcPick(id) {
+  const inp = document.getElementById('nbQ'); if (inp) { inp.value = ''; inp.blur(); }
+  nbAcHide(); nbPick(id);
+}
+function nbAcKey(e) {
+  if (e.key === 'Escape') { nbAcHide(); return; }
+  if (e.key === 'Enter') { const b = document.querySelector('#nbAc button'); if (b && !document.getElementById('nbAc').hidden) { e.preventDefault(); nbAcPick(b.dataset.id); } }
 }
 function nbPick(id) {
   const s = (db.students || []).find(x => String(x.id) === String(id));
