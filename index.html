@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.9">
+<meta name="app-ver" content="2026-12-28.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -11317,7 +11317,7 @@ function pShowSub() {
   const d = document.getElementById('pDash'); if (d) d.scrollTop = 0;
 }
 let _pHistSeenBefore = '';   // '지난 피드백'을 열기 전에 마지막으로 본 날 — 그 뒤 피드백 카드에 빨간 점
-function pOpen(sub) { if (sub === 'history') _pHistSeenBefore = pSeenGet().history || ''; _pSub = sub; if (sub === 'growth' || sub === 'history') pSeenSet(sub); pRenderSub(); pShowSub(); }
+function pOpen(sub) { if (sub === 'history') _pHistSeenBefore = pSeenGet().history || ''; _pSub = sub; if (sub === 'growth' || sub === 'history') pSeenSet(sub); pRenderSub(); pShowSub(); try { if (!(history.state && history.state.psub)) history.pushState({ psub: 1 }, ''); } catch(e) {} }
 /* 성장 기록·지난 피드백 타일 — 최근 기록 미리보기 + 새 기록 점 (본 날짜는 아이별 localStorage) */
 const P_SEEN_KEY = sid => 'muem_ptile_seen_' + sid;
 function pSeenGet() { try { return JSON.parse(localStorage.getItem(P_SEEN_KEY(_pStudent && _pStudent.id)) || '{}'); } catch(e) { return {}; } }
@@ -11366,7 +11366,11 @@ function pTilesHtml(s) {
   return `<button class="ph-tile grow" onclick="pOpen('growth')"><span class="ph-th"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>성장 기록${go}</span>${dot('growth', d.testDate)}${g}</button>
     <button class="ph-tile hist" onclick="pOpen('history')"><span class="ph-th"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>지난 피드백${go}</span>${dot('history', d.fbDate)}${h}</button>`;
 }
-function pBack() { _pSub = null; pShowSub(); const el = document.getElementById('pTiles'); if (el && _pStudent) el.innerHTML = pTilesHtml(_pStudent); }
+/* 안쪽 화면(성장 기록·지난 피드백 등)에서 첫 화면으로 — 폰의 뒤로 가기 단추로도 돌아오게 기록을 한 칸 쌓아 둔다 (12-28).
+   전에는 갤럭시 뒤로 가기를 누르면 학부모 링크 자체에서 나가 버렸음 */
+function pCloseSub() { _pSub = null; pShowSub(); const el = document.getElementById('pTiles'); if (el && _pStudent) el.innerHTML = pTilesHtml(_pStudent); }
+function pBack() { if (_pSub && history.state && history.state.psub) { try { history.back(); return; } catch(e) {} } pCloseSub(); }
+window.addEventListener('popstate', () => { if (_pSub && !(history.state && history.state.psub)) pCloseSub(); });
 function pRenderSub() {
   if (!_pStudent) return;
   if (_pSub === 'growth') pRenderGrowth(_pStudent);
@@ -11374,7 +11378,7 @@ function pRenderSub() {
   else if (_pSub === 'guide') pRenderGuide(_pStudent);
   else if (_pSub === 'report') pRenderReports();
 }
-const pSubHead = t => `<div class="ph-subhead"><button onclick="pBack()" aria-label="오늘로 돌아가기">‹ 오늘</button><h2>${t}</h2></div>`;
+const pSubHead = t => `<div class="ph-subhead"><button onclick="pBack()" aria-label="첫 화면으로 돌아가기">‹ 첫 화면</button><h2>${t}</h2></div>`;
 function pPct(v) { const x = nbParseScore(v); return x && x.total ? Math.round(x.score / x.total * 100) : null; }
 function pShowVal(v) { v = String(v).trim(); return /^\d+(\.\d+)?$/.test(v) ? v + '점' : v; }
 /* 테스트별 기록 모으기 (오래된 날 → 최근) */
