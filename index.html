@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-28.14">
+<meta name="app-ver" content="2026-12-28.15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -1834,6 +1834,11 @@ body.parent-mode .topbar{position:fixed;top:0;left:0;right:0}
 .rp2-say{margin:8px 0 0;font-size:14.5px;line-height:1.7;color:#222}
 .rp2-say b{display:block;font-size:12.5px;color:#3D4F7C;letter-spacing:.03em;margin-bottom:2px}
 .rp2-say small{display:block;font-size:12px;color:#9AA0A8;margin-top:4px}
+.rp2-learn{padding:12px 16px 0;display:grid;gap:12px}
+.rp2-learn b{display:block;font-size:13px;color:#3D4F7C;letter-spacing:.02em}
+.rp2-learn b em{font-style:normal;font-weight:600;color:#8A8F98;margin-left:4px}
+.rp2-learn ul{margin:4px 0 0;padding-left:18px;font-size:15px;line-height:1.75;color:#222}
+.rp2-learn li small{font-size:12px;color:#9AA0A8;margin-left:8px;white-space:nowrap}
 .rp2-good{margin:0;padding:12px 16px 2px 34px;font-size:15px;line-height:1.8;color:#222}
 .rp2-word{padding:12px 16px 4px;font-size:15.5px;line-height:1.8;color:#1A1A1A;white-space:pre-wrap;overflow-wrap:anywhere}
 .rp2-word i{display:block;font-style:normal;text-align:right;font-size:13px;color:#8A8F98;margin-top:8px}
@@ -11315,6 +11320,14 @@ function pRepOneHtml(r, stu, opt) {   // stu·opt: 선생님 쓰는 창의 미�
     if (st.hwDays) rows.push([T('과제', 'Homework'), EN ? `${st.hwDone} of ${st.hwDays} done` : `${st.hwDays}번 중 ${st.hwDone}번 완료`]);
     if (st.att) rows.push([T('수업 태도', 'Attitude'), `${pStarsTxt(st.att)} <em>${st.att}</em>`]);
     out.push(bar(T('이번 달 한눈에', 'This Month at a Glance')) + `<div class="rp2-glance">${donut}<dl class="ph-dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`);
+    // 이번 달 학습 내용: 읽은 책·글쓰기 (선생님이 피드백에 적은 그대로)
+    if ((st.reads || []).length || (st.writes || []).length) {
+      const md = d => { const [m, dd] = String(d).split('-'); return EN ? `${+m}/${+dd}` : `${+m}월 ${+dd}일`; };
+      out.push(bar(T('이번 달 학습 내용', "This Month's Learning")) + `<div class="rp2-learn">`
+        + ((st.reads || []).length ? `<div><b>${T('읽은 책', 'Books Read')} <em>${EN ? st.reads.length : st.reads.length + '권'}</em></b><ul>${st.reads.map(x => `<li>${nbEsc(x)}</li>`).join('')}</ul></div>` : '')
+        + ((st.writes || []).length ? `<div><b>${T('글쓰기', 'Writing')} <em>${EN ? st.writes.length : st.writes.length + '회'}</em></b><ul>${st.writes.map(x => `<li>${x.t ? nbEsc(x.t) : T('글쓰기 수업', 'Writing class')}<small>${md(x.d)}</small></li>`).join('')}</ul></div>` : '')
+        + `</div>`);
+    }
     // 테스트: 막대 그래프 + 숫자를 옮긴 풀이
     const tests = (st.tests || []).map(t => { let nm = t.name; if (EN) { try { nm = t.name === '테스트' ? 'Test' : enLab(t.name); } catch (e) {} } return { ...t, nm }; });
     if (tests.length) {
@@ -13687,13 +13700,15 @@ function rpGet(ym, sid, acad) { return (((_reports || {})[ym] || {})[sid] || {})
 /* 그 달 숫자 모으기 */
 function rpStats(s, ym, acad) {
   const dates = [...new Set([...Object.keys(rvDB || {}), ...Object.keys(hwDB || {})])].filter(d => d.startsWith(ym)).sort();
-  let n = 0, attSum = 0, attN = 0, hwDays = 0, hwDone = 0; const goodC = {}, tests = {};
+  let n = 0, attSum = 0, attN = 0, hwDays = 0, hwDone = 0; const goodC = {}, tests = {}, reads = [], writes = [];   // reads·writes: 국어 피드백에 적은 읽은 책·글쓰기 (12-28)
   dates.forEach(date => {
     if (!nbAt(date, acad, () => nbSaved(s.id, acad))) return;
     n++;
     const { h, r } = pDayParts(date, s.id, acad);
     if (h.att && +h.stars > 0) { attSum += +h.stars; attN++; }
     if (h.level) { hwDays++; if (h.level === 'high') hwDone++; }
+    { const rd = String(r.read || '').trim(); if (rd && !reads.includes(rd)) reads.push(rd.slice(0, 60)); }
+    if (h.tasks && h.tasks.write === 'y') writes.push({ d: date.slice(5), t: String(h.writeText || '').trim().slice(0, 80) });
     (r.good || []).forEach(g => { g = String(g || '').trim(); if (g) goodC[g] = (goodC[g] || 0) + 1; });
     const add = (k, name, v) => { const p = pPct(v); if (p == null) return; (tests[k] = tests[k] || { name, pts: [] }).pts.push(p); };
     if (r.tests) Object.keys(r.tests).forEach(k => { if (k === 'cuN') return; const v = String(r.tests[k] || '').trim(); if (v) { let nm = k; try { nm = nbAt(date, acad, () => nbTypeOf('test', k)[1]) || k; } catch (e) {} add(k, nm, v); } });
@@ -13704,7 +13719,8 @@ function rpStats(s, ym, acad) {
     if (mine) { abs++; if (x.rec.mk && x.rec.mk.d) mk++; } }); } catch (e) {}
   return { n, abs, mk, hwDays, hwDone, att: attN ? Math.round(attSum / attN * 10) / 10 : 0,
     tests: Object.values(tests).filter(t => t.pts.length).slice(0, 3).map(t => ({ name: String(t.name).slice(0, 30), n: t.pts.length, avg: Math.round(t.pts.reduce((a, b) => a + b, 0) / t.pts.length), first: t.pts[0], last: t.pts[t.pts.length - 1] })),
-    good: Object.entries(goodC).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0].slice(0, 60)) };
+    good: Object.entries(goodC).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0].slice(0, 60)),
+    ...(reads.length ? { reads: reads.slice(0, 15) } : {}), ...(writes.length ? { writes: writes.slice(0, 15) } : {}) };
 }
 /* 숫자 칸 — 선생님 창과 학부모 카드가 같은 모양을 씀 (cls: 'rp-st' | 'ph-rep-st') */
 function rpStatsHtml(st, cls, EN) {   // EN: 학부모 화면의 영어 리포트는 영어로 (영어 과목은 한국말을 되도록 안 씀)
