@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-29.1">
+<meta name="app-ver" content="2026-12-29.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -3215,6 +3215,18 @@ tr.sched-off .sEndTd{opacity:.35}
 .rp-st div span{display:block;font-size:11.5px;color:var(--t4);font-weight:600}
 .rp-st div.wide{grid-column:1/-1}
 .rp-hint{font-size:12px;color:var(--t4);margin:6px 0 4px}
+.rp-notes{margin:0 0 12px;border:1px solid #E1E5EC;border-radius:6px;background:#fff}
+.rp-notes summary{padding:9px 12px;font-size:13px;font-weight:700;color:#2B3552;cursor:pointer}
+.rp-notes summary small{font-weight:400;color:#8A93A6;margin-left:6px}
+.rp-note{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;padding:8px 12px;border:0;border-top:1px solid #EEF0F4;background:none;font:inherit;font-size:13.5px;line-height:1.5;color:#2B3552;cursor:pointer}
+.rp-note small{flex:none;width:38px;color:#8A93A6;font-size:12px}
+.rp-note span{flex:1;min-width:0}
+.rp-note em{flex:none;font-style:normal;font-size:12px;color:#8A93A6}
+.rp-note:hover{background:#F6F7FA}
+.rp-note.used{color:#A9B0BF}
+.rp-note.used span::after{content:' ✓';color:#137A3B}
+.rp-notes-h{padding:8px 12px 4px;border-top:1px solid #EEF0F4;font-size:12px;color:#8A93A6}
+.rp-notes-all{margin:8px 12px 10px}
 .ph-rep{background:#FFF8EC !important;border:2px solid #F0C987}
 .ph-rep h3{margin-bottom:8px}
 .ph-rep-one+.ph-rep-one{margin-top:14px;padding-top:14px;border-top:1px dashed #F0C987}
@@ -13800,6 +13812,44 @@ function closeRP() {
   document.getElementById('rpOverlay')?.remove();
 }
 function rpMove(n) { const d = new Date(_rpYm + '-01T00:00:00'); d.setMonth(d.getMonth() + n); const v = localISO(d).slice(0, 7); if (v > todayISO().slice(0, 7)) { showToast('다음 달 리포트는 아직 쓸 수 없어요'); return; } _rpYm = v; _rpOpen = null; renderRP(); }
+/* ── 이달에 쓴 코멘트 모아 보기 (12-29) ──
+   원장님: "총평 말을 만들어 내기가 너무 어렵다 · 선생님 코멘트 모아서 정리해 주면 안 되나"
+   → 한 달 피드백의 코멘트를 문장으로 나눠 겹치는 것은 하나로(×횟수) 모으고, 누르면 총평 칸에 들어감. AI 없음 */
+function rpMonthNotes(s, ym, acad) {
+  const dates = [...new Set([...Object.keys(rvDB || {}), ...Object.keys(hwDB || {})])].filter(d => d.startsWith(ym)).sort();
+  const map = new Map(), homeC = {};
+  dates.forEach(date => {
+    if (!nbAt(date, acad, () => nbSaved(s.id, acad))) return;
+    const { r } = pDayParts(date, s.id, acad);
+    String(r.comment || '').replace(/([.!?])\s+/g, '$1\n').split('\n').forEach(t => {
+      t = t.replace(/^[·\-\s]+/, '').trim(); if (t.length < 4) return;
+      const k = t.replace(/[^0-9A-Za-z가-힣]/g, ''); if (k.length < 3) return;
+      const o = map.get(k); if (o) o.n++; else map.set(k, { t: t.slice(0, 200), n: 1, d: +date.slice(5, 7) + '/' + +date.slice(8, 10) });
+    });
+    (r.home || []).forEach(g => { g = String(g || '').trim(); if (g) homeC[g] = (homeC[g] || 0) + 1; });
+  });
+  return { list: [...map.values()], home: Object.entries(homeC).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => ({ t: x[0].slice(0, 80), n: x[1] })) };
+}
+function rpNotesHtml(s, sid) {
+  let nt; try { nt = rpMonthNotes(s, _rpYm, _rpAcad); } catch (e) { return ''; }
+  if (!nt.list.length && !nt.home.length) return '';
+  const row = (x, d) => `<button type="button" class="rp-note"${d ? '' : ' data-home'} data-t="${nbEsc(x.t)}" onclick="rpNoteAdd(this)">${d ? `<small>${x.d}</small>` : ''}<span>${nbEsc(x.t)}</span>${x.n > 1 ? `<em>×${x.n}</em>` : ''}</button>`;
+  return `<details class="rp-notes" open><summary>이달에 쓴 코멘트 ${nt.list.length}개 <small>누르면 총평에 들어가요</small></summary>
+    ${nt.list.map(x => row(x, 1)).join('')}${nt.home.length ? `<div class="rp-notes-h">가정에서 챙길 것으로 고른 말</div>${nt.home.map(x => row(x)).join('')}` : ''}
+    ${nt.list.length > 1 ? `<button type="button" class="tx-btn rp-notes-all" onclick="rpNoteAll(this)">코멘트 모두 넣기</button>` : ''}</details>`;
+}
+function rpNoteAdd(btn, quiet) {
+  const ta = document.getElementById('rpWord'), t = btn.dataset.t; if (!ta || ta.readOnly || !t) return false;
+  const cur = ta.value.trim();
+  if (cur.includes(t)) { if (!quiet) showToast('이미 총평에 들어 있어요'); btn.classList.add('used'); return false; }
+  const max = +ta.maxLength > 0 ? +ta.maxLength : 99999;
+  if ((cur ? cur.length + 1 : 0) + t.length > max) { if (!quiet) showToast('총평 칸이 가득 찼어요'); return false; }
+  txtPut(ta, cur ? cur + ' ' + t : t); btn.classList.add('used'); return true;
+}
+function rpNoteAll(btn) {
+  let n = 0; btn.closest('.rp-notes').querySelectorAll('.rp-note').forEach(b => { if (!b.hasAttribute('data-home') && rpNoteAdd(b, true)) n++; });
+  showToast(n ? `코멘트 ${n}개를 넣었어요 · 읽어 보고 다듬어 주세요` : '더 넣을 코멘트가 없어요', 3000);
+}
 function rpPick(sid) { if (rpDirty() && !confirm('쓰던 총평이 저장되지 않았어요. 다른 아이로 넘어갈까요?')) return; _rpOpen = String(_rpOpen) === String(sid) ? null : sid; renderRP(); }
 function renderRP() {
   const box = document.getElementById('rpBox'); if (!box) return;
@@ -13830,6 +13880,7 @@ function renderRP() {
         <textarea id="rpReads" class="rp-reads" rows="${Math.min(10, Math.max(3, (st.reads || []).length + 1))}"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc(readsTxt)}" data-auto="${nbEsc((st0.reads || []).join('\n'))}" oninput="rpReadsLive('${sid}')">${nbEsc(readsTxt)}</textarea>` : ''}<div class="rp-hint">${T('선생님 총평 (학부모님께 그대로 보여요)', "Teacher's note (shown to parents as written)")}</div>
         <textarea id="rpWord" maxlength="700"${rpCanEdit(r) ? '' : ' readonly'} data-orig="${nbEsc((r && r.word) || '')}" placeholder="${T('한 달 동안 달라진 점, 다음 달에 함께 챙길 것을 적어 주세요.', 'What improved this month, and what to work on next month. (Parents read this — Korean is fine.)')}">${nbEsc((r && r.word) || '')}</textarea>
         <div class="tx-tools">${st.n ? `<button type="button" class="tx-btn" onclick="rpDraft('${sid}')">${T('숫자로 초안 만들기', 'Draft from numbers')}</button>` : ''}${micBtn('#rpWord', 'ko-KR')}<button type="button" class="tx-btn" onclick="spellRun('#rpWord')">맞춤법 손보기</button></div>
+        ${rpCanEdit(r) ? rpNotesHtml(s, sid) : ''}
         ${r && r.by ? `<div class="rp-hint">${T('쓴 선생님', 'Written by')}: ${nbEsc(r.by)}${rpCanEdit(r) ? '' : T(' · 쓴 선생님과 원장님만 고칠 수 있어요', ' · only the writer or the director can edit')}</div>` : ''}
         <div class="acts"${rpCanEdit(r) ? '' : ' style="display:none"'}>${sent ? `<button type="button" class="del" onclick="rpUnsend('${sid}')">${T('거두기', 'Unsend')}</button>` : `<button type="button" onclick="rpSave('${sid}',false)">${T('임시 저장', 'Save draft')}</button>`}
           <button type="button" class="go" onclick="rpSave('${sid}',true)"${s.pvToken ? '' : ' disabled'}>${sent ? T('고쳐서 다시 올리기', 'Update') : T('학부모에게 보내기', 'Send to parents')}</button></div>
