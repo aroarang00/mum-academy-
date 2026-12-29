@@ -330,3 +330,80 @@ exports.backupOnRequest = onValueWritten({ ref: '/backupReq/{id}', ...DB, memory
   await doBackup('manual');
   await ev.data.after.ref.remove().catch(() => {});
 });
+
+/* ══ 월말 리포트 총평 초안 (AI) — 12-29 ══
+ * 원장님: "선생님 코멘트 모아서 정리해 주면 안 되나 → 모아만 주니 말들이 연결이 안 된다"
+ * 선생님이 한 달 동안 쓴 코멘트를 받아 총평 한 편으로 엮는다. 직원(선생님·원장)만 부를 수 있음.
+ * 아이 이름은 바깥(Anthropic)으로 내보내지 않는다: 보내기 전에 ○○ 로 바꾸고, 받은 글에서 다시 이름으로 돌린다.
+ * 열쇠: firebase functions:secrets:set ANTHROPIC_API_KEY
+ */
+const { defineSecret } = require('firebase-functions/params');
+const Anthropic = require('@anthropic-ai/sdk');
+const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
+
+const RP_AI_SYSTEM = `학원 선생님이 학부모에게 보내는 월말 리포트의 "선생님 총평"을 대신 엮어 주는 일입니다.
+
+읽는 사람은 그 아이의 학부모입니다. 리포트 위쪽에는 수업 횟수, 과제 완료 횟수, 수업 태도 별점, 테스트 평균 같은 숫자가 이미 표로 나와 있어서, 총평에서 그 숫자를 다시 읊으면 같은 말을 두 번 읽게 됩니다. 총평은 숫자 뒤에 있는 그 아이의 한 달 모습을 말로 전하는 자리입니다.
+
+재료는 선생님이 한 달 동안 수업 날마다 직접 적어 둔 코멘트입니다. 날마다 따로 쓴 글이라 말투가 가볍고 서로 이어지지 않으니, 겹치는 말은 하나로 모으고 흐름이 이어지는 한 편의 글로 엮어 주세요. 흐름은 이달에 좋았던 모습, 달라지거나 눈에 띈 점, 가정에서 함께 챙기면 좋을 점, 다음 달에 선생님이 살필 것 순서가 자연스럽습니다. 재료에 없는 갈래는 억지로 만들지 말고 건너뛰세요.
+
+지켜야 할 것:
+- 재료에 적힌 내용만 씁니다. 재료에 없는 일화, 성격 묘사, 점수, 가정 사정은 지어내지 않습니다. 학부모는 자기 아이를 잘 알기 때문에 지어낸 한 줄이 리포트 전체의 믿음을 깎습니다.
+- 재료가 적으면 글도 짧게 씁니다. 두세 문장이어도 괜찮습니다.
+- 문장 끝은 "-습니다"체로 맞춥니다. 선생님이 직접 쓴 듯 담백하게, 꾸미는 말과 감탄, 광고 같은 표현 없이 씁니다.
+- 아쉬운 점은 숨기지 않되, 학부모가 읽고 무엇을 도우면 되는지 알 수 있게 씁니다.
+- 아이를 부를 때는 받은 표기 그대로 "○○"라고 씁니다. 조사는 받침이 없는 이름에 맞춰 붙이지 말고 "○○ 학생은"처럼 뒤에 "학생"을 붙여 씁니다.
+- 전체 450자 안쪽, 문단 나눔 없이 한 문단입니다.
+- 총평 글만 내놓습니다. 제목, 머리말, 따옴표, 목록 기호, 이모지, 설명은 붙이지 않습니다.
+
+"이 선생님이 전에 쓴 총평"이 함께 오면 말투와 길이를 맞추는 데만 참고하고, 그 안의 내용이나 문장을 옮겨 쓰지는 않습니다.`;
+
+exports.rpAiDraft = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
+  const role = (await getDatabase().ref('staff/' + uid).once('value')).val();
+  if (!role) throw new HttpsError('permission-denied', '선생님 계정만 쓸 수 있어요');
+
+  const d = req.data || {};
+  const name = String(d.name || '').trim().slice(0, 20);
+  // 이름 가리기: 성+이름, 이름만(두 글자 이상) 모두 ○○ 로
+  const given = name.length >= 3 ? name.slice(1) : '';
+  const hide = (t) => { let s = String(t || ''); if (name) s = s.split(name).join('○○'); if (given.length >= 2) s = s.split(given).join('○○'); return s; };
+  const clip = (arr, n, len) => (Array.isArray(arr) ? arr : []).slice(0, n).map(x => hide(x).trim().slice(0, len)).filter(Boolean);
+
+  const notes = clip(d.notes, 80, 220), home = clip(d.home, 8, 80), facts = clip(d.facts, 12, 120), samples = clip(d.samples, 2, 700);
+  if (!notes.length) throw new HttpsError('failed-precondition', '이달에 쓴 코멘트가 없어 엮을 수 없어요');
+  const subj = d.acad === 'eng' ? '영어' : '국어', M = +String(d.ym || '').slice(5) || 0;
+
+  const parts = [`과목: ${subj}${M ? ` · ${M}월` : ''}`, '', '[선생님이 이달 수업 날마다 적은 코멘트]', ...notes.map(x => '- ' + x)];
+  if (home.length) parts.push('', '[가정에서 챙길 것으로 고른 말]', ...home.map(x => '- ' + x));
+  if (facts.length) parts.push('', '[참고: 리포트 위쪽 표에 이미 나오는 내용 — 흐름을 잡는 데만 쓰고 숫자는 옮기지 않기]', ...facts.map(x => '- ' + x));
+  if (samples.length) parts.push('', '[이 선생님이 전에 쓴 총평 — 말투·길이 참고용]', ...samples.map(x => '- ' + x));
+
+  const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
+  let res;
+  try {
+    res = await client.beta.messages.create({
+      model: 'claude-opus-5-6',
+      max_tokens: 16000,
+      output_config: { effort: 'medium' },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: RP_AI_SYSTEM,
+      messages: [{ role: 'user', content: parts.join('\n') }],
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) throw new HttpsError('failed-precondition', 'AI 열쇠가 맞지 않아요. 원장님께 알려 주세요');
+    if (e instanceof Anthropic.RateLimitError) throw new HttpsError('resource-exhausted', '잠시 뒤에 다시 눌러 주세요');
+    if (e instanceof Anthropic.APIError) { console.error('rpAiDraft', e.status, e.message); throw new HttpsError('internal', 'AI가 답하지 못했어요 (' + e.status + ')'); }
+    throw e;
+  }
+  if (res.stop_reason === 'refusal') throw new HttpsError('internal', 'AI가 이 글은 엮지 못했어요. 직접 적어 주세요');
+  let text = res.content.filter(b => b.type === 'text').map(b => b.text).join('').replace(/\s+/g, ' ').trim();
+  if (!text) throw new HttpsError('internal', 'AI가 빈 글을 돌려줬어요. 다시 눌러 주세요');
+  // 이름 되돌리기: "○○ 학생" → 이름(성 빼고), 이름이 없으면 "이 학생"
+  const call = given || name;
+  text = call ? text.split('○○ 학생').join(call).split('○○').join(call) : text.split('○○ 학생').join('이 학생').split('○○').join('이 학생');
+  console.log('rpAiDraft usage', JSON.stringify({ in: res.usage.input_tokens, out: res.usage.output_tokens, model: res.model }));
+  return { text: text.slice(0, 700), usage: { in: res.usage.input_tokens, out: res.usage.output_tokens } };
+});
