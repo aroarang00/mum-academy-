@@ -9,7 +9,7 @@
 
 <!-- ══ PWA 메타 태그 ══ -->
 <meta name="application-name" content="뮤엠 학원">
-<meta name="app-ver" content="2026-12-30.1">
+<meta name="app-ver" content="2026-12-30.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뮤엠 학원">
@@ -9634,13 +9634,13 @@ function enLab(lab) {
 function enVal(v) { return v === '봤어요' ? 'Completed' : v; }
 const EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const EN_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-function enMD(iso) { const d = new Date(iso + 'T00:00:00'); return EN_MON[d.getMonth()] + ' ' + d.getDate(); }
+function enMD(iso) { const d = new Date(iso + 'T00:00:00'); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }   // 12-30 원장님: 영어 과목도 달은 '12월'처럼 숫자로
 const NB_EVAL_MSG_EN = { done: '✅ Done', part: '🔺 Partly done', miss: '❌ Not done' };
 /* ── 오른쪽: 완성 문자 ── */
 function nbMessage(s, d, acad) {
   const EN = acad === 'eng', E = EN ? enLab : (x => x);
   const dt = new Date(_nbDate + 'T00:00:00');
-  const L = [EN ? `[${acInfo().brandEng} · ${EN_MON[dt.getMonth()]} ${dt.getDate()} Class]` : `[${acInfo().brandKor} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
+  const L = [EN ? `[${acInfo().brandEng} · ${dt.getMonth()+1}월 ${dt.getDate()}일 Class]` : `[${acInfo().brandKor} · ${dt.getMonth()+1}월 ${dt.getDate()}일 수업]`];
   const course = nbCourse(s, acad), book = nbBook(s, acad);
   L.push(s.name + (course ? (EN ? ` (${course})` : ` (${course} 과정)`) : ''));
   if (book) L.push((EN ? '📗 Book: ' : '📗 교재: ') + book);
@@ -11365,7 +11365,7 @@ function pRepOneHtml(r, stu, opt) {   // stu·opt: 선생님 쓰는 창의 미�
   const info = [[T('이름', 'Name'), s.name], [T('학년', 'Grade'), s.grade], [T('과정', 'Course'), nbCourse(s, r.acad)], [T('교재', 'Book'), nbBook(s, r.acad), 'wide'],
     [T('담당', 'Teacher'), r.by ? whoLbl(r.by, r.acad) : ''], [T('작성일', 'Date'), r.pub ? localISO(new Date(r.pub)).replace(/-/g, '.') : '', 'nw']].filter(x => x[1]);
   const out = [];
-  out.push(`<div class="rp2-head"><small>${EN ? 'MU:M ENGLISH' : 'FOLIO 국어논술'}</small><b>${EN ? `${P_EN_MON[M - 1] || ''} Report` : `${M}월 리포트`}</b><i>${EN ? `Monthly Learning Report · ${Y}` : `${Y}년 월말 학습 리포트`}</i></div>`);
+  out.push(`<div class="rp2-head"><small>${EN ? 'MU:M ENGLISH' : 'FOLIO 국어논술'}</small><b>${EN ? `${M}월 Report` : `${M}월 리포트`}</b><i>${EN ? `Monthly Learning Report · ${Y}` : `${Y}년 월말 학습 리포트`}</i></div>`);
   if (info.length) out.push(`<dl class="rp2-info">${info.map(([k, v, c]) => `<div class="${c || ''}"><dt>${k}</dt><dd>${nbEsc(v)}</dd></div>`).join('')}</dl>`);
   if (st.n) {
     // 한눈에: 과제 완료 동그라미 + 수업·결석·수업 태도
@@ -11405,9 +11405,9 @@ function pRepCardHtml() {
   const cut = Date.now() - P_REP_DAYS * 86400000;
   const list = pRepList().filter(r => r.pub >= cut && !(_pAck['r_' + r._k] >= r.pub));   // 이번에 보낸 뒤에 누른 확인만 침
   if (!list.length) return '';
-  /* 12-24 원장님: 첫 화면 제목이 그냥 '월말 리포트'라 몇 월 것인지 안 보였음 → '12월 리포트' (영어만이면 'December Report', 달이 섞이면 예전 제목) */
+  /* 12-24 원장님: 첫 화면 제목이 그냥 '월말 리포트'라 몇 월 것인지 안 보였음 → '12월 리포트' (영어만이면 '12월 Report', 달이 섞이면 예전 제목) */
   const yms = [...new Set(list.map(r => String(r.ym)))], M1 = yms.length === 1 ? +yms[0].slice(5) : 0;
-  const head = list.every(r => r.acad === 'eng') ? (M1 ? P_EN_MON[M1 - 1] + ' Report' : 'Monthly Report') : (M1 ? M1 + '월 리포트' : '월말 리포트');
+  const head = list.every(r => r.acad === 'eng') ? (M1 ? M1 + '월 Report' : 'Monthly Report') : (M1 ? M1 + '월 리포트' : '월말 리포트');
   return `<div class="ph-card ph-rep"><h3>${head}</h3>${list.map(r => `<div class="ph-rep-one">${pRepOneHtml(r)}
       <button class="ph-note-btn" onclick="pAckRep('${nbEsc(r._k)}')">${r.acad === 'eng' ? '✓ Got it' : '✓ 확인했어요'}</button></div>`).join('')}</div>`;
 }
@@ -11624,7 +11624,7 @@ function pRenderGrowth(s) {
         <div class="n">${done ? `<span><i class="d"></i>${cEN ? 'Done' : '완료'} ${done}</span>` : ''}${part ? `<span><i class="p"></i>${cEN ? 'Partly' : '일부'} ${part}</span>` : ''}${miss ? `<span><i class="m"></i>${cEN ? 'Not done' : '미제출'} ${miss}</span>` : ''}</div>
         <div class="bar">${seg(done, 'd')}${seg(part, 'p')}${seg(miss, 'm')}</div></div>`
     : `<div class="ph-calsum2"><div class="t"><span class="none">${cEN ? 'No homework records this month yet' : '아직 이번 달 과제 기록이 없어요'}</span>${starSum}</div></div>`;
-  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="${cEN ? 'Previous month' : '이전 달'}">‹</button><h3>${cEN ? `${EN_MON[M - 1]} Homework` : `${M}월 ${acads.length > 1 ? acName + ' ' : ''}과제`}</h3><button onclick="pCalMove(1)" aria-label="${cEN ? 'Next month' : '다음 달'}">›</button></div>
+  const cal = `<div class="ph-card"><div class="ph-calhead"><button onclick="pCalMove(-1)" aria-label="${cEN ? 'Previous month' : '이전 달'}">‹</button><h3>${cEN ? `${M}월 Homework` : `${M}월 ${acads.length > 1 ? acName + ' ' : ''}과제`}</h3><button onclick="pCalMove(1)" aria-label="${cEN ? 'Next month' : '다음 달'}">›</button></div>
     ${sum}
     <div class="ph-cal">${(cEN ? ['M','T','W','T','F','S','S'] : ['월','화','수','목','금','토','일']).map(x => `<b>${x}</b>`).join('')}${'<span class="x"></span>'.repeat(first)}${cells}</div>
     <div class="ph-legend"><span><i class="d"></i>${cEN ? 'All done' : '모두 완료'}</span><span><i class="p"></i>${cEN ? 'Partly' : '일부'}</span><span><i class="m"></i>${cEN ? 'Not done' : '미제출 있음'}</span><span><em class="star">★</em> ${attAvg || !stars ? (cEN ? 'Class Attitude' : '수업 태도') : (cEN ? 'Stickers' : '칭찬 스티커')}</span></div></div>`;
@@ -11646,7 +11646,7 @@ function pRenderHistory(s) {
   window._pRvState = { reviews: all, sid: s.id, acad: ac };
   const selM = months[0] || todayISO().slice(0, 7);
   box.innerHTML = pSubHead('지난 피드백') + acSeg + (all.length
-    ? `<div class="p-rv-month-row">${months.map(m => `<button class="p-rv-month-chip${m === selM ? ' on' : ''}" onclick="filterPRvMonth('${m}',this)">${isEng ? EN_MON[+m.slice(5) - 1] : +m.slice(5) + '월'}</button>`).join('')}</div><div id="pRvCardList"></div>`
+    ? `<div class="p-rv-month-row">${months.map(m => `<button class="p-rv-month-chip${m === selM ? ' on' : ''}" onclick="filterPRvMonth('${m}',this)">${+m.slice(5) + '월'}</button>`).join('')}</div><div id="pRvCardList"></div>`
     : `<div class="ph-card"><div class="ph-empty big">아직 저장된 피드백이 없어요</div></div>`);
   if (all.length) renderPRvCardList(selM);
 }
